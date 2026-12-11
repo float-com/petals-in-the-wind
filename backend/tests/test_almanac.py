@@ -119,7 +119,7 @@ class AlmanacTests(unittest.TestCase):
             self.assertEqual(c.coins, balance)
             self.assertEqual(len(s.scalars(select(Achievement)).all()), 9)
         catalog = life.collection_status("en")
-        self.assertEqual((catalog["collected"], catalog["total"]), (23, 23))
+        self.assertEqual((catalog["collected"], catalog["total"]), (31, 31))
         self.assertEqual(len(ACHIEVEMENTS), 12)
         self.assertEqual(len(EVENTS), 7)
         for group in catalog["groups"].values():

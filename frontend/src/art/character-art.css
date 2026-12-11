@@ -42,20 +42,30 @@
   transform-origin: 50% 93%;
   animation: pose-sway 1.7s ease-in-out infinite alternate;
 }
-.hutao-art:is([data-pose="wave"], [data-pose="bell"], [data-pose="cheer"], [data-pose="stocking"]) .hutao-action-sprite {
+.hutao-art:is([data-pose="wave"], [data-pose="bell"], [data-pose="cheer"], [data-pose="stocking"],
+  [data-pose="clue"], [data-pose="salute"], [data-pose="beat"], [data-pose="paw"], [data-pose="playpad"]) .hutao-action-sprite {
   animation: pose-bounce .68s ease-in-out infinite;
 }
-.hutao-art:is([data-pose="peek"], [data-pose="wink"], [data-pose="cast"]) .hutao-action-sprite {
+.hutao-art:is([data-pose="peek"], [data-pose="wink"], [data-pose="cast"],
+  [data-pose="fan"], [data-pose="case"], [data-pose="peace"], [data-pose="holo"], [data-pose="scope"],
+  [data-pose="inspect"], [data-pose="taste"], [data-pose="potion"]) .hutao-action-sprite {
   animation: pose-flourish 1.25s ease-in-out both;
 }
-.hutao-art:is([data-pose="sleep"], [data-pose="pray"], [data-pose="cocoa"]) .hutao-action-sprite {
+.hutao-art:is([data-pose="sleep"], [data-pose="pray"], [data-pose="cocoa"],
+  [data-pose="cookie"], [data-pose="tea"], [data-pose="shell"], [data-pose="notes"], [data-pose="pipe"],
+  [data-pose="cat"], [data-pose="crystal"], [data-pose="pillow"], [data-pose="milk"], [data-pose="yawn"]) .hutao-action-sprite {
   animation: pose-breathe 1.9s ease-in-out infinite alternate;
 }
-.hutao-art:is([data-pose="bow"], [data-pose="fortune"], [data-pose="gift"]) .hutao-action-sprite {
+.hutao-art:is([data-pose="bow"], [data-pose="fortune"], [data-pose="gift"],
+  [data-pose="tree"], [data-pose="wreath"], [data-pose="lotus"], [data-pose="mail"],
+  [data-pose="boat"], [data-pose="cake"], [data-pose="spell"]) .hutao-action-sprite {
   animation: pose-offer 1.5s ease-in-out both;
 }
-.hutao-art[data-pose="twirl"] .hutao-action-sprite { animation: pose-turn 1.65s ease-in-out both; }
-.hutao-art[data-pose="sweep"] .hutao-action-sprite { animation: pose-brush .95s ease-in-out infinite alternate; }
+.hutao-art:is([data-pose="twirl"], [data-pose="dance"]) .hutao-action-sprite { animation: pose-turn 1.65s ease-in-out both; }
+.hutao-art:is([data-pose="sweep"], [data-pose="whisk"]) .hutao-action-sprite { animation: pose-brush .95s ease-in-out infinite alternate; }
+.hutao-art[data-pose="ring"] .hutao-action-sprite { animation: pose-jingle .82s ease-in-out infinite; }
+.hutao-art[data-pose="broom"] .hutao-action-sprite { animation: pose-fly 1.9s ease-in-out infinite; }
+.hutao-art[data-pose="stretch"] .hutao-action-sprite { animation: pose-stretch 2.3s ease-in-out both; }
 .hutao-art[data-pose="walk"] .hutao-action-sprite {
   animation: pose-footfall .46s linear infinite, stride-contact .46s step-end infinite;
 }
@@ -97,6 +107,20 @@
 @keyframes pose-brush {
   from { transform: rotate(-3deg) translateX(-3px); }
   to { transform: rotate(3deg) translateX(4px); }
+}
+@keyframes pose-jingle {
+  0%, 100% { transform: none; }
+  25%, 60% { transform: rotate(-3deg) translateY(-4px); }
+  42%, 75% { transform: rotate(1.5deg); }
+}
+@keyframes pose-fly {
+  0%, 100% { transform: translate(-4px, -3px) rotate(-1deg); }
+  50% { transform: translate(6px, -16px) rotate(2deg); }
+}
+@keyframes pose-stretch {
+  0%, 100% { transform: none; }
+  15% { transform: scale(1.03, .95); }
+  45%, 70% { transform: scale(.99, 1.035) rotate(1.5deg); }
 }
 @keyframes pose-footfall {
   0%, 50%, 100% { transform: none; }

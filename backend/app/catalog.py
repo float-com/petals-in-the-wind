@@ -58,6 +58,78 @@ OUTFITS = {
         260,
         3,
     ),
+    "reindeer": OutfitSpec(
+        LocalizedText("圣诞小鹿", "Christmas Reindeer"),
+        LocalizedText(
+            "松绿斗篷裹着红围巾，鹿角上的铃铛先一步报了到。",
+            "A pine-green cape, a red scarf and antlers that jingle with every step.",
+        ),
+        100,
+        1,
+    ),
+    "jade": OutfitSpec(
+        LocalizedText("碧荷听雨", "Lotus in the Rain"),
+        LocalizedText(
+            "青碧衣袖拂过荷塘，油纸伞上响起了小雨点。",
+            "Jade hanfu sleeves brush the lotus pond. Rain taps on her paper parasol.",
+        ),
+        160,
+        2,
+    ),
+    "detective": OutfitSpec(
+        LocalizedText("雾都侦探", "Fogtown Detective"),
+        LocalizedText(
+            "压低格纹侦探帽，举起放大镜。谁偷吃了梅花糕？",
+            "Plaid cap down, magnifying glass up. Who ate the last plum cake?",
+        ),
+        180,
+        2,
+    ),
+    "sailor": OutfitSpec(
+        LocalizedText("海风来信", "Seaside Sailor"),
+        LocalizedText(
+            "穿上蓝白水手服，压好小帽子，纸船就要出航啦！",
+            "Blue and white sailor suit, cap on tight. Paper boat ready to sail!",
+        ),
+        120,
+        1,
+    ),
+    "patisserie": OutfitSpec(
+        LocalizedText("草莓甜点师", "Strawberry Baker"),
+        LocalizedText(
+            "粉白围裙沾了点奶油，厨师帽比草莓蛋糕还蓬松。",
+            "A dab of cream on her pink apron, a hat fluffier than strawberry cake.",
+        ),
+        120,
+        1,
+    ),
+    "witch": OutfitSpec(
+        LocalizedText("星夜小魔女", "Midnight Witch"),
+        LocalizedText(
+            "紫尖帽、星星斗篷，还有一把不肯扫地的扫帚。",
+            "A violet hat, a starry cloak and a broom that refuses to sweep.",
+        ),
+        240,
+        3,
+    ),
+    "neon": OutfitSpec(
+        LocalizedText("霓虹猫耳", "Neon Cat"),
+        LocalizedText(
+            "青蓝夹克配猫耳耳机，口袋里还藏了台掌机。",
+            "Cat-ear headphones and a handheld console tucked in a teal jacket.",
+        ),
+        260,
+        3,
+    ),
+    "bunny": OutfitSpec(
+        LocalizedText("月兔晚安", "Sleepy Bunny"),
+        LocalizedText(
+            "淡紫睡衣垂着两只兔耳朵，今晚抱着月亮入睡。",
+            "Floppy ears on a lilac hood and a crescent pillow for sweet dreams.",
+        ),
+        100,
+        1,
+    ),
 }
 
 BACKGROUNDS = {

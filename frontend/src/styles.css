@@ -369,11 +369,63 @@ svg { flex-shrink: 0; }
 .outfit-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .background-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .outfit-card, .background-card { overflow: hidden; }
-.outfit-art { position: relative; height: 210px; overflow: hidden; background: radial-gradient(ellipse at 50% 62%, #fff7ee 0%, #eed4c1 91%); display: flex; align-items: flex-end; justify-content: center; }
-.outfit-pajamas .outfit-art { background: radial-gradient(ellipse at 50% 62%, #fff5f1 0%, #f1d7d4 91%); }
-.outfit-gothic .outfit-art { background: radial-gradient(ellipse at 50% 62%, #fff2fa 0%, #eac9e1 91%); }
-.outfit-techwear .outfit-art { background: radial-gradient(ellipse at 50% 62%, #eff4ef 0%, #cedfd8 91%); }
-.outfit-character { height: calc(100% - 15px); width: auto; max-width: 88%; }
+.outfit-art {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 210px;
+  overflow: hidden;
+  align-items: flex-end;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 62%, var(--outfit-light, #fff7ee), var(--outfit-edge, #eed4c1) 91%);
+}
+.outfit-pajamas { --outfit-light: #fff5f1; --outfit-edge: #f1d7d4; }
+.outfit-gothic { --outfit-light: #fff2fa; --outfit-edge: #eac9e1; }
+.outfit-techwear { --outfit-light: #eff4ef; --outfit-edge: #cedfd8; }
+.outfit-reindeer { --outfit-light: #fff9e6; --outfit-edge: #bad7c7; }
+.outfit-jade { --outfit-light: #ffffeb; --outfit-edge: #c4e7dd; }
+.outfit-detective { --outfit-light: #fff4d8; --outfit-edge: #e6c5a5; }
+.outfit-sailor { --outfit-light: #f5fffd; --outfit-edge: #bedcf1; }
+.outfit-patisserie { --outfit-light: #fff9ef; --outfit-edge: #f9c5cc; }
+.outfit-witch { --outfit-light: #f4eaff; --outfit-edge: #c3b9e6; }
+.outfit-neon { --outfit-light: #f3edff; --outfit-edge: #accddd; }
+.outfit-bunny { --outfit-light: #fff5e5; --outfit-edge: #efd6ee; }
+.outfit-card { display: flex; flex-direction: column; }
+.outfit-card .catalog-content { flex: 1; }
+.outfit-card .outfit-art:focus-visible { outline-offset: -4px; }
+.outfit-try, .preview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #7f4054;
+  background: #fffbf4f2;
+  border: 1px solid #fff9ee;
+  box-shadow: 0 2px 9px #5831491c;
+  border-radius: 999px;
+}
+.outfit-try { position: absolute; bottom: 9px; right: 9px; font-size: 11px; font-weight: 750; padding: 5px 9px; }
+.outfit-art:is(:hover, :focus-visible) .outfit-try, .preview-close:hover { background: #8f4156; color: #fffaf2; }
+.pose-preview {
+  width: min(94vw, 608px);
+  max-height: 94dvh;
+  padding: 0;
+  margin: auto;
+  border: 1px solid #f6e3d1;
+  border-radius: 24px;
+  background: #fffcf7;
+  box-shadow: 0 22px 70px #431f3652;
+  color: inherit;
+}
+.pose-preview::backdrop { background: #35202c80; backdrop-filter: blur(4px); }
+.pose-preview .preview-stage { height: clamp(225px, 51dvh, 410px); padding: 53px 0 6px; }
+.preview-stage h2 { position: absolute; top: 16px; left: 21px; font-weight: 800; font-size: 19px; color: #573441; }
+.preview-close { width: 36px; height: 36px; position: absolute; top: 12px; right: 14px; }
+.preview-stage .hutao-art { height: 100%; width: auto; max-width: 94%; }
+.pose-preview .pose-ribbon { gap: clamp(4px, 1vw, 8px); margin: clamp(8px, 2vw, 16px); }
+.pose-preview .pose-ribbon button { flex-direction: column; justify-content: start; font-size: clamp(11px, 2vw, 13px); padding: 6px 3px 9px; gap: 4px; }
+.pose-preview .pose-ribbon img { height: clamp(44px, 11vw, 68px); width: 100%; }
+.pose-preview .pose-ribbon span { overflow-wrap: anywhere; }
 .equipped-chip { display: inline-flex; align-items: center; gap: 4px; position: absolute; top: 9px; left: 9px; z-index: 1; border-radius: 9px; background: #fffaf1ed; color: #87465c; font-size: 11px; font-weight: 700; padding: 5px 7px; }
 .catalog-content { display: flex; flex-direction: column; align-items: start; gap: 4px; min-height: 126px; padding: 13px; height: auto; }
 .catalog-content h3 { font-size: 16px; font-weight: 800; }

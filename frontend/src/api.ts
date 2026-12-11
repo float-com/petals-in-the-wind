@@ -1,7 +1,10 @@
 import { translations, type Copy, type Language } from './copy'
 
 export type Action = 'feed' | 'pet' | 'play' | 'rest'
-export type OutfitId = 'default' | 'pajamas' | 'gothic' | 'techwear'
+export type OutfitId =
+  | 'default' | 'pajamas' | 'gothic' | 'techwear'
+  | 'reindeer' | 'jade' | 'detective' | 'sailor'
+  | 'patisserie' | 'witch' | 'neon' | 'bunny'
 export type BackgroundId = 'hall' | 'cyber' | 'greenhouse'
 
 export interface Achievement {

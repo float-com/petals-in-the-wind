@@ -18,6 +18,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from .catalog import OUTFITS
 from .db import Base, SessionLocal
 from .i18n import Locale, RequestLocale
 from .models import Achievement, Chat, Diary, Item
@@ -28,7 +29,7 @@ ZONE = ZoneInfo("Asia/Shanghai")
 SEASONS = ("spring", "summer", "autumn", "winter")
 WEATHER = ("sun", "cloud", "rain", "snow", "petals")
 COLLECTION = {
-    "outfit": ("default", "pajamas", "gothic", "techwear"),
+    "outfit": tuple(OUTFITS),
     "food": (
         "plum_cake",
         "tanghulu",
@@ -270,7 +271,7 @@ def observe(session, c, locale):
     entries = list(
         session.scalars(select(Collection).where(Collection.user_id == c.user_id))
     )
-    if sum(1 for e in entries if e.type == "outfit") == 4:
+    if sum(1 for e in entries if e.type == "outfit") >= 4:
         award(session, c, "wardrobe4", locale)
     season = season_at(now)
     token = (
@@ -323,7 +324,6 @@ def acknowledge(locale: RequestLocale, body: SeasonNotice | None = None):
 
 
 def entry_name(group, key, locale):
-    from .catalog import OUTFITS
     from .shop import PRODUCTS
 
     data = bundle(locale)

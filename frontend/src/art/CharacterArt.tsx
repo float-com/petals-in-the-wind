@@ -2,7 +2,7 @@ import { useEffect, useId } from 'react'
 import type { OutfitId } from '../api'
 import { useLanguage } from '../i18n'
 import { outfitArt, storyArt } from '../expansion'
-import { getRoomActions, roomPoseImage, type RoomAction } from '../roomActions'
+import { dressedReactions, getRoomActions, roomPoseImage, type RoomAction } from '../roomActions'
 import { characterClip } from './portraitClip'
 import { reactionClips } from './reactionClips'
 import './character-art.css'
@@ -45,20 +45,14 @@ interface CharacterArtProps {
   walking?: boolean
 }
 
-const dressedReactions = {
-  pajamas: { wave: 'bell', shy: 'bow', heart: 'pray' },
-  gothic: { wave: 'cast', shy: 'wink', heart: 'moon' },
-  techwear: { wave: 'cheer', shy: 'cocoa', heart: 'snowman' },
-} as const
-
 function PoseAccents({ outfit, pose }: { outfit: OutfitId; pose: RoomAction }) {
   if (pose === 'sleep') return <g className="pose-drift" fill="#ffedc8" stroke="#70566c" strokeWidth="1.8" strokeLinejoin="round" paintOrder="stroke" aria-hidden="true">
     <path d="m232 116 12-3-8 13 12-3v4l-18 4 1-4 8-12-7 2z M250 94l10-2-6 9 8-2 1 3-13 3v-3l6-8-6 2z" />
   </g>
   if (pose === 'sweep' || pose === 'bow' || pose === 'cocoa') return null
-  const stamp = outfit === 'pajamas' || outfit === 'default'
+  const stamp = outfit === 'pajamas' || outfit === 'default' || outfit === 'jade' || outfit === 'patisserie'
     ? <path d="M0 0C-8-1-10-8-6-11c2-1 5 0 6 3 2-4 5-5 7-3C11-7 5-2 0 0Z" fill="#f2a39e" stroke="#a25e68" strokeWidth="1"/>
-    : outfit === 'techwear'
+    : outfit === 'techwear' || outfit === 'reindeer'
       ? <path d="M0-7V7m-6-10 12 6m-12 0 12-6M-2-6l2 2 2-2m-4 12 2-2 2 2" fill="none" stroke="#f9fcff" strokeWidth="2.2" strokeLinecap="round"/>
       : <path d="M0-9 2-2 9 0 2 2 0 9-2 2-9 0-2-2Z" fill="#ffe4a3" stroke="#b48664" strokeWidth="1"/>
   return <g className="pose-drift" aria-hidden="true">
@@ -86,6 +80,7 @@ export function CharacterArt({
     if (!inRoom || warmedOutfits.has(outfit)) return
     warmedOutfits.add(outfit)
     const urls = [roomPoseImage(outfit, 'walk'), roomPoseImage(outfit, 'walk-pass'), ...getRoomActions(outfit, 'en').map(entry => entry.src)]
+    if (outfit !== 'default' && dressedReactions[outfit].sleep) urls.push(roomPoseImage(outfit, 'sleep'))
     for (const url of urls) {
       const image = new Image()
       image.fetchPriority = 'low'
@@ -93,7 +88,7 @@ export function CharacterArt({
     }
   }, [outfit, inRoom])
 
-  const reaction = outfit !== 'default' && pose !== 'idle' && pose !== 'sleep'
+  const reaction = outfit !== 'default' && pose !== 'idle'
     ? dressedReactions[outfit][pose] : undefined
   const illustratedPose = walking ? 'walk' : action ?? reaction
   if (illustratedPose) {

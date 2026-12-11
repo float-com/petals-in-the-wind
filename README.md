@@ -22,7 +22,7 @@ You stop at the door of Wangsheng Hall to look at a plum blossom. By the time yo
 In the greenhouse, you have until a petal touches the floor. At the lantern fair, you have until a paper boat rounds the bend. Hu Tao never asks whether you made the same wish twice.
 
 - **Stay for tea.** Grow plum blossoms, save one for the teapot and make little cakes with the rest. Offer the ghost a bite. At level three, it starts playing hide-and-seek.
-- **Make the room yours.** Dress Hu Tao in four outfits, each with five poses. Move the bookshelf, turn the lantern around, or spread a rug by the window. Take a photo before she changes her mind.
+- **Make the room yours.** Pick from twelve outfits, each with five poses. Try ringing a little gold bell in the Christmas Reindeer cape. Move the bookshelf, turn the lantern around, or spread a rug by the window. Take a photo before she changes her mind.
 - **Take the long way home.** A walk brings back a postcard and sometimes a chance encounter. Your journal keeps the day’s small surprises. As your bond grows, five illustrated chapters open up, with paths you can revisit.
 
 ## A light for Wisp
@@ -57,7 +57,8 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 ### How to play
 
 - Feed, pet, play, chat or rest. Mood, fullness, energy and bond range from 0 to 100. The first three drop each hour. Bond falls by one for every six hours without interaction. The game accounts for time away.
-- Check in for 100 coins. Each extra consecutive day adds 10, up to a 50-coin bonus. Each 100 XP earns a level and unlocks more dialogue. The Shrine Maiden, Magical Girl and Christmas outfits become available for purchase at levels 1, 2 and 3.
+- Check in for 100 coins. Each extra consecutive day adds 10, up to a 50-coin bonus. Each 100 XP earns a level and unlocks more dialogue.
+- In **Wardrobe**, tap a portrait to try its five poses for free. Your current outfit stays on. Christmas Reindeer costs 100 coins at level 1. The red Christmas Outfit has its own poses and costs 260 coins at level 3. [See all twelve outfits](docs/screenshots/wardrobe-twelve.jpg).
 - Walk by tapping the floor or using the arrow keys or WASD. Tap Hu Tao for a reaction. In **Decorate**, drag or nudge furniture, flip it, reset it or put it away. All five pieces keep their positions across three backgrounds.
 - Buy food, gifts, ingredients and furniture in **Shop**. Choose a snack when feeding her or give a gift in the shop. Pick an outcome in each day’s event. The journal fills in missed dates when you return.
 - Catch ghosts or collect plum blossoms in 30-second rounds, or play Rock, Paper, Scissors. The daily limits are 5, 5 and 10 rounds respectively. Ghost Catch has a one-hour cooldown. Three quests arrive at midnight. Claim 20–50 coins for each one you finish.
@@ -75,8 +76,8 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | Work · `/work` | Take one shift a day. Welcoming guests takes 30 minutes for 40 coins and 3 bond. Books take 15 minutes for 25 coins and 10 XP. Patrol takes 45 minutes for 60 coins and consumes 10 energy at settlement. Leave and return to claim pay after the server deadline. |
 | Album · `/album` | Use the camera in the room to take up to five photos a day. View, enlarge, delete and star up to three favorites. The browser stores the picture in localStorage. PostgreSQL stores its caption ID, date, outfit, weather, scene and favorite status. The first meeting and the dates you reached 50 and 80 bond each earn an anniversary greeting and 50 coins on their yearly return. |
 | Stories · `/story` | At 100 bond, read *Plum Blossoms*. Finish chapter 4 and reach a seven-day check-in streak for *Our Promise*. Revisit choices to collect four branch endings. Reading all four opens the true ending and the 100-coin *Every Secret* medal on the endings wall. |
-| Collection · `/collection` | Tap the meter above the room for 23 entries across outfits (4), food (6), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
-| Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall now has 12 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, all four outfits and 100 bond. |
+| Collection · `/collection` | Tap the meter above the room for 31 entries across outfits (12), food (6), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
+| Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall now has 12 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
 
 </details>
 
@@ -198,7 +199,9 @@ python -m unittest discover -s tests -v
 
 ### 今天穿哪一身出门？
 
-![换装小铺里的往生堂风、巫女服、魔法少女和圣诞装。](docs/screenshots/wardrobe.jpg)
+![换装小铺的十二套造型，小胡桃正穿着松绿斗篷，戴着鹿角发箍。](docs/screenshots/wardrobe-twelve.jpg)
+
+圣诞节有两身衣服可挑。穿红披肩的小胡桃会递给你一盒礼物，戴鹿角的那位却把姜饼人抱得紧紧的。点任意一张服装图，就能免费预览五个动作。
 
 - **趁花还没落。** 换上巫女服，去阳光温室摇一摇神乐铃。碰一下梅花盆栽，她会催你赶紧许愿。
 - **等茶凉一点。** 花圃里收来的梅花，两朵做糕，一朵泡茶。糕可以分给阿飘，等它升到三级，就来找你玩捉迷藏。
@@ -234,8 +237,8 @@ npm run dev
 ### 玩法
 
 - 投喂、摸头、玩耍、聊天或休息。心情、饱食度、精力和亲密度都在 0–100 之间。前三项每小时自然下降，亲密度每连续 6 小时未互动下降 1 点。回来时会补算离线变化。
-- 每日签到给 100 金币，连续签到每天多送 10 金币，额外奖励上限为 50 金币。每满 100 经验升一级。巫女服、魔法少女和圣诞装分别从 1、2、3 级起可用金币购买，升级也会解锁新台词。
-- 点地面或用方向键、WASD 走动，点角色听她说话。四套衣服各有五个专属动作。打开「装饰」可以拖动家具、用方向键微调、翻转、还原或收回。五件家具的位置和朝向会在三个场景间保留。
+- 每日签到给 100 金币，连续签到每天多送 10 金币，额外奖励上限为 50 金币。每满 100 经验升一级，升级也会解锁新台词。圣诞小鹿从 1 级起可用 100 金币购买，红色圣诞装从 3 级起可用 260 金币购买。全部服装的等级和价格见[换装与场景](功能清单.md#8-换装与场景)。
+- 点地面或用方向键、WASD 走动，点角色听她说话。十二套衣服各有五个专属动作。打开「装饰」可以拖动家具、用方向键微调、翻转、还原或收回。五件家具的位置和朝向会在三个场景间保留。
 - 去商店买食材、食物、礼物和家具。投喂时可选背包里的点心，礼物在商店送出。每天首次进入会遇到一件小插曲，选定后当天可回看结果，成长日记会补记错过的日期。
 - 抓小幽灵、梅花收集每局 30 秒，每天各 5 局，抓小幽灵另有 1 小时冷却。猜拳每天 10 局。每项每日任务完成后可领取 20–50 金币。
 - 亲密度达到 20、50、80 时分别解锁前三章。首次读完每章可领 50 金币和 5 经验，已解锁的章节可以随时重读。
@@ -250,8 +253,8 @@ npm run dev
 | 打工 `/work` | 每天接一单。接待客人 30 分钟得 40 金币、3 亲密度。整理账本 15 分钟得 25 金币、10 经验。夜里巡逻 45 分钟得 60 金币，结算消耗 10 精力。后端保存截止时间，回来后手动领钱。 |
 | 相册 `/album` | 房间右下角可拍照，每天 5 张。照片卡可放大、删除、最多收藏 3 张置顶。照片画面保存在拍摄时使用的浏览器，数据库保存日期、台词编号、场景、天气、服装和收藏状态。初见、亲密度首次到 50 和 80 的周年当天分别送台词和 50 金币。 |
 | 分支剧情 `/story` | 亲密度 100 解锁第四章《梅花开了》。完成第四章且连续签到 7 天解锁第五章《我们的约定》。重读可改选另一个分支，四个小结局都读过可得真结局，并在结局墙获得「全都知道了」勋章和 100 金币。 |
-| 图鉴 `/collection` | 从首页完成度进入。共 23 项，包括 4 套服装、6 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
-| 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 12 项，新增首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、全服装和亲密度 100。 |
+| 图鉴 `/collection` | 从首页完成度进入。共 31 项，包括 12 套服装、6 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
+| 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 12 项，新增首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、任意四套服装和亲密度 100。 |
 
 更多基础数值见[功能清单](功能清单.md)。
 

@@ -65,7 +65,10 @@ const en = {
   },
   wardrobe: {
     title: 'Wardrobe',
-    subtitle: 'Pick a new outfit or give Little Hu Tao a change of scenery.',
+    subtitle: 'Tap an outfit to preview its five poses, even before you unlock it.',
+    preview: 'Try poses',
+    previewFor: (name: string) => `Preview poses for ${name}`,
+    closePreview: 'Close preview',
     loading: 'Getting the wardrobe ready…',
     outfits: 'Outfits',
     equipped: 'Wearing',
@@ -166,7 +169,10 @@ const zh: Copy = {
   },
   wardrobe: {
     title: '换装小铺',
-    subtitle: '挑一身新衣服，或给小胡桃换个房间。',
+    subtitle: '点开衣服就能试看五个专属动作，没解锁也能看。',
+    preview: '试动作',
+    previewFor: name => `预览「${name}」的动作`,
+    closePreview: '关闭预览',
     loading: '正在整理衣柜…',
     outfits: '衣服',
     equipped: '穿着中',

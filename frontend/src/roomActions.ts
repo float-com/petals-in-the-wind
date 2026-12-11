@@ -28,11 +28,70 @@ const repertoire = {
     ['snowman', '抱抱雪人', 'Hug a snowman'], ['stocking', '举起圣诞袜', 'Lift a stocking'],
     ['cheer', '拍手欢呼', 'Give a cheer'],
   ],
+  reindeer: [
+    ['ring', '摇响金铃', 'Jingle the bell'], ['wreath', '举起花环', 'Show the wreath'],
+    ['cane', '抱拐杖糖', 'Hug a candy cane'], ['tree', '捧圣诞树', 'Hold a tiny tree'],
+    ['cookie', '姜饼贴贴', 'Cuddle a cookie'],
+  ],
+  jade: [
+    ['parasol', '撑起纸伞', 'Open the parasol'], ['fan', '团扇掩笑', 'Hide a smile'],
+    ['lotus', '送你一朵莲', 'Offer a lotus'], ['dance', '水袖轻舞', 'Dance in silk'],
+    ['tea', '品一口茶', 'Sip tea'],
+  ],
+  detective: [
+    ['inspect', '寻找线索', 'Look for clues'], ['notes', '记下疑点', 'Take notes'],
+    ['clue', '找到钥匙', 'Find the key'], ['case', '真相大白', 'Solve the case'],
+    ['mail', '递上密信', 'Pass a secret note'],
+  ],
+  sailor: [
+    ['salute', '向你敬礼', 'Salute'], ['boat', '放纸船', 'Launch a paper boat'],
+    ['scope', '眺望远方', 'Scan the horizon'], ['shell', '听海的声音', 'Listen to a shell'],
+    ['buoy', '抱救生圈', 'Grab a life ring'],
+  ],
+  patisserie: [
+    ['whisk', '打发奶油', 'Whip cream'], ['cake', '端上蛋糕', 'Serve the cake'],
+    ['pipe', '挤朵奶油花', 'Pipe a swirl'], ['berry', '抱抱草莓', 'Hug a berry'],
+    ['taste', '偷偷尝一口', 'Sneak a taste'],
+  ],
+  witch: [
+    ['broom', '骑扫帚', 'Ride a broom'], ['potion', '调制魔药', 'Brew a potion'],
+    ['spell', '翻开魔法书', 'Read a spell'], ['crystal', '水晶球占卜', 'Read the orb'],
+    ['cat', '抱抱黑猫', 'Cuddle a kitten'],
+  ],
+  neon: [
+    ['playpad', '开一局', 'Start a game'], ['peace', '眨眼比耶', 'Flash a V'],
+    ['beat', '跟着节拍', 'Feel the beat'], ['holo', '召唤像素猫', 'Summon a pixel cat'],
+    ['paw', '猫爪出击', 'Paws up'],
+  ],
+  bunny: [
+    ['pillow', '抱月入梦', 'Hug the moon'], ['yawn', '打个哈欠', 'Yawn'],
+    ['stretch', '伸个懒腰', 'Stretch'], ['milk', '喝杯牛奶', 'Drink milk'],
+    ['rabbit', '抱抱小兔', 'Snuggle a bunny'],
+  ],
 } as const satisfies Record<OutfitId, ReadonlyArray<readonly [string, string, string]>>
 
 export type RoomAction = (typeof repertoire)[OutfitId][number][0]
+type DressedOutfit = Exclude<OutfitId, 'default'>
 
-export function roomPoseImage(outfit: OutfitId, pose: RoomAction | 'walk' | 'walk-pass') {
+// Keep reaction sprites in the same outfit, including in games and on outings.
+export const dressedReactions = {
+  pajamas: { wave: 'bell', shy: 'bow', heart: 'pray', sleep: undefined },
+  gothic: { wave: 'cast', shy: 'wink', heart: 'moon', sleep: undefined },
+  techwear: { wave: 'cheer', shy: 'cocoa', heart: 'snowman', sleep: undefined },
+  reindeer: { wave: 'ring', shy: 'cookie', heart: 'wreath', sleep: 'sleep' },
+  jade: { wave: 'dance', shy: 'fan', heart: 'lotus', sleep: 'sleep' },
+  detective: { wave: 'case', shy: 'inspect', heart: 'mail', sleep: 'sleep' },
+  sailor: { wave: 'salute', shy: 'shell', heart: 'boat', sleep: 'sleep' },
+  patisserie: { wave: 'whisk', shy: 'taste', heart: 'cake', sleep: 'sleep' },
+  witch: { wave: 'broom', shy: 'crystal', heart: 'cat', sleep: 'sleep' },
+  neon: { wave: 'peace', shy: 'paw', heart: 'holo', sleep: 'sleep' },
+  bunny: { wave: 'stretch', shy: 'yawn', heart: 'rabbit', sleep: 'sleep' },
+} as const satisfies {
+  [K in DressedOutfit]: Record<'wave' | 'heart' | 'shy', (typeof repertoire)[K][number][0]>
+    & { sleep: 'sleep' | undefined }
+}
+
+export function roomPoseImage(outfit: OutfitId, pose: RoomAction | 'idle' | 'walk' | 'walk-pass') {
   return '/assets/hutao/actions/' + outfit + '/' + pose + '.webp'
 }
 

@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
-import { Check, Coins, Image, LockKeyhole, Shirt } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, Coins, Image, LockKeyhole, Play, Shirt, X } from 'lucide-react'
 import { type Background, type Outfit, errorMessage, request } from './api'
 import type { GameControls } from './App'
-import { backgrounds } from './art/CharacterArt'
+import { backgrounds, CharacterArt } from './art/CharacterArt'
+import { PoseRibbon } from './RoomMovement'
+import type { RoomAction } from './roomActions'
 import { outfitArt, outfitCollages } from './expansion'
 import { expansionCopy } from './expansionCopy'
 import type { Language } from './copy'
@@ -22,6 +24,9 @@ export default function Wardrobe({ game }: { game: GameControls }) {
   const catalog = loaded?.language === language ? loaded.catalog : null
   const error = failure?.language === language ? errorMessage(failure.error, language) : ''
   const { character, pending } = game
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [preview, setPreview] = useState<Outfit>()
+  const [action, setAction] = useState<RoomAction>()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -64,10 +69,16 @@ export default function Wardrobe({ game }: { game: GameControls }) {
               const locked = !outfit.owned && !!character && outfit.level > character.level
               return (
                 <article className={'surface outfit-card outfit-' + outfit.id} key={outfit.id}>
-                  <div className="outfit-art">
+                  <button type="button" className="outfit-art" aria-haspopup="dialog" aria-label={wardrobe.previewFor(outfit.name)}
+                    onClick={() => {
+                      setPreview(outfit)
+                      setAction(undefined)
+                      dialog.current?.showModal()
+                    }}>
                     {equipped && <span className="equipped-chip"><Check size={14} aria-hidden="true" /> {wardrobe.equipped}</span>}
                     <img className="outfit-illustration" src={outfitArt[outfit.id]} alt="" />
-                  </div>
+                    <span className="outfit-try"><Play size={12} fill="currentColor" aria-hidden="true" />{wardrobe.preview}</span>
+                  </button>
                   <div className="catalog-content">
                     <h3>{outfit.name}</h3>
                     <p>{outfit.description}</p>
@@ -113,6 +124,19 @@ export default function Wardrobe({ game }: { game: GameControls }) {
           </div>
         </section>
       </>}
+      <dialog ref={dialog} className="pose-preview" aria-labelledby="preview-title" onClose={() => setPreview(undefined)}
+        onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
+        {preview && <div className={'outfit-' + preview.id}>
+          <div className="outfit-art preview-stage">
+            <h2 id="preview-title">{preview.name}</h2>
+            <button type="button" className="preview-close" aria-label={wardrobe.closePreview} onClick={() => dialog.current?.close()}>
+              <X size={20} aria-hidden="true" />
+            </button>
+            <CharacterArt key={action ?? 'idle'} outfit={preview.id} action={action} walking={false} />
+          </div>
+          <PoseRibbon outfit={preview.id} active={action} perform={id => setAction(current => current === id ? undefined : id)} />
+        </div>}
+      </dialog>
     </>
   )
 }

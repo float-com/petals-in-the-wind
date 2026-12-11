@@ -6,7 +6,7 @@
 
 ![Little Hu Tao makes a heart beside a tea table under the lanterns of Wangsheng Hall.](docs/screenshots/tea-for-two.jpg)
 
-[中文介绍](#小胡桃养成所) · [Quick start](#quick-start) · [本地启动](#本地启动) · [Developer notes](#developer-notes)
+[中文介绍](#小胡桃养成所) · [Gameplay GIF](#a-light-for-wisp) · [Quick start](#quick-start) · [本地启动](#本地启动) · [Developer notes](#developer-notes)
 
 You stop at the door of Wangsheng Hall to look at a plum blossom. By the time you look up, Hu Tao has poured two cups of tea. A little ghost has taken your seat.
 
@@ -24,6 +24,12 @@ In the greenhouse, you have until a petal touches the floor. At the lantern fair
 - **Stay for tea.** Grow plum blossoms, save one for the teapot and make little cakes with the rest. Offer the ghost a bite. At level three, it starts playing hide-and-seek.
 - **Make the room yours.** Dress Hu Tao in four outfits, each with five poses. Move the bookshelf, turn the lantern around, or spread a rug by the window. Take a photo before she changes her mind.
 - **Take the long way home.** A walk brings back a postcard and sometimes a chance encounter. Your journal keeps the day’s small surprises. As your bond grows, five illustrated chapters open up, with paths you can revisit.
+
+## A light for Wisp
+
+The prettier cup is yours. For Wisp, Hu Tao slips into her starry dress and lights the way home.
+
+![In-game footage of Hu Tao walking to the tea table, making a heart with her hands, changing into her Magical Girl dress and lighting the red lantern with her wand.](docs/screenshots/a-light-for-wisp.gif)
 
 ## Quick start
 
@@ -187,6 +193,8 @@ python -m unittest discover -s tests -v
 ![小胡桃穿着魔法少女裙，抱着一弯月亮。窗外是夜色，右侧是养成状态，下方是五个专属动作和日常互动。](docs/screenshots/moonlit-room.jpg)
 
 《风中落梅》是一款中英双语的单人 2D 网页养成游戏。点一下地面，小胡桃就会走过去。点亮窗边的灯笼，她会告诉你，这盏灯是给谁留的。至于那把椅子，第一次见面的故事里有答案。
+
+[看 15 秒实机演示](#a-light-for-wisp) · 从茶桌走到灯下，小胡桃还抽空换了条缀满星星的裙子。
 
 ### 今天穿哪一身出门？
 

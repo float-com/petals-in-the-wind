@@ -1,0 +1,34 @@
+.life-nav {background:#fcf4e9;border-bottom:1px solid #e8d6c9}
+.life-nav>div {max-width:1180px;display:flex;justify-content:center;gap:clamp(6px,2.5vw,34px);margin:auto;padding:6px 16px;overflow-x:auto}
+.life-nav a,.almanac-labels span,.collection-meter {display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.life-nav a {padding:4px 9px;border-radius:20px;color:#75504f;font-weight:650;font-size:.86rem}
+.life-nav a.active,.life-nav a:hover {color:#893a51;background:#f5dfd7}
+.almanac {display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:-4px 0 14px}
+.almanac-labels {display:flex;gap:10px;color:#6b5158;font-size:.86rem}
+.almanac-labels svg {width:15px;height:15px}
+.collection-meter {font-size:.82rem;margin-left:auto;color:#785046}
+.collection-meter progress {width:70px;height:7px;accent-color:#a95362}
+.season-card,.anniversary-card {display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;border:1px solid #e4c5ae;background:linear-gradient(105deg,#fff4d9,#fae2df);border-radius:14px;color:#744455}
+.season-card>svg{width:30px;height:30px}.season-card p{margin:0;font-size:.85rem}.season-card button,.scrap-detail button{margin-left:auto;padding:5px}
+.weather-layer {pointer-events:none;position:absolute;inset:0;overflow:hidden;z-index:2}
+.weather-rain {background:linear-gradient(#58618526,transparent)}.weather-cloud{background:#72788c18}.weather-sun{background:linear-gradient(135deg,#ffcf5e22,transparent 55%)}
+.period-late {box-shadow:inset 0 0 65px #26284b57}.weather-layer i {position:absolute;left:var(--x);top:-5%;display:block;animation:drift-down var(--speed) var(--delay) infinite linear}
+.weather-rain .sky-piece {width:1.5px;height:18px;background:#daedffad;animation:rain-down .9s var(--delay) linear infinite}
+.season-spring .season-piece,.weather-petals .sky-piece,.season-autumn .season-piece {width:9px;height:5px;border-radius:80% 0 80% 20%;background:#f5a8ad}
+.season-autumn .season-piece {background:#da8f44}
+.weather-snow .sky-piece,.season-winter .season-piece {width:4px;height:4px;border-radius:100%;background:#fff9ef;box-shadow:0 0 3px #fff8}
+.season-summer .season-piece {top:65%;width:3px;height:3px;border-radius:100%;background:#ffe49a;box-shadow:0 0 6px #ffcf57;animation:firefly var(--speed) var(--delay) infinite alternate ease-in-out}
+@keyframes drift-down{0%{transform:translate(-8px,-10px) rotate(0);opacity:0}15%,80%{opacity:.9}100%{transform:translate(30px,70vh) rotate(200deg);opacity:0}}
+@keyframes rain-down{to{transform:translate(-60px,65vh) rotate(10deg)}}
+@keyframes firefly{from{opacity:.1;transform:translate(-8px,28px)}to{opacity:.95;transform:translate(9px,-32px)}}
+.scrap-tabs {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 16px}
+.scrap-tabs button {border:1px solid #ddc7ba;border-radius:18px;padding:7px 13px;color:#76545d;background:#fff9f0}
+.scrap-tabs button[aria-pressed=true]{background:#834255;color:white}
+.scrap-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px}
+.scrap-card {padding:10px 10px 13px;background:#fff9ef;border:1px solid #e8cfc1;border-radius:16px;text-align:center;color:#744851}
+.scrap-image{display:grid;place-items:center;height:145px;border-radius:10px;background:radial-gradient(ellipse at center,#fff6e3,#ebceba);color:#9d5756;margin-bottom:8px}
+.scrap-image img,.scrap-image .little-wisp {max-width:100%;height:125px}
+.undiscovered .scrap-image>*{filter:brightness(0);opacity:.26}.undiscovered .scrap-image{background:#f1e9df}
+.scrap-detail{display:flex;align-items:center;gap:16px;padding:16px;margin-top:16px}.scrap-detail .scrap-image{width:120px;margin:0}
+@media(max-width:780px){.life-nav>div{justify-content:start}.life-nav a{font-size:.8rem}.almanac{gap:6px}.collection-meter{margin-left:0}.scrap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.weather-layer i{animation:none!important}.weather-layer{box-shadow:none}}

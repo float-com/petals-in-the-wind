@@ -1,0 +1,80 @@
+import { Apple, Armchair, Sprout, Coins, Gift } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import type { GameControls } from './App'
+import type { Character } from './api'
+import { furnitureImage, useLocalizedData, type ShopCatalog, type ItemType } from './expansion'
+import { expansionCopy } from './expansionCopy'
+import { useLanguage } from './i18n'
+import { useV2 } from './v2'
+
+const categories = [
+  { id: 'ingredient', Icon: Sprout },
+  { id: 'food', Icon: Apple },
+  { id: 'gift', Icon: Gift },
+  { id: 'furniture', Icon: Armchair },
+] as const
+
+export default function Shop({ game }: { game: GameControls }) {
+  const { copy, language, number } = useLanguage()
+  const text = expansionCopy[language]
+  const shop = text.shop
+  const { gardenUI } = useV2()
+  const { data, error, refresh } = useLocalizedData<ShopCatalog>('/shop')
+
+  async function transact(action: 'buy' | 'use', code: string) {
+    const result = await game.mutateWithResult<{ character: Character }>('/shop/' + action, { code })
+    if (result) refresh()
+  }
+
+  const relatedLink: Partial<Record<ItemType, { url: string; label: string }>> = {
+    ingredient: { url: '/kitchen', label: gardenUI.kitchen },
+    food: { url: '/#snacks', label: shop.useFood },
+    furniture: { url: '/#decorate', label: shop.placeFurniture },
+  }
+
+  return (
+    <>
+      <div className="room-heading"><div><h1>{shop.title}</h1><p>{shop.subtitle}</p></div></div>
+      {error && <p className="inline-error" role="alert">{error} <button type="button" onClick={refresh}>{copy.common.retry}</button></p>}
+      {!data && !error && <p role="status">{text.loading}</p>}
+      {data && categories.map(({ id, Icon }) => {
+        const link = relatedLink[id]
+        return (
+          <section key={id} className="shop-section" aria-labelledby={'shop-' + id}>
+            <div className="section-heading shop-section-heading">
+              <h2 id={'shop-' + id}><Icon size={20} aria-hidden="true" />{id === 'ingredient' ? gardenUI.ingredient : shop.categories[id]}</h2>
+              {id === 'ingredient' && <Link to="/garden">{gardenUI.garden}</Link>}
+              {link && <Link to={link.url}>{link.label}</Link>}
+            </div>
+            <div className="feature-grid">
+              {data.items.filter(item => item.item_type === id && item.price > 0).map(item => {
+                const furnitureOwned = id === 'furniture' && item.owned > 0
+                const affordable = !!game.character && game.character.coins >= item.price
+                const price = copy.common.coinAmount(number(item.price), item.price === 1)
+                return (
+                  <article key={item.code} className="surface feature-card shop-card">
+                    {id === 'furniture' && <div className={'shop-furniture-preview preview-' + item.code}>
+                      <img src={furnitureImage(item.code)} alt="" loading="lazy" />
+                    </div>}
+                    <div className="shop-card-heading">
+                      <h3>{item.name}</h3>
+                      <span className="shop-price" title={price}><Coins size={15} aria-hidden="true" />{number(item.price)}</span>
+                    </div>
+                    <p className="feature-description">{item.description}</p>
+                    <p className="shop-owned">{shop.owned(number(item.owned))}</p>
+                    <div className="shop-card-actions">
+                      <button type="button" className="primary-button" disabled={!!game.pending || furnitureOwned || !affordable} onClick={() => void transact('buy', item.code)}>
+                        {furnitureOwned ? shop.bought : affordable ? shop.buy(price) : shop.unaffordable}
+                      </button>
+                      {id === 'gift' && item.owned > 0 && <button type="button" className="secondary-button" disabled={!!game.pending} onClick={() => void transact('use', item.code)}>{shop.gift}</button>}
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })}
+    </>
+  )
+}

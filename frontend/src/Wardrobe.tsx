@@ -1,0 +1,118 @@
+import { useEffect, useState } from 'react'
+import { Check, Coins, Image, LockKeyhole, Shirt } from 'lucide-react'
+import { type Background, type Outfit, errorMessage, request } from './api'
+import type { GameControls } from './App'
+import { backgrounds } from './art/CharacterArt'
+import { outfitArt, outfitCollages } from './expansion'
+import { expansionCopy } from './expansionCopy'
+import type { Language } from './copy'
+import { useLanguage } from './i18n'
+
+interface Catalog {
+  outfits: Outfit[]
+  backgrounds: Background[]
+}
+
+export default function Wardrobe({ game }: { game: GameControls }) {
+  const { copy, language, number } = useLanguage()
+  const wardrobe = copy.wardrobe
+  const [loaded, setLoaded] = useState<{ catalog: Catalog; language: Language } | null>(null)
+  const [failure, setFailure] = useState<{ error: unknown; language: Language } | null>(null)
+  const [catalogRevision, setCatalogRevision] = useState(0)
+  const catalog = loaded?.language === language ? loaded.catalog : null
+  const error = failure?.language === language ? errorMessage(failure.error, language) : ''
+  const { character, pending } = game
+
+  useEffect(() => {
+    const controller = new AbortController()
+    request<Catalog>('/outfits', { signal: controller.signal, language })
+      .then(value => {
+        if (controller.signal.aborted) return
+        setLoaded({ catalog: value, language })
+        setFailure(null)
+      })
+      .catch(error => { if (!controller.signal.aborted) setFailure({ error, language }) })
+    return () => controller.abort()
+  }, [language, catalogRevision])
+
+  async function chooseOutfit(outfit: Outfit) {
+    if (outfit.owned) {
+      await game.mutate('/outfits/equip', { outfit: outfit.id })
+      return
+    }
+    const next = await game.mutate('/outfits/unlock', { outfit: outfit.id })
+    if (next) {
+      setLoaded(current => current && ({
+        ...current,
+        catalog: { ...current.catalog, outfits: current.catalog.outfits.map(item => item.id === outfit.id ? { ...item, owned: true } : item) },
+      }))
+      setCatalogRevision(revision => revision + 1)
+    }
+  }
+
+  return (
+    <>
+      <div className="room-heading"><div><h1>{wardrobe.title}</h1><p>{wardrobe.subtitle}</p></div></div>
+      {error && <p className="inline-error" role="alert">{error}</p>}
+      {!catalog && !error && <p role="status">{wardrobe.loading}</p>}
+      {catalog && <>
+        <section aria-labelledby="outfits-heading">
+          <div className="section-heading"><h2 id="outfits-heading"><Shirt size={20} aria-hidden="true" /> {wardrobe.outfits}</h2></div>
+          <div className="outfit-grid">
+            {catalog.outfits.map(outfit => {
+              const equipped = outfit.id === character?.outfit
+              const locked = !outfit.owned && !!character && outfit.level > character.level
+              return (
+                <article className={'surface outfit-card outfit-' + outfit.id} key={outfit.id}>
+                  <div className="outfit-art">
+                    {equipped && <span className="equipped-chip"><Check size={14} aria-hidden="true" /> {wardrobe.equipped}</span>}
+                    <img className="outfit-illustration" src={outfitArt[outfit.id]} alt="" />
+                  </div>
+                  <div className="catalog-content">
+                    <h3>{outfit.name}</h3>
+                    <p>{outfit.description}</p>
+                    <button type="button" className={outfit.owned ? 'secondary-button' : 'primary-button'} disabled={equipped || locked || !!pending || !character || (!outfit.owned && outfit.price > character.coins)} onClick={() => void chooseOutfit(outfit)}>
+                      {equipped ? wardrobe.alreadyEquipped : outfit.owned ? wardrobe.equip : locked ? <><LockKeyhole size={14} aria-hidden="true" /> {wardrobe.levelLock(number(outfit.level))}</> : <><Coins size={15} aria-hidden="true" /> {wardrobe.unlock(number(outfit.price), outfit.price === 1)}</>}
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </section>
+        <section className="wardrobe-backgrounds" aria-labelledby="backgrounds-heading">
+          <div className="section-heading"><h2 id="backgrounds-heading"><Image size={20} aria-hidden="true" /> {wardrobe.backgrounds}</h2></div>
+          <div className="background-grid">
+            {catalog.backgrounds.map(background => {
+              const selected = character?.background === background.id
+              return (
+                <article className="surface background-card" key={background.id}>
+                  <img src={backgrounds[background.id]} alt="" />
+                  <div className="catalog-content">
+                    <h3>{background.name}</h3>
+                    <p>{background.description}</p>
+                    <button type="button" className="secondary-button" disabled={selected || !!pending || !character} onClick={() => void game.mutate('/outfits/equip', { background: background.id })}>
+                      {selected ? <><Check size={15} aria-hidden="true" /> {wardrobe.selected}</> : wardrobe.changeBackground}
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </section>
+        <section className="wardrobe-backgrounds" aria-labelledby="outfit-art-heading">
+          <div className="section-heading"><h2 id="outfit-art-heading"><Image size={20} aria-hidden="true" />{expansionCopy[language].gallery}</h2></div>
+          <div className="outfit-gallery">
+            {catalog.outfits.map(outfit => {
+              const src = outfitCollages[outfit.id]
+              return src && <figure className="surface outfit-gallery-card" key={outfit.id}>
+                <img src={src} alt="" loading="lazy" />
+                <figcaption>{outfit.name}</figcaption>
+              </figure>
+            })}
+          </div>
+        </section>
+      </>}
+    </>
+  )
+}

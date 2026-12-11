@@ -1,0 +1,149 @@
+import type { Language } from './copy'
+import type { GameType, Move, Outcome } from './gamesQuests'
+
+interface GameCardCopy {
+  name: string
+  rules: string
+  points: string
+}
+
+interface ArcadeCopy {
+  title: string
+  subtitle: string
+  games: Record<GameType, GameCardCopy>
+  moves: Record<Move, string>
+  outcomes: Record<Outcome, string>
+  left: (remaining: string, limit: string) => string
+  wait: (time: string) => string
+  usedUp: string
+  start: string
+  starting: string
+  loading: string
+  target: Record<'ghost' | 'blossom', string>
+  liveHint: Record<'ghost' | 'blossom', string>
+  hitLines: Record<'ghost' | 'blossom', string[]>
+  clock: string
+  score: string
+  points: string
+  movesPrompt: string
+  counting: string
+  settling: string
+  settlementFailed: string
+  result: string
+  yourMove: string
+  herMove: string
+  coins: string
+  exp: string
+  fullness: string
+  playAgain: string
+  backToGames: string
+  reply: Record<Outcome, string>
+  questTitle: string
+  questIntro: string
+  questLoading: string
+  questSummary: (complete: string, total: string) => string
+  questProgress: (current: string, goal: string) => string
+  questClaim: string
+  questClaiming: string
+  questClaimed: string
+  questInProgress: string
+}
+
+export const arcadeCopy: Record<Language, ArcadeCopy> = {
+  en: {
+    title: 'Mini Games',
+    subtitle: 'Catch a ghost, make a move, or gather some plum blossoms with Little Hu Tao.',
+    games: {
+      ghost: { name: 'Ghost Catch', rules: 'Tap the little ghosts before they hide. You have 30 seconds. Tapping an empty spot costs nothing.', points: '+5 coins and +2 XP per ghost' },
+      rps: { name: 'Rock, Paper, Scissors', rules: 'Pick a hand and find out what Little Hu Tao has up her sleeve.', points: 'Win +10 coins and +3 XP · Draw +5 coins · Loss +1 XP' },
+      blossom: { name: 'Plum Blossom Pick', rules: 'Gather falling blossoms for 30 seconds. Little Hu Tao is only joking when she says they’re snacks.', points: '+3 coins and +1 fullness per blossom' },
+    },
+    moves: { rock: 'Rock', paper: 'Paper', scissors: 'Scissors' },
+    outcomes: { win: 'Nicely done!', loss: 'Better luck next time!', draw: 'It’s a draw!' },
+    left: (remaining, limit) => remaining + ' / ' + limit + ' plays left today',
+    wait: time => 'Ready again in ' + time,
+    usedUp: 'No plays left today',
+    start: 'Start',
+    starting: 'Getting ready…',
+    loading: 'Checking today’s plays…',
+    target: { ghost: 'Catch little ghost', blossom: 'Pick plum blossom' },
+    liveHint: { ghost: 'Psst! I think I saw one move.', blossom: 'The plum blossoms are drifting in!' },
+    hitLines: {
+      ghost: ['Gotcha! That ghost owes you a bow.', 'Did you see that? It nearly tickled my hat!', 'Shh… the next one won’t see you coming.'],
+      blossom: ['That one goes in my prettiest basket.', 'A plum blossom for luck!', 'If you catch another, we can make a little bouquet.'],
+    },
+    clock: 'Time left',
+    score: 'Score',
+    points: 'Collected',
+    movesPrompt: 'Choose your move.',
+    counting: 'I’ll show mine when the countdown ends!',
+    settling: 'Counting your rewards…',
+    settlementFailed: 'The round couldn’t be settled. You can retry this result.',
+    result: 'Round results',
+    yourMove: 'Your move',
+    herMove: 'Hu Tao’s move',
+    coins: 'Coins',
+    exp: 'XP',
+    fullness: 'Fullness',
+    playAgain: 'Play again',
+    backToGames: 'Back to games',
+    reply: { win: 'Nice work! Shall I tell the ghosts to practice?', loss: 'Hehe, I’ll be here for the rematch.', draw: 'Same move! Did you read my mind?' },
+    questTitle: 'Daily Quests',
+    questIntro: 'Three new quests arrive at midnight. Finish a quest and claim its coins before the day ends.',
+    questLoading: 'Opening today’s quest list…',
+    questSummary: (complete, total) => complete + ' / ' + total + ' complete',
+    questProgress: (current, goal) => current + ' / ' + goal,
+    questClaim: 'Claim reward',
+    questClaiming: 'Claiming…',
+    questClaimed: 'Claimed',
+    questInProgress: 'In progress',
+  },
+  zh: {
+    title: '小游戏',
+    subtitle: '陪小胡桃抓小幽灵、猜猜拳，或者拾几朵飘落的梅花。',
+    games: {
+      ghost: { name: '抓小幽灵', rules: '小幽灵一冒头就点它，限时 30 秒，点到空地也没关系。', points: '每抓到 1 只，+5 金币、+2 经验' },
+      rps: { name: '猜拳', rules: '选石头、剪刀或布，看看小胡桃这回打算出什么。', points: '胜 +10 金币、+3 经验 · 平 +5 金币 · 负 +1 经验' },
+      blossom: { name: '梅花收集', rules: '在 30 秒内收集飘落的梅花。小胡桃说梅花能吃，只是在开玩笑。', points: '每收集 1 朵，+3 金币、+1 饱食度' },
+    },
+    moves: { rock: '石头', paper: '布', scissors: '剪刀' },
+    outcomes: { win: '干得漂亮！', loss: '下次再来！', draw: '平局！' },
+    left: (remaining, limit) => '今日剩余 ' + remaining + ' / ' + limit + ' 次',
+    wait: time => time + ' 后可再玩',
+    usedUp: '今天的次数用完啦',
+    start: '开始',
+    starting: '准备中…',
+    loading: '正在查看今日剩余次数…',
+    target: { ghost: '抓住小幽灵', blossom: '收集梅花' },
+    liveHint: { ghost: '嘘，我刚才好像看见它动了！', blossom: '快看，梅花飘过来啦！' },
+    hitLines: {
+      ghost: ['抓到啦！它还欠你一个鞠躬呢。', '看见了吗？刚才它差点挠到我的帽子！', '嘘，下一只还不知道你在这儿。'],
+      blossom: ['这朵要放进我最漂亮的篮子。', '送你一朵梅花，添点儿好运！', '再收一朵，我们就能扎个小花束。'],
+    },
+    clock: '剩余时间',
+    score: '得分',
+    points: '收集数',
+    movesPrompt: '选一个出拳手势吧。',
+    counting: '倒数结束就亮牌，先别偷看哦！',
+    settling: '正在数这局的奖励…',
+    settlementFailed: '这局暂时结算不了，可以重试结算。',
+    result: '本局结算',
+    yourMove: '你出了',
+    herMove: '小胡桃出了',
+    coins: '金币',
+    exp: '经验',
+    fullness: '饱食度',
+    playAgain: '再玩一次',
+    backToGames: '返回小游戏',
+    reply: { win: '真有两下子，我得让小幽灵们多练练！', loss: '嘿嘿，想再比一次的话我就在这儿。', draw: '居然一样！你偷看我的小心思啦？' },
+    questTitle: '每日任务',
+    questIntro: '每天零点刷新三个任务。完成后记得当天领取金币。',
+    questLoading: '正在打开今天的任务单…',
+    questSummary: (complete, total) => '已完成 ' + complete + ' / ' + total,
+    questProgress: (current, goal) => current + ' / ' + goal,
+    questClaim: '领取奖励',
+    questClaiming: '领取中…',
+    questClaimed: '已领取',
+    questInProgress: '进行中',
+  },
+}

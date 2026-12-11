@@ -1,0 +1,77 @@
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from . import albumstory, gardenwork, trips, v2progress
+from .chat import router as chat_router
+from .db import engine
+from .game import router as game_router
+from .i18n import RequestLocale, locale_from_header
+from .minigames import router as minigames_router
+from .quests import router as quests_router
+from .shop import router as shop_router
+from .story import router as story_router
+
+app = FastAPI(
+    title="Little Hu Tao / 小胡桃养成所",
+    description="A cozy single-player virtual pet game. / 本地单人养成游戏。",
+    version="0.1.0",
+)
+app.include_router(game_router)
+app.include_router(chat_router)
+app.include_router(minigames_router)
+app.include_router(quests_router)
+app.include_router(story_router)
+app.include_router(shop_router)
+for feature in (albumstory, gardenwork, trips, v2progress):
+    app.include_router(feature.router)
+
+
+VALIDATION_MESSAGES = {
+    "missing": ("This field is required.", "请填写此项。"),
+    "string_type": ("Enter text for this field.", "请为此项输入文字。"),
+    "string_too_short": ("Enter at least one character.", "请输入至少一个字符。"),
+    "string_too_long": ("The message is too long.", "消息太长了。"),
+    "json_invalid": ("The request is not valid JSON.", "请求的 JSON 格式有误。"),
+}
+
+
+@app.exception_handler(RequestValidationError)
+async def localized_validation(
+    request: Request, error: RequestValidationError
+) -> JSONResponse:
+    locale_index = int(
+        locale_from_header(request.headers.get("accept-language")) == "zh"
+    )
+    details = []
+    for issue in error.errors():
+        if issue["type"] == "value_error" and request.url.path == "/api/outfits/equip":
+            messages = (
+                "Choose an outfit or a background.",
+                "请选择一件衣服或一个背景。",
+            )
+        else:
+            messages = VALIDATION_MESSAGES.get(
+                issue["type"],
+                ("A request field is invalid.", "有一项请求内容不符合要求。"),
+            )
+        details.append({**issue, "msg": messages[locale_index]})
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(details)})
+
+
+@app.get("/api/health", tags=["health"])
+def health(locale: RequestLocale) -> dict[str, str]:
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except SQLAlchemyError as error:
+        message = (
+            "数据库暂时无法连接。"
+            if locale == "zh"
+            else "The database is temporarily unavailable."
+        )
+        raise HTTPException(503, message) from error
+    return {"status": "ok"}

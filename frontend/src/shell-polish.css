@@ -1,0 +1,173 @@
+:root {
+  color: #3a2b35;
+  background: #fbf5ea;
+  --ink: #3a2b35;
+  --soft-ink: #785f60;
+  --berry: #853f58;
+  --line: #e9d9cc;
+  --shadow: 0 8px 24px #6943350b;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 3% 12%, #efd5c86b, transparent 39rem),
+    radial-gradient(ellipse at 98% 4%, #f5e7cfa6, transparent 35rem),
+    #fbf5ea;
+}
+
+.site-header {
+  background: #fff9f1;
+  border-bottom-color: #e4cdc0;
+  box-shadow: 0 3px 0 #f2e5d7, 0 9px 24px #774d4010;
+}
+
+.site-header-inner { min-height: 75px; gap: 18px; }
+.brand {
+  gap: 10px;
+  color: #543346;
+  font-family: Georgia, "STSong", "SimSun", serif;
+  font-size: clamp(19px, 1.8vw, 24px);
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+
+:root:lang(zh-CN) .brand { font-weight: 800; letter-spacing: .015em; }
+
+.brand-icon {
+  width: 43px;
+  height: 43px;
+  border-color: #9e6570;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #a6576d, #6d3b55);
+  color: #ffe8bf;
+  box-shadow: inset 0 1px 0 #f6c3c35c, 0 3px 7px #65414f2a;
+}
+
+.brand-icon svg { width: 37px; height: 37px; }
+.site-nav {
+  justify-self: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #ecded1;
+  border-radius: 13px;
+  background: #f6ece3;
+}
+
+.site-nav a {
+  min-height: 36px;
+  gap: 5px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #664e50;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.site-nav a svg { width: 15px; height: 15px; }
+.site-nav a:hover { color: #743950; background: #fdf5ed; }
+.site-nav a.active {
+  border-color: #e3cbd1;
+  background: #fff8f2;
+  color: #793c54;
+  box-shadow: 0 2px 4px #68425212;
+}
+
+.header-tools { gap: 7px; }
+.coin-pill, .signin-button {
+  min-height: 37px;
+  gap: 5px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.coin-pill { color: #674b26; border-color: #e9d4a9; background: #f9edcf; }
+.coin-pill svg { color: #95692e; }
+.signin-button, .primary-button {
+  border-color: #88445f;
+  background: linear-gradient(155deg, #a4566b, #88445f);
+  color: #fffaf4;
+  box-shadow: inset 0 1px 0 #f9c4ca52, 0 2px 5px #75446022;
+}
+
+.signin-button:not(:disabled):hover,
+.primary-button:not(:disabled):hover { background: #763950; }
+.signin-button:disabled {
+  background: #f1e4e3;
+  border-color: #e5cfd4;
+  color: #7a4f5c;
+  box-shadow: none;
+  opacity: 1;
+}
+
+.language-switch {
+  min-height: 37px;
+  gap: 3px;
+  padding: 5px;
+  border-color: #e9d8cd;
+  background: #fffaf3;
+  color: #735b59;
+}
+
+.language-switch span[lang] { padding: 2px 4px; }
+.language-switch .language-active { border-radius: 5px; background: #f0dfe4; color: #793c54; }
+
+.page-shell:not(.page-shell--room) .room-heading h1 {
+  color: #503348;
+  font-family: Georgia, "STSong", "SimSun", serif;
+  letter-spacing: -.025em;
+}
+
+:root:lang(zh-CN) .page-shell:not(.page-shell--room) .room-heading h1 { letter-spacing: .015em; }
+.page-shell:not(.page-shell--room) .surface { background-color: #fffaf3; }
+.secondary-button { color: #754457; background: #fcf2e8; border-color: #e8d3cc; }
+.secondary-button:not(:disabled):hover { background: #f5e5e2; }
+
+.site-footer {
+  border-top: 1px solid #e6d6cb;
+  background: #fff9f086;
+  color: #71585c;
+}
+
+.site-footer > span {
+  color: #704658;
+  font-family: Georgia, "STSong", "SimSun", serif;
+  font-size: 14px;
+}
+.site-footer .site-intro { max-width: 57ch; }
+
+@media (max-width: 1120px) {
+  .site-header-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 7px;
+    padding-block: 9px;
+  }
+  .site-nav { grid-column: 1 / -1; grid-row: 2; }
+  .header-tools { grid-column: 2; grid-row: 1; }
+}
+
+@media (max-width: 720px) {
+  .site-header-inner { column-gap: 8px; }
+  .site-nav { width: 100%; }
+  .site-nav a { min-height: 33px; padding: 4px 2px; }
+}
+
+@media (max-width: 490px) {
+  .brand { min-width: 0; font-size: 14px; gap: 6px; }
+  .brand > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .brand-icon { width: 33px; height: 33px; border-radius: 11px; }
+  .brand-icon svg { width: 30px; height: 30px; }
+  .header-tools { gap: 4px; }
+  .coin-pill, .signin-button { min-height: 33px; padding: 4px 6px; font-size: 12px; }
+  .language-switch { min-height: 33px; padding: 3px; }
+  .language-switch span[lang] { padding-inline: 3px; }
+  .site-nav a { gap: 3px; font-size: 11px; }
+  .site-nav a svg { width: 14px; height: 14px; }
+}
+
+@media (max-width: 360px) {
+  .brand-icon { width: 28px; height: 28px; border-radius: 9px; }
+  .brand-icon svg { width: 27px; height: 27px; }
+}

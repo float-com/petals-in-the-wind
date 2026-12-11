@@ -1,0 +1,143 @@
+from datetime import date, datetime
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Character(Base):
+    __tablename__ = "character"
+    __table_args__ = (
+        CheckConstraint("mood BETWEEN 0 AND 100", name="character_mood_range"),
+        CheckConstraint("hunger BETWEEN 0 AND 100", name="character_hunger_range"),
+        CheckConstraint("energy BETWEEN 0 AND 100", name="character_energy_range"),
+        CheckConstraint("intimacy BETWEEN 0 AND 100", name="character_intimacy_range"),
+        CheckConstraint("exp BETWEEN 0 AND 99", name="character_exp_range"),
+        CheckConstraint(
+            "level >= 1 AND coins >= 0 AND streak >= 0", name="character_progress_range"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True
+    )
+    name: Mapped[str] = mapped_column(String(64), default="小胡桃")
+    language: Mapped[str] = mapped_column(String(2), default="en", server_default="en")
+    level: Mapped[int] = mapped_column(default=1)
+    exp: Mapped[int] = mapped_column(default=0)
+    coins: Mapped[int] = mapped_column(default=80)
+    mood: Mapped[int] = mapped_column(default=70)
+    hunger: Mapped[int] = mapped_column(default=65)
+    energy: Mapped[int] = mapped_column(default=75)
+    intimacy: Mapped[int] = mapped_column(default=20)
+    outfit: Mapped[str] = mapped_column(String(32), default="default")
+    background: Mapped[str] = mapped_column(String(32), default="hall")
+    last_sign_in: Mapped[date | None] = mapped_column(Date)
+    streak: Mapped[int] = mapped_column(default=0)
+    cooldown_until: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
+    last_decay_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_intimacy_decay_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class Chat(Base):
+    __tablename__ = "chats"
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'assistant')", name="chat_role_valid"),
+        Index("ix_chats_user_id_id", "user_id", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String(16))
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Item(Base):
+    __tablename__ = "items"
+    __table_args__ = (
+        UniqueConstraint("user_id", "item_type", "name", name="item_unique"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    item_type: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(64))
+    owned: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Achievement(Base):
+    __tablename__ = "achievements"
+    __table_args__ = (UniqueConstraint("user_id", "code", name="achievement_unique"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    code: Mapped[str] = mapped_column(String(32))
+    name: Mapped[str] = mapped_column(String(64))
+    unlocked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Diary(Base):
+    __tablename__ = "diary"
+    __table_args__ = (UniqueConstraint("user_id", "date", name="diary_unique"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    date: Mapped[date] = mapped_column(Date)
+    content: Mapped[str] = mapped_column(Text)
+    notes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Event(Base):
+    __tablename__ = "events"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="event_daily_unique"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    event_code: Mapped[str] = mapped_column(String(32))
+    day: Mapped[date] = mapped_column(Date)
+    choice: Mapped[str | None] = mapped_column(String(32))
+    result: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

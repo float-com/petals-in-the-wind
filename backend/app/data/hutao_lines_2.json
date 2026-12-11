@@ -1,0 +1,1138 @@
+{
+  "zh": {
+    "time": {
+      "morning": [
+        "早呀，头一笼梅花糕刚出锅！",
+        "晨光爬过门槛啦，你也进来吧。",
+        "轻点，小幽灵还在做早饭的梦。",
+        "早茶我倒好了，你挑个杯子。",
+        "帽子戴正，今天开门迎你！"
+      ],
+      "afternoon": [
+        "午后这块光斑，够我们坐两个人。",
+        "茶壶又响了，一起偷个闲？",
+        "下午好，窗台的糕少了一块。",
+        "我刚跟影子赛跑，它赖着不动。",
+        "太阳晒暖了袖口，你摸摸。"
+      ],
+      "evening": [
+        "灯笼亮了，我替你留了座。",
+        "晚风带来街口的糖香。",
+        "天边那抹红，比我的帽花还艳。",
+        "听，街上的摊主在收碗。",
+        "晚上的第一杯茶分你一半。"
+      ],
+      "late": [
+        "哈啊……小幽灵，你把枕头还我。",
+        "我只闭一只眼……另一只也困了。",
+        "嘘，月亮在屋顶打盹呢。",
+        "夜深啦，留盏灯就一起歇会儿吧。",
+        "哈欠会传染，轮到你啦。"
+      ]
+    },
+    "weather": {
+      "sun": [
+        "晒得梅干甜丝丝的。",
+        "窗台是今天最暖的座位。",
+        "光照进茶杯，喝一口太阳！",
+        "今天借你的影子玩一会儿。"
+      ],
+      "rain": [
+        "屋檐的雨点在敲木鱼。",
+        "借你半把伞，另一半给糕。",
+        "雨珠把窗外的灯拉长了。",
+        "雨天最宜听鬼讲悄悄话。"
+      ],
+      "snow": [
+        "第一片雪落在帽尖上。",
+        "别踩，那串脚印是小鸟的诗。",
+        "你呼的气比阿飘还白。",
+        "搓搓手，我们给雪人系条围巾。"
+      ],
+      "petals": [
+        "看，花瓣落进你的袖子了。",
+        "伸手接住春天的小纸条。",
+        "一瓣两瓣……数到你笑为止。",
+        "花雨过后，连门槛都香了。"
+      ]
+    },
+    "season": {
+      "spring": [
+        "梅枝今天多开了一朵。",
+        "春风把发带吹成了蝴蝶。",
+        "来，分你一枚花形书签。",
+        "小燕子租了屋檐，房钱是早安。",
+        "春茶配新糕，趁热。",
+        "昨夜的雨给青石洗了脸。",
+        "我替花苞守过夜，它谢我一阵香。",
+        "春衫袖子轻，藏不住点心啦。",
+        "别惊动枝上的蜜蜂掌柜。",
+        "看，那片新叶还卷着。"
+      ],
+      "summer": [
+        "萤火虫点灯可比我勤快。",
+        "井里冰着甜瓜，等你切。",
+        "蝉声这么响，悄悄话得靠近点。",
+        "荷叶能给小幽灵当伞。",
+        "我在竹席上留了凉快的位置。",
+        "西瓜籽排成了小脚印。",
+        "蒲扇借你，记得扇我一下。",
+        "夏夜河边的小灯会眨眼。",
+        "雷公给我的歌配了个鼓点。",
+        "听，风铃比我们先盼来凉风。"
+      ],
+      "autumn": [
+        "踩落叶要挑最脆的那片。",
+        "桂花落进茶里啦，刚好。",
+        "板栗烫手，我们轮着捧。",
+        "我把一整片秋天夹进书里。",
+        "风把扫好的叶子又送回来了。",
+        "柿子红得像一排小灯笼。",
+        "秋月最圆，你猜它吃了几块饼？",
+        "围巾的第一圈留给你。",
+        "树梢空了，鸟巢看得清清楚楚。",
+        "落叶打着旋给你行礼呢。"
+      ],
+      "winter": [
+        "手炉借你，别烫着。",
+        "雪把瓦片的棱角盖圆了。",
+        "我给窗霜画了一张笑脸。",
+        "烤红薯熟啦，一人一半。",
+        "梅花肯在冷天开，真有脾气。",
+        "小幽灵钻进我的围巾啦。",
+        "冬天的脚步会吱呀响。",
+        "把茶杯捂在手心，暖和吧？",
+        "屋檐的冰棱像排小笛子。",
+        "炉边还空一张凳，坐。"
+      ]
+    },
+    "anniversary": [
+      "还记得初见那天吗？门口那张凳子一直给你留着。",
+      "去年这天我们已经这么要好啦，今天换我请你吃糕。",
+      "又到我们心有灵犀的日子啦，留一盏灯给你。"
+    ],
+    "common2": {
+      "seasonNames": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "weatherNames": [
+        "晴",
+        "多云",
+        "雨",
+        "雪",
+        "梅花飘落"
+      ],
+      "periodNames": [
+        "早上",
+        "下午",
+        "晚上",
+        "深夜"
+      ],
+      "seasonCard": [
+        "季节到了",
+        "收好这张季节卡"
+      ],
+      "nav": [
+        "出门散步",
+        "梅花园",
+        "厨房",
+        "往生堂打工",
+        "相册",
+        "图鉴",
+        "更多去处"
+      ],
+      "categories": [
+        "服装",
+        "食物",
+        "小幽灵形态",
+        "奇遇"
+      ],
+      "collection": [
+        "收集图鉴",
+        "收集进度",
+        "未发现",
+        "首次收集",
+        "小幽灵 · 等级 {n}",
+        "自制"
+      ],
+      "seasonEvents": [
+        "春枝上的纸签",
+        "梅枝上挂着一张小小的诗签。",
+        "补上后半句",
+        "系回枝头",
+        "诗签上多了两个人的笔迹。",
+        "春风带着纸签轻轻摇晃。",
+        "夏夜的萤灯",
+        "一只萤火虫落在空灯笼里。",
+        "帮它找伙伴",
+        "为它开门",
+        "小灯笼变成了星光聚会。",
+        "萤火虫领着你们走向河边。",
+        "落叶来信",
+        "窗下一片金叶像封写好的信。",
+        "夹进诗集",
+        "折只小船",
+        "小胡桃收藏了这份秋天。",
+        "落叶小船载着心愿漂走了。",
+        "雪地的脚印",
+        "院里有串小脚印停在门口。",
+        "放些鸟食",
+        "画个雪人",
+        "麻雀一家很快回来了。",
+        "雪人多了几位小鸟朋友。"
+      ],
+      "awards": [
+        "第一次出门",
+        "和小胡桃出门一次。",
+        "幽灵好伙伴",
+        "把小幽灵养到 3 级。",
+        "梅花满篮",
+        "累计收获 10 朵梅花。",
+        "点心师傅",
+        "累计做好 5 份点心。",
+        "往生堂好员工",
+        "连续三天完成打工。",
+        "快门收藏家",
+        "累计拍下 10 张照片。",
+        "我们的约定",
+        "读完第五章。",
+        "满衣柜",
+        "拥有全部四套服装。",
+        "心有灵犀",
+        "亲密度达到 100。"
+      ]
+    },
+    "homemade": {
+      "plum_cake": [
+        "这是你亲手做的！我把最像梅花的那块留给你。",
+        "点心上还有你的指印，算不算签名呀？",
+        "我认得这股花香，是咱们园子里的春天！"
+      ],
+      "plum_tea": [
+        "你泡的茶里，梅花在打转儿呢！",
+        "这杯是你亲手泡的？那我要慢慢喝到月亮出来。",
+        "茶壶里还剩一点吧？我想给你的手艺再投一票。"
+      ],
+      "tanghulu": [
+        "你熬的糖壳咔嚓一响，把小幽灵都馋醒了！",
+        "你亲手串的山楂，一颗给我，一颗也给我！",
+        "这串糖葫芦我得藏好，厨师本人可以偷吃一颗。"
+      ]
+    },
+    "work": {
+      "welcome": [
+        "小堂主，您记得我喝茶不加糖呀。",
+        "进门时心里乱糟糟的，听你一说就踏实多了。",
+        "这张手画的路引，比地图还清楚。",
+        "谢谢你替老人家留了靠窗的位置。",
+        "门外雨那么大，还好你借了把伞。",
+        "我家小孙女还惦记着你折的纸蝶呢。"
+      ],
+      "books": [
+        "原来那笔钱记在上个月，多亏你翻到了。",
+        "这一排排算盘珠子，拨起来真好听。",
+        "收据夹了朵干花，我一下就找到了。",
+        "连半枚铜钱的差错也叫你看出来了！",
+        "账上那只小猫，是你画的印章吗？",
+        "有你帮忙，今天终于能早些收摊啦。"
+      ],
+      "patrol": [
+        "巷口那盏灯亮了，回家的路就好走了。",
+        "多亏你提醒，我差点忘了关窗。",
+        "那团白影原来是只猫呀，吓我一跳。",
+        "屋檐下那串风铃又挂好了，谢谢你。",
+        "你送我过桥的时候，星星正好出来了。",
+        "夜深了，快来喝碗热汤暖暖身子。"
+      ]
+    },
+    "gardenUI": {
+      "garden": "梅花园",
+      "kitchen": "厨房",
+      "work": "往生堂打工",
+      "gardenTip": "每 4 小时长一阶，12 小时开花。开花后 12 小时内收 3 朵，枯萎后收 1 朵。",
+      "kitchenTip": "每份用时 10 秒，做好后放进背包。",
+      "workTip": "每天接一单。离开这里，计时也会继续。",
+      "ingredient": "种子与食材",
+      "seed": "梅花种子",
+      "sugar": "糖",
+      "water": "热水",
+      "hawthorn": "山楂",
+      "plum": "梅花",
+      "seedInfo": "在梅花园种下，可收获梅花。",
+      "sugarInfo": "制作梅花糕和糖葫芦。",
+      "waterInfo": "冲泡一杯梅花茶。",
+      "hawthornInfo": "两颗山楂串成一串糖葫芦。",
+      "plum_cake": "自制梅花糕",
+      "plum_tea": "自制梅花茶",
+      "tanghulu": "自制糖葫芦",
+      "plum_cakeInfo": "饱食度 +15",
+      "plum_teaInfo": "心情 +12",
+      "tanghuluInfo": "饱食度 +10 · 心情 +5",
+      "welcome": "接待客人",
+      "books": "整理账本",
+      "patrol": "夜里巡逻",
+      "welcomeInfo": "30 分钟 · 40 金币 · 亲密度 +3",
+      "booksInfo": "15 分钟 · 25 金币 · 经验 +10",
+      "patrolInfo": "45 分钟 · 60 金币 · 精力 −10",
+      "plant": "种下种子",
+      "harvest": "收获",
+      "cook": "制作",
+      "start": "接单",
+      "claim": "领取报酬",
+      "done": "今日已完成",
+      "busy": "进行中",
+      "finished": "已放进背包",
+      "plot": "花圃",
+      "empty": "待播种",
+      "sprout": "萌芽",
+      "bud": "含苞",
+      "ripe": "盛开",
+      "dry": "枯萎",
+      "buy": "去商店",
+      "feed": "去投喂",
+      "need": "材料不足",
+      "invalid": "请选择有效的操作。",
+      "inUse": "这块花圃种过了。",
+      "early": "还没到时间哦。",
+      "missing": "缺少种子或食材，去商店看看吧。",
+      "unavailable": "今天已经接过单了，或有报酬待领。",
+      "cooking": "炉灶上还有点心。",
+      "plantQuest": "种下 1 颗种子",
+      "harvestQuest": "收获 1 次梅花",
+      "cookQuest": "做 1 份点心",
+      "homemadeQuest": "投喂 1 份自制点心",
+      "workQuest": "完成 1 单打工",
+      "wait": "等待结算",
+      "retry": "重试",
+      "loading": "正在打开…",
+      "stove": "炉灶",
+      "collected": "收获梅花",
+      "store": "背包"
+    },
+    "story4": [
+      "你看，门口那株老梅开了第一朵！",
+      "你怎么知道它是第一朵？",
+      "小幽灵守了一夜，还带回一片花瓣当证据！",
+      "这么珍贵的花瓣，我们拿它做什么好？",
+      "看，门口的梅花又开了！",
+      "花瓣落在你的帽子上了。",
+      "这可是梅树亲自寄来的信！",
+      "我们怎么回信呢？",
+      "拿支笔来，我写上今天的日期。",
+      "写好了，这枚书签要夹在哪里？",
+      "我在书签上画了一只睡着的小幽灵。",
+      "夹在哪本书里好？",
+      "就夹在我还没写完的诗里。",
+      "等你下次来，我们再续下一行。",
+      "纸船折好喽，船长请上船！",
+      "咦，纸船怎么又漂回来了？",
+      "把花瓣放进纸船，轻轻一推……",
+      "它绕了个圈又漂回来了。",
+      "哎呀，原来它也舍不得走。",
+      "那咱们就在这里多坐一会儿。"
+    ],
+    "story5": [
+      "你在门上画的七颗星是什么意思？",
+      "你每天来，我就在门上添一颗。",
+      "第七颗星旁边还挂着一根红线？",
+      "今天我们系个约定吧，你来挑地方！",
+      "小幽灵叼来一根红线。",
+      "它说今天是个许约定的好日子。",
+      "我们把红线系在哪里？",
+      "要系在一抬头就能看见的地方。",
+      "把线穿过灯笼下面的铜环。",
+      "我扶着梯子。你站在上面能看见什么？",
+      "每次爬梯子我都有点怕高，幸好有你。",
+      "灯亮起来的时候，你会想起什么？",
+      "有人在下面稳稳地扶着梯子。",
+      "以后换你爬，我来扶，好不好？",
+      "这枝梅树够低，正合适。",
+      "系好啦，明年开花时咱们再来？",
+      "蝴蝶结，风一吹就像飞起来了。",
+      "明年开花时还来吗？",
+      "嗯，带着新故事来。",
+      "我会在第一朵花下面等你。"
+    ],
+    "albumUI": {
+      "title": "相册",
+      "camera": "拍照",
+      "remaining": "今日已拍",
+      "saved": "已存入相册",
+      "empty": "去房间拍下第一张照片吧！",
+      "favorite": "最喜欢",
+      "unstar": "取消喜欢",
+      "remove": "删除",
+      "confirm": "要删除这张照片吗？",
+      "close": "关闭",
+      "full": "今天已经拍了五张啦。",
+      "stars": "最多收藏三张照片。",
+      "missing": "这张照片已删除。",
+      "local": "原图保存在拍照时使用的浏览器。",
+      "storage": "照片保存失败，请检查浏览器存储空间后重试。",
+      "moods": [
+        "靠近一点，今天想要个抱抱。",
+        "别动，头发上的花瓣正好入镜。",
+        "笑一个！小幽灵也在偷偷比心呢。"
+      ],
+      "chapters": [
+        "梅花开了",
+        "我们的约定"
+      ],
+      "choices": [
+        "做一枚书签",
+        "让纸船送信",
+        "挂在灯笼下",
+        "系在梅枝上"
+      ],
+      "names": [
+        "未完的诗",
+        "归来的纸船",
+        "为你扶梯",
+        "来年花开",
+        "灯下的梅花"
+      ],
+      "wall": "结局墙",
+      "locked": "完成第四章并连续签到 7 天解锁",
+      "blocked": "这章还锁着呢。",
+      "medal": "全都知道了",
+      "collect": "读完四个分支解锁真结局与勋章，获得 100 金币。",
+      "trueLine": "灯下的梅花开了。你来的每一天，都有一颗星星。",
+      "finished": [
+        "读完了《梅花开了》",
+        "读完了《我们的约定》",
+        "解锁了真结局「灯下的梅花」"
+      ],
+      "again": "换个选择",
+      "unknown": "？？？"
+    },
+    "outing": {
+      "gate": [
+        "门轴吱呀一声，刚好和我合唱！",
+        "谁把小伞忘在门槛上了？",
+        "麻雀用脚印在访客簿上签了名。",
+        "小心，门槛爱收集松开的鞋带。",
+        "猜猜哪盏灯是我画歪的。",
+        "石狮子好像也想让你摸摸头。",
+        "风又把招牌吹反啦！",
+        "才出门一步，小幽灵就想家了。"
+      ],
+      "market": [
+        "隔了三个摊位我就闻到芝麻饼的香味啦。",
+        "快看！水果摊主搭了座桃子塔。",
+        "风筝摊上有只拴着线的小幽灵！",
+        "我打赌那只猫认识城里所有鱼贩。",
+        "快，包子要从蒸笼里逃跑啦！",
+        "两根丝带，你一根，我的帽子一根。",
+        "你说瓷青蛙用来压纸好不好？",
+        "听着这鼓点，我的脚自己跳起舞了。"
+      ],
+      "trail": [
+        "最后到松树下的人要用松字押韵！",
+        "山谷回声把我的笑话讲错啦。",
+        "那朵云长得像馒头。",
+        "过小溪时抓好我的袖子哦。",
+        "青苔给咱们铺了条绿毯子。",
+        "那只松鼠好像要和我赛跑。",
+        "这是近道，还是兔子家的大门？",
+        "坐这儿看，整个山谷都能装进指缝里。"
+      ],
+      "river": [
+        "河里的灯比天上的多一倍呢！",
+        "趁小船拐弯前许个愿吧。",
+        "我给那盏灯起名叫闪闪船长。",
+        "看桥底下藏了多少个月亮。",
+        "谁拿情书折了条船呀。",
+        "我的袖口差点下河游泳啦！",
+        "鱼儿能倒着猜灯谜吗？",
+        "岸边最亮的位置留给你啦。"
+      ]
+    },
+    "encounter": {
+      "granny": [
+        "带回了奶奶的糖葫芦，我只舔了一下糖衣！",
+        "卖糖葫芦的奶奶给咱挑了最红的山楂。",
+        "咔嚓！奶奶的糖葫芦就是脆。",
+        "奶奶给咱们的糖葫芦包了朵小纸花。"
+      ],
+      "lost": [
+        "赶在喝茶前把迷路的小幽灵送回家啦。",
+        "迷路的小幽灵摇着整条尾巴向咱们道谢呢。",
+        "幸亏你看见了花盆后迷路的小幽灵！",
+        "迷路的幽灵像朵小云一路跟着我们。"
+      ],
+      "petal": [
+        "梅花瓣领我们找到了一把金币！",
+        "商人花金币买了我们捡的那片梅花。",
+        "谁能想到捡片梅花也能赚零花钱？",
+        "我们捡的花瓣在花摊上得奖啦！"
+      ],
+      "friend": [
+        "老朋友先认出帽子才认出我！",
+        "老熟人招手太卖力，把扇子都甩飞啦。",
+        "熟人拦下咱们，专门讲了个新笑话。",
+        "熟人说咱俩连走路的步子都一样啦。"
+      ]
+    },
+    "ghost": {
+      "daily": [
+        "呜哇！够吓人吗？",
+        "我在练习当一朵云。",
+        "尾巴好痒！",
+        "给我留颗饼干屑嘛？",
+        "影子今天请假了。",
+        "猜猜我的脚去哪儿了。",
+        "我还会倒着飘呢！",
+        "昨晚我睡在茶杯里。",
+        "我的脸是不是红啦？",
+        "发呆被抓包了。",
+        "风里有糕点的香气。",
+        "我能住进你的口袋吗？",
+        "跟羽毛比比谁飘得快！",
+        "我把嗝吞回去了。",
+        "你和灯笼一样暖。",
+        "耳朵看不见，我可都听着呢。",
+        "我把月亮认成饼干了。",
+        "我帮你拍拍云上的灰。",
+        "今晚我帮你守着好梦。",
+        "再转一圈我就变包子啦！"
+      ],
+      "level": [
+        "尾巴多了一个小卷！",
+        "准备好了吗，我会躲猫猫啦！",
+        "我长得能帮你遮住鼻尖啦。",
+        "我发的光都照到窗台了！",
+        "我是全城最蓬松的小幽灵！"
+      ],
+      "play": [
+        "数到三就来找我吧！",
+        "被你发现尾巴了！",
+        "你怎么猜到的？",
+        "快看你身后！",
+        "五次啦！我的藏身处你全知道。",
+        "时间到！下次我给你画张地图。"
+      ]
+    },
+    "tripsUI": {
+      "title": "出门散步",
+      "hint": "每日 3 次，间隔 30 分钟",
+      "gate": "往生堂门口",
+      "market": "璃月集市",
+      "trail": "山间小路",
+      "river": "河边灯会",
+      "gateEvent": "麻雀来敲门",
+      "marketEvent": "风筝摊主邀你试飞",
+      "trailEvent": "山谷回声来应答",
+      "riverEvent": "河灯载着心愿远去",
+      "gateAction": "请麻雀留个脚印",
+      "marketAction": "放飞小幽灵风筝",
+      "trailAction": "朝山谷喊一声",
+      "riverAction": "放一盏许愿灯",
+      "replay": "再看一次",
+      "granny": "卖糖葫芦的老奶奶 · 金币 −20，糖葫芦 +1",
+      "lost": "迷路的小幽灵 · 亲密度 +5",
+      "petal": "捡到梅花瓣 · 金币 +15",
+      "friend": "遇到熟人 · 心情 +10",
+      "go": "出门 · 精力 −10",
+      "left": "今日剩余次数",
+      "wait": "下次出门还需",
+      "empty": "今天的散步次数用完啦",
+      "energy": "精力不足 10，先休息一下吧。",
+      "today": "今日明信片",
+      "choose": "风会带我们去哪儿呢？",
+      "ghost": "小幽灵",
+      "name": "阿飘",
+      "rename": "改名",
+      "save": "保存",
+      "close": "关闭",
+      "feed": "剩余投喂次数",
+      "cookie": "幽灵小饼干 · 5 金币",
+      "cake": "梅花糕",
+      "fed": "投喂成功 · 亲密度 +2，幽灵经验 +10",
+      "full": "今天吃够三份啦，明天再来。",
+      "money": "需要 5 金币。",
+      "missing": "背包里没有梅花糕。",
+      "play": "一起玩捉迷藏",
+      "lock": "小幽灵达到 3 级解锁捉迷藏。",
+      "done": "今天已经玩过啦",
+      "rules": "30 秒内找到小幽灵 5 次 · 奖励 30 金币和 20 经验",
+      "won": "金币 +30 · 经验 +20",
+      "continue": "继续游戏",
+      "finish": "查看结果",
+      "invalid": "名字长度应为 1–16 个字符。",
+      "expired": "本局已结束。",
+      "retry": "重试",
+      "bonus": "每次投喂增加 2 亲密度和 10 幽灵经验。"
+    }
+  },
+  "en": {
+    "time": {
+      "morning": [
+        "Morning! The first plum cakes are steaming.",
+        "The sunlight made it over the doorstep. Your turn!",
+        "Shh, the ghost is still dreaming of breakfast.",
+        "I poured the morning tea. Pick a cup.",
+        "Hat straight, doors open. Come in!"
+      ],
+      "afternoon": [
+        "Room for two in this patch of afternoon sun.",
+        "The kettle is singing. Tea break?",
+        "Afternoon! A cake has gone missing from the sill.",
+        "I raced my shadow. It refused to budge.",
+        "Feel my sleeve. The sun warmed it up."
+      ],
+      "evening": [
+        "Lanterns are lit. I saved you a seat.",
+        "The evening breeze smells of candied fruit.",
+        "That red sky puts my hat flower to shame.",
+        "Listen to the market bowls being stacked.",
+        "Half my first cup of evening tea is yours."
+      ],
+      "late": [
+        "Yaaawn… little ghost, give my pillow back.",
+        "One eye shut… the other feels sleepy too.",
+        "Shh, the moon is napping on our roof.",
+        "It’s late. Leave a lamp on and rest with me.",
+        "Yawns are catching. Your turn."
+      ]
+    },
+    "weather": {
+      "sun": [
+        "The sun sweetened our dried plums.",
+        "The sill is the warmest seat today.",
+        "Sunlight in my cup. A sip of sunshine!",
+        "May I borrow your shadow today?"
+      ],
+      "rain": [
+        "Raindrops drum on the eaves.",
+        "Half my umbrella for you, half for the cakes.",
+        "Rain stretches the lanterns across the glass.",
+        "Rain is perfect for a ghost’s whispered stories."
+      ],
+      "snow": [
+        "The first flake landed on my hat.",
+        "Those little tracks are a sparrow’s poem.",
+        "Your breath is even whiter than our ghost.",
+        "Warm your hands. Our snowman needs a scarf."
+      ],
+      "petals": [
+        "A petal slipped into your sleeve.",
+        "Catch a little note from spring.",
+        "One petal, two… I’ll count until you smile.",
+        "After a petal shower even the doorstep smells sweet."
+      ]
+    },
+    "season": {
+      "spring": [
+        "One more blossom opened today.",
+        "Spring winds turned my ribbon into a butterfly.",
+        "Here, a blossom bookmark for you.",
+        "Swallows pay rent under our eaves in morning songs.",
+        "Fresh tea, fresh cakes. While they’re warm!",
+        "Last night’s rain washed the stone steps.",
+        "I watched a bud overnight. Its thanks smelled lovely.",
+        "My spring sleeves can hardly hide a snack.",
+        "Careful of the bee keeping shop on that branch.",
+        "Look, that new leaf is still curled up."
+      ],
+      "summer": [
+        "Fireflies light their lamps before I do.",
+        "There’s melon chilling in the well for you.",
+        "The cicadas are loud. Come closer to whisper.",
+        "A lotus leaf makes a fine ghost umbrella.",
+        "I saved the cool spot on the bamboo mat.",
+        "Melon seeds make tiny footprints.",
+        "Borrow my fan and send a breeze my way.",
+        "The little summer lights by the river blink.",
+        "Thunder joined my song on the drums.",
+        "The wind chime felt the breeze before we did."
+      ],
+      "autumn": [
+        "Pick the crispiest leaf to step on.",
+        "Osmanthus fell into my tea. Perfect.",
+        "These chestnuts are hot. Let’s take turns holding them.",
+        "I pressed a page of autumn into my book.",
+        "The wind returned every leaf I swept away.",
+        "Persimmons look like rows of tiny lanterns.",
+        "How many cakes made the autumn moon so round?",
+        "You get the first loop of my scarf.",
+        "I can see the bird nest through the bare branches.",
+        "That spinning leaf just bowed to you."
+      ],
+      "winter": [
+        "Borrow my hand warmer. Mind the heat.",
+        "Snow rounded every roof tile.",
+        "I drew a grin on the frosted window.",
+        "Sweet potato’s roasted. Half each!",
+        "Plums choose the cold to bloom. Such spirit.",
+        "Our ghost slipped inside my scarf.",
+        "Winter footsteps squeak.",
+        "Wrap your hands around the cup. Warmer?",
+        "Icicles line the eaves like little flutes.",
+        "There’s a stool by the stove for you."
+      ]
+    },
+    "anniversary": [
+      "Remember the day we met? That stool by the door is still yours.",
+      "We were already good friends on this day. The cakes are on me.",
+      "It’s our special day again. I left a lantern burning for you."
+    ],
+    "common2": {
+      "seasonNames": [
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter"
+      ],
+      "weatherNames": [
+        "Sunny",
+        "Cloudy",
+        "Rain",
+        "Snow",
+        "Plum petals"
+      ],
+      "periodNames": [
+        "Morning",
+        "Afternoon",
+        "Evening",
+        "Late night"
+      ],
+      "seasonCard": [
+        "A new season is here",
+        "Keep this season card"
+      ],
+      "nav": [
+        "Outings",
+        "Plum garden",
+        "Kitchen",
+        "Parlor work",
+        "Album",
+        "Collection",
+        "Explore"
+      ],
+      "categories": [
+        "Outfits",
+        "Food",
+        "Ghost forms",
+        "Encounters"
+      ],
+      "collection": [
+        "Collection",
+        "Collection progress",
+        "Undiscovered",
+        "Discovered on",
+        "Ghost companion · Level {n}",
+        "Homemade"
+      ],
+      "seasonEvents": [
+        "A note in the plum tree",
+        "A tiny poem hangs from a flowering branch.",
+        "Finish the verse",
+        "Tie it back",
+        "Two hands left their writing on the poem.",
+        "The spring wind sets the note swaying.",
+        "A firefly lantern",
+        "A firefly has landed in an empty lantern.",
+        "Find its friends",
+        "Open the door",
+        "The lantern fills with a gathering of stars.",
+        "The firefly leads you to the river.",
+        "A letter from autumn",
+        "A golden leaf waits below the window like a letter.",
+        "Press it in a book",
+        "Fold a little boat",
+        "Hu Tao keeps a little piece of autumn.",
+        "The leaf boat carries your wish downstream.",
+        "Tracks in the snow",
+        "Tiny footprints stop at your doorstep.",
+        "Offer birdseed",
+        "Draw a snowman",
+        "The sparrow family soon returns.",
+        "The snowman makes some feathered friends."
+      ],
+      "awards": [
+        "First outing",
+        "Take a walk together.",
+        "Ghost pals",
+        "Raise your ghost to level 3.",
+        "A basket of blossoms",
+        "Harvest 10 blossoms in total.",
+        "Pastry chef",
+        "Make five treats.",
+        "Parlor regular",
+        "Complete work on three consecutive days.",
+        "Shutterbug",
+        "Take ten photos in total.",
+        "Our promise",
+        "Finish chapter five.",
+        "Full wardrobe",
+        "Own all four outfits.",
+        "Kindred spirits",
+        "Reach 100 bond."
+      ]
+    },
+    "homemade": {
+      "plum_cake": [
+        "You made this yourself! The prettiest blossom is yours.",
+        "You left a thumbprint in the cake. Is that your autograph?",
+        "I know that scent! It’s spring from our own garden!"
+      ],
+      "plum_tea": [
+        "The petals in your tea are dancing in circles!",
+        "You brewed this? I’ll sip it until the moon comes out.",
+        "Any left in the pot? I’d like to vote for your tea twice."
+      ],
+      "tanghulu": [
+        "That crackle of your sugar shell woke the little ghost!",
+        "You skewered these yourself! One for me and one… for me!",
+        "I’ll hide this tanghulu. The chef may sneak one berry."
+      ]
+    },
+    "work": {
+      "welcome": [
+        "You remembered I take my tea without sugar!",
+        "I came in worried. You put me at ease.",
+        "Your hand-drawn directions beat any map.",
+        "Thank you for saving a window seat for Grandma.",
+        "What a downpour! Thanks for lending me an umbrella.",
+        "My granddaughter still talks about your paper butterfly."
+      ],
+      "books": [
+        "That payment was in last month’s book! Glad you found it.",
+        "Those abacus beads make such a lovely clatter.",
+        "I found the receipt by the pressed flower you tucked in.",
+        "You spotted a difference of half a coin!",
+        "Is that little cat in the ledger your signature stamp?",
+        "With your help I can close up early today."
+      ],
+      "patrol": [
+        "The alley lamp is lit again. I can find my way home.",
+        "Thanks for the reminder! I nearly left my window open.",
+        "That white shape was a cat! What a fright.",
+        "Thanks for putting the wind chimes back up.",
+        "The stars came out as you walked me across the bridge.",
+        "It’s late. Come warm up with a bowl of soup."
+      ]
+    },
+    "gardenUI": {
+      "garden": "Plum Garden",
+      "kitchen": "Kitchen",
+      "work": "Parlor shifts",
+      "gardenTip": "Each stage takes 4 hours. Pick 3 blossoms after 12 hours, or 1 if left another 12 hours.",
+      "kitchenTip": "Each treat takes 10 seconds and goes into your bag.",
+      "workTip": "One shift per day. The clock keeps ticking while you’re away.",
+      "ingredient": "Seeds & ingredients",
+      "seed": "Plum seed",
+      "sugar": "Sugar",
+      "water": "Hot water",
+      "hawthorn": "Hawthorn",
+      "plum": "Plum blossom",
+      "seedInfo": "Plant in the garden to grow plum blossoms.",
+      "sugarInfo": "For plum cakes and tanghulu.",
+      "waterInfo": "For a cup of plum tea.",
+      "hawthornInfo": "Two berries make one tanghulu.",
+      "plum_cake": "Homemade plum cake",
+      "plum_tea": "Homemade plum tea",
+      "tanghulu": "Homemade tanghulu",
+      "plum_cakeInfo": "Fullness +15",
+      "plum_teaInfo": "Mood +12",
+      "tanghuluInfo": "Fullness +10 · Mood +5",
+      "welcome": "Welcome guests",
+      "books": "Balance the books",
+      "patrol": "Night patrol",
+      "welcomeInfo": "30 min · 40 coins · Bond +3",
+      "booksInfo": "15 min · 25 coins · XP +10",
+      "patrolInfo": "45 min · 60 coins · Energy −10",
+      "plant": "Plant seed",
+      "harvest": "Harvest",
+      "cook": "Cook",
+      "start": "Start shift",
+      "claim": "Collect pay",
+      "done": "Done for today",
+      "busy": "In progress",
+      "finished": "Added to your bag",
+      "plot": "Plot",
+      "empty": "Empty",
+      "sprout": "Sprout",
+      "bud": "Bud",
+      "ripe": "In bloom",
+      "dry": "Wilted",
+      "buy": "Shop",
+      "feed": "Feed",
+      "need": "Need supplies",
+      "invalid": "Choose a valid action.",
+      "inUse": "This plot is occupied.",
+      "early": "It’s too early.",
+      "missing": "You need more supplies. Visit the shop.",
+      "unavailable": "You already took a shift today or have pay to collect.",
+      "cooking": "A treat is already cooking.",
+      "plantQuest": "Plant a seed",
+      "harvestQuest": "Harvest plum blossoms once",
+      "cookQuest": "Make a treat",
+      "homemadeQuest": "Feed a homemade treat",
+      "workQuest": "Finish a shift",
+      "wait": "Finishing up",
+      "retry": "Retry",
+      "loading": "Loading…",
+      "stove": "Stove",
+      "collected": "Blossoms picked",
+      "store": "Bag"
+    },
+    "story4": [
+      "Look! Our old plum tree finally has a flower!",
+      "How do you know it’s the first?",
+      "My ghost watched all night and brought a petal as proof!",
+      "What should we do with such a precious petal?",
+      "Look! The plum tree by the door is blooming again!",
+      "A petal landed on your hat.",
+      "A letter from the tree itself!",
+      "How should we write back?",
+      "Pass me a pen. I’ll put today’s date on it.",
+      "All done. Where should we put the bookmark?",
+      "I drew a sleeping ghost on the bookmark.",
+      "Which book should we tuck it in?",
+      "Between the pages of my unfinished poem.",
+      "We’ll write the next line when you visit.",
+      "Paper boat ready! All aboard, Captain!",
+      "Wait, why did the boat come right back?",
+      "Set the petal in the boat and give it a little push…",
+      "It sailed in a circle and came right back.",
+      "Aw, it wanted to stay too.",
+      "Let’s sit here a little longer."
+    ],
+    "story5": [
+      "Why did you draw seven stars on the door?",
+      "I add one every day you visit.",
+      "Is that a red thread by the seventh star?",
+      "Let’s tie a promise today. You pick the spot!",
+      "Our ghost brought a red thread.",
+      "It thinks today is a fine day for promises.",
+      "Where should we tie it?",
+      "Somewhere we’ll see whenever we look up.",
+      "Thread it through the brass ring on the lantern.",
+      "I’ll steady the ladder. What can you see up there?",
+      "Heights make me dizzy. Good thing you’re here.",
+      "What will you think of when it lights up?",
+      "Someone keeping the ladder steady below me.",
+      "Your turn to climb next time. I’ll hold it.",
+      "This plum branch is just low enough.",
+      "All tied. Shall we come back when it blooms next year?",
+      "A bow. It’ll flutter like a butterfly.",
+      "Same time next year, when it blooms?",
+      "Yes. Bring a new story.",
+      "I’ll wait under the very first flower."
+    ],
+    "albumUI": {
+      "title": "Photo album",
+      "camera": "Take a photo",
+      "remaining": "Taken today",
+      "saved": "Saved to your album",
+      "empty": "Take your first picture in the room!",
+      "favorite": "Favorite",
+      "unstar": "Remove favorite",
+      "remove": "Delete",
+      "confirm": "Delete this photo?",
+      "close": "Close",
+      "full": "All five photos taken for today.",
+      "stars": "You can favorite up to three photos.",
+      "missing": "This photo has been deleted.",
+      "local": "The image is stored in the browser that took it.",
+      "storage": "Couldn’t save the photo. Check browser storage and try again.",
+      "moods": [
+        "A little closer. I could use a hug today.",
+        "Hold still! That petal in your hair is perfect.",
+        "Smile! The ghost is making a tiny heart too."
+      ],
+      "chapters": [
+        "Plum Blossoms",
+        "Our Promise"
+      ],
+      "choices": [
+        "Make a bookmark",
+        "Send a paper boat",
+        "Under the lantern",
+        "On a plum branch"
+      ],
+      "names": [
+        "An Unfinished Poem",
+        "The Returning Boat",
+        "A Steady Hand",
+        "Next Spring",
+        "Blossoms in the Lamplight"
+      ],
+      "wall": "Endings",
+      "locked": "Finish Chapter 4 and check in 7 days in a row",
+      "blocked": "This chapter is still locked.",
+      "medal": "Every Secret",
+      "collect": "Read all four paths for the true ending, a medal and 100 coins.",
+      "trueLine": "Plum flowers open beneath the lantern. A star for every day you came.",
+      "finished": [
+        "Finished Plum Blossoms",
+        "Finished Our Promise",
+        "Unlocked Blossoms in the Lamplight"
+      ],
+      "again": "Try the other path",
+      "unknown": "???"
+    },
+    "outing": {
+      "gate": [
+        "The gate squeaks in tune with me!",
+        "Who left this tiny umbrella on the step?",
+        "A sparrow signed our guest book in footprints.",
+        "Careful, the threshold collects loose shoelaces.",
+        "Guess which lantern I painted crooked.",
+        "This stone lion looks like it needs a pat.",
+        "The wind turned our sign around again!",
+        "One step out and the ghost already misses home."
+      ],
+      "market": [
+        "I can smell the sesame cakes three stalls away.",
+        "Look! The fruit seller made a little peach tower.",
+        "The kite stall has a ghost on a string!",
+        "I bet that cat knows every fishmonger in town.",
+        "Quick, the dumplings are about to escape the steamer!",
+        "Two ribbons, one for you and one for my hat.",
+        "Would a porcelain frog be a good paperweight?",
+        "That drumbeat makes my feet dance on their own."
+      ],
+      "trail": [
+        "Last one to the pine tree has to rhyme with pine!",
+        "My echo got the punchline wrong.",
+        "That cloud is shaped like a steamed bun.",
+        "Hold my sleeve while we cross the stream.",
+        "The moss has rolled out a green carpet for us.",
+        "I think that squirrel just challenged me to a race.",
+        "Is that a shortcut or a rabbit’s front door?",
+        "Sit here. The whole valley fits between your fingers."
+      ],
+      "river": [
+        "The river has twice as many lanterns as the sky!",
+        "Make a wish before the little boat rounds the bend.",
+        "I named that lantern Captain Flicker.",
+        "Look at all the moons hiding under the bridge.",
+        "Someone folded a boat out of a love letter.",
+        "My sleeve almost went for a swim!",
+        "Can a fish read a lantern riddle upside down?",
+        "I saved you the brightest spot on the bank."
+      ]
+    },
+    "encounter": {
+      "granny": [
+        "We brought back Granny’s tanghulu. I only licked the sugar!",
+        "Granny picked the reddest hawthorns for our skewer.",
+        "Hear that crunch? Granny’s tanghulu is the best.",
+        "Granny wrapped our tanghulu in a little paper flower."
+      ],
+      "lost": [
+        "We got that little lost ghost home before tea.",
+        "The lost ghost waved its whole tail to thank us.",
+        "Good thing you spotted the tiny ghost behind that pot!",
+        "That lost ghost followed us like a little cloud."
+      ],
+      "petal": [
+        "A plum petal led us to a handful of coins!",
+        "A merchant paid us for that perfect plum petal.",
+        "Who knew a fallen petal could earn us snack money?",
+        "The petal we found won a prize at the flower stall!"
+      ],
+      "friend": [
+        "An old friend recognized my hat before my face.",
+        "That old friend waved so hard their fan flew off.",
+        "A friend stopped us just to tell us a new joke.",
+        "Our friend says we even walk in step now."
+      ]
+    },
+    "ghost": {
+      "daily": [
+        "Boo! Was that scary enough?",
+        "I’m practicing being a cloud.",
+        "My tail tickles!",
+        "Save a crumb for me?",
+        "My shadow took the day off.",
+        "Guess where my feet went.",
+        "I can float backwards too!",
+        "I slept in a teacup last night.",
+        "Did my cheeks turn pink?",
+        "You caught me daydreaming.",
+        "That breeze smells like cake.",
+        "Can I haunt your pocket?",
+        "Let’s race a feather!",
+        "I swallowed a hiccup.",
+        "You’re warm as a lantern.",
+        "My ears are invisible, but I’m listening.",
+        "I mistook the moon for a biscuit.",
+        "Let me dust that cloud for you.",
+        "I’ll guard your dreams tonight.",
+        "One more spin and I’ll turn into a bun!"
+      ],
+      "level": [
+        "My tail grew a tiny curl!",
+        "Ready or not, I can hide now!",
+        "I’m big enough to shade your nose.",
+        "My glow reaches the windowsill now!",
+        "I’m the fluffiest ghost in town!"
+      ],
+      "play": [
+        "Count to three and come find me!",
+        "You found my tail!",
+        "How did you know?",
+        "Quick, look behind you!",
+        "Five times! You know all my hiding spots.",
+        "Time’s up! I’ll draw you a map next time."
+      ]
+    },
+    "tripsUI": {
+      "title": "Out for a stroll",
+      "hint": "Three walks a day · 30 minutes between walks",
+      "gate": "Wangsheng Gate",
+      "market": "Liyue Market",
+      "trail": "Mountain Trail",
+      "river": "Riverside Lantern Fair",
+      "gateEvent": "A sparrow visits the gate",
+      "marketEvent": "A kite seller offers a turn",
+      "trailEvent": "An echo answers your call",
+      "riverEvent": "A wish floats downstream",
+      "gateAction": "Ask the sparrow to sign",
+      "marketAction": "Fly the ghost kite",
+      "trailAction": "Call into the valley",
+      "riverAction": "Float a wish lantern",
+      "replay": "Replay",
+      "granny": "Granny’s tanghulu · −20 coins, +1 tanghulu",
+      "lost": "Lost ghost · +5 bond",
+      "petal": "Lucky petal · +15 coins",
+      "friend": "An old friend · +10 mood",
+      "go": "Take a walk · −10 energy",
+      "left": "Walks left today",
+      "wait": "Next walk in",
+      "empty": "All walked out for today",
+      "energy": "Rest first to reach 10 energy.",
+      "today": "Today’s postcards",
+      "choose": "Where will the breeze take us?",
+      "ghost": "Little ghost",
+      "name": "Wisp",
+      "rename": "Rename",
+      "save": "Save",
+      "close": "Close",
+      "feed": "Feedings left",
+      "cookie": "Ghost cookie · 5 coins",
+      "cake": "Plum cake",
+      "fed": "Fed your ghost · +2 bond, +10 ghost XP",
+      "full": "Three snacks already! Come back tomorrow.",
+      "money": "You need 5 coins.",
+      "missing": "You’re out of plum cake.",
+      "play": "Play hide-and-seek",
+      "lock": "Hide-and-seek unlocks at ghost level 3.",
+      "done": "Already played today",
+      "rules": "Find your ghost 5 times in 30 seconds · 30 coins and 20 XP",
+      "won": "+30 coins · +20 XP",
+      "continue": "Resume game",
+      "finish": "See result",
+      "invalid": "Enter a name with 1–16 characters.",
+      "expired": "This round is over.",
+      "retry": "Try again",
+      "bonus": "Each snack adds 2 bond and 10 ghost XP."
+    }
+  }
+}

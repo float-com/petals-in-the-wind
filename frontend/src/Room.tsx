@@ -1,0 +1,317 @@
+import { useEffect, useRef, useState } from 'react'
+import { Apple, Armchair, CalendarHeart, ChevronRight, Coins, Gift, Heart, Image, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import type { Action, Character, DailyEvent } from './api'
+import type { GameControls } from './App'
+import { backgrounds, CharacterArt, preloadCharacterPoses, type CharacterPose } from './art/CharacterArt'
+import { useLanguage } from './i18n'
+import type { Language } from './copy'
+import { useLocalizedData, type FurnitureCode, type ShopCatalog } from './expansion'
+import { expansionCopy } from './expansionCopy'
+import { DecorationPanel, RoomFurniture, useRoomFurniture } from './RoomFurniture'
+import { QuestSummary } from './Quests'
+import { RoomSticker } from './art/RoomStickers'
+
+import { useV2 } from './v2'
+import { Almanac, timeLines, WeatherLayer } from './Life'
+import { GhostCorner } from './Trips'
+import { CameraButton } from './Album'
+import { PoseRibbon, useRoomWalk, WalkFloor, WalkHint } from './RoomMovement'
+import type { RoomAction } from './roomActions'
+
+const stats = [
+  { id: 'mood', Icon: Smile, tone: 'rose' },
+  { id: 'hunger', Icon: Apple, tone: 'orange' },
+  { id: 'energy', Icon: Zap, tone: 'gold' },
+  { id: 'intimacy', Icon: Heart, tone: 'violet' },
+] as const
+
+const actions = [
+  { id: 'feed', tone: 'rose' },
+  { id: 'pet', tone: 'orange' },
+  { id: 'play', tone: 'violet' },
+  { id: 'chat', tone: 'pink' },
+  { id: 'rest', tone: 'blue' },
+] as const
+
+const motes = Array.from({ length: 9 }, (_, index) => <i key={index} />)
+
+type Dialogue = number | Action | 'levelUp' | { message: string; language: Language } | { furniture: FurnitureCode }
+type ReactionPose = Exclude<CharacterPose, 'idle'>
+const actionPoses: Record<Action, ReactionPose> = {
+  feed: 'shy',
+  pet: 'heart',
+  play: 'wave',
+  rest: 'sleep',
+}
+
+interface RoomProps {
+  game: GameControls
+  event: DailyEvent | null
+  eventError: string
+  reloadEvent: () => Promise<void>
+}
+
+export default function Room({ game, event, eventError, reloadEvent }: RoomProps) {
+  const { copy, language, number, date } = useLanguage()
+  const pack = useV2()
+  const room = copy.room
+  const extra = expansionCopy[language].room
+  const { hash } = useLocation()
+  const { character, pending, cooldown } = game
+  const catalog = useLocalizedData<ShopCatalog>('/shop', game.character)
+  const availableFood = catalog.data?.items.filter(item => item.item_type === 'food' && item.owned > 0) ?? []
+  const layout = useRoomFurniture()
+  const [decorating, setDecorating] = useState(hash === '#decorate')
+  const [choosingFood, setChoosingFood] = useState(hash === '#snacks')
+  const [dialogue, setDialogue] = useState<Dialogue>(0)
+  const [reaction, setReaction] = useState<{ pose: CharacterPose; sequence: number }>({ pose: 'idle', sequence: 0 })
+  const [performance, setPerformance] = useState<{ id: RoomAction }>()
+  const walk = useRoomWalk(decorating || !character, () => {
+    setPerformance(undefined)
+    setReaction(current => current.pose === 'idle' ? current : { ...current, pose: 'idle' })
+  })
+  const [choosing, setChoosing] = useState(false)
+  const taps = useRef(0)
+  const eventCard = useRef<HTMLElement>(null)
+  const scene = character?.background || 'hall'
+  const a = character?.atmosphere
+  const originalLines = (character?.level || 1) >= 2 ? [...room.idleLines, ...room.levelLines] : room.idleLines
+  const dayIndex = a ? Number(a.day.slice(-2)) : 0
+  const extras = a ? timeLines(pack, a) : []
+  const tapLines = a ? [a.period === "late" ? pack.time.late[(dayIndex+1)%5] : pack.season[a.season][dayIndex%10], ...extras, ...originalLines] : originalLines
+  const line = typeof dialogue === 'number'
+    ? tapLines[dialogue] ?? tapLines[0]
+    : typeof dialogue === 'object'
+      ? 'furniture' in dialogue ? extra.reactions[dialogue.furniture] : dialogue.language === language ? dialogue.message : tapLines[0]
+      : dialogue === 'levelUp' ? room.levelUp : room.actions[dialogue].line
+
+  useEffect(() => {
+    if (hash === '#decorate') setDecorating(true)
+    if (hash === '#snacks') setChoosingFood(true)
+  }, [hash])
+
+  useEffect(() => {
+    if (character?.outfit === 'default') preloadCharacterPoses()
+  }, [character?.outfit])
+
+  useEffect(() => {
+    if (reaction.pose === 'idle') return
+    const duration = reaction.pose === 'sleep' ? 4000 : 1400
+    const timer = window.setTimeout(() => {
+      setReaction(current => current.sequence === reaction.sequence ? { ...current, pose: 'idle' } : current)
+    }, duration)
+    return () => window.clearTimeout(timer)
+  }, [reaction])
+
+  useEffect(() => {
+    if (!performance) return
+    const timer = window.setTimeout(() => setPerformance(undefined), 2400)
+    return () => window.clearTimeout(timer)
+  }, [performance])
+
+  function perform(id: RoomAction) {
+    walk.stop()
+    setReaction(current => ({ pose: 'idle', sequence: current.sequence + 1 }))
+    setPerformance({ id })
+  }
+
+  function showReaction(next: Dialogue, pose: ReactionPose) {
+    setPerformance(undefined)
+    setDialogue(next)
+    setReaction(current => ({ pose, sequence: current.sequence + 1 }))
+  }
+
+  function tapCharacter() {
+    walk.stop()
+    taps.current = (taps.current + 1) % tapLines.length
+    showReaction(taps.current, 'wave')
+  }
+
+  async function interact(action: Action) {
+    if (action === 'feed' && availableFood.length && !choosingFood) {
+      setChoosingFood(true)
+      return
+    }
+    const next = await game.mutate('/character/' + action)
+    if (!next) return
+    walk.stop()
+    if (action === 'feed') setChoosingFood(false)
+    showReaction(next.level > (character?.level || 1) ? 'levelUp' : action, actionPoses[action])
+  }
+
+  async function feedPurchasedFood(code: string) {
+    const result = await game.mutateWithResult<{ character: Character }>('/shop/use', { code })
+    if (!result) return
+    walk.stop()
+    catalog.refresh()
+    setChoosingFood(false)
+    showReaction(result.character.message ? { message: result.character.message, language } : 'feed', 'shy')
+  }
+
+  async function choose(choice: string) {
+    setChoosing(true)
+    try {
+      const next = await game.mutate('/events/choose', { choice })
+      if (next) await reloadEvent()
+    } finally {
+      setChoosing(false)
+    }
+  }
+
+  return (
+    <div className="room-page">
+      <section className="room-heading">
+        <div>
+          <h1>{room.title}<span className="heading-flower" aria-hidden="true">✦</span></h1>
+          <p>{a ? pack.time[a.period][dayIndex % 5] : room.welcome}</p>
+        </div>
+        <div className="room-heading-tools">
+          {character && <time className="room-date" dateTime={character.game_date}>{date(character.game_date)}</time>}
+          {event && !event.choice && <button className="event-shortcut" type="button" onClick={() => eventCard.current?.scrollIntoView({ block: 'center' })}>
+            <CalendarHeart size={15} aria-hidden="true" /> {room.eventShortcut} <ChevronRight size={15} aria-hidden="true" />
+          </button>}
+        </div>
+      </section>
+
+      <Almanac game={game} />
+      <div className="room-grid">
+        <section className={'room-scene stage-' + scene} aria-label={room.sceneLabel(room.sceneNames[scene])}>
+          <img className="scene-art" src={backgrounds[scene]} alt="" draggable={false} fetchPriority="high" />
+          <div className="scene-shading" aria-hidden="true" />
+          <div className="scene-motes" aria-hidden="true">{motes}</div>
+          <WalkFloor walk={walk} disabled={decorating || !character} />
+          <RoomFurniture layout={layout} decorating={decorating} onReact={(code, pose, x, y) =>
+            walk.walkTo(x, y, () => showReaction({ furniture: code }, pose))} />
+          <WeatherLayer a={a} />
+          <GhostCorner game={game}/>
+          <CameraButton game={game}/>
+          <div className="scene-chrome">
+            <div className="scene-label"><MapPin size={14} aria-hidden="true" />{room.sceneNames[scene]}</div>
+            <button type="button" className="scene-decorate" aria-expanded={decorating} aria-controls={decorating ? 'decorate' : undefined} onClick={() => setDecorating(value => !value)}>
+              <Armchair size={16} aria-hidden="true" />{decorating ? extra.done : extra.decorate}
+            </button>
+          </div>
+          <div className="actor-plane" style={walk.style}>
+            {walk.walking && <div className="walk-destination" aria-hidden="true" />}
+            {!walk.walking && !decorating && <div className="character-dialogue" key={line} aria-live="polite">{line}</div>}
+            <button type="button" className="character-button" data-facing={walk.facing}
+              disabled={decorating || !character} onClick={tapCharacter} aria-label={room.tap}>
+              <span className="scene-contact-shadow" aria-hidden="true" />
+              <span className="actor-feet" aria-hidden="true" ref={walk.feet} />
+              <span className="actor-facing">
+                <CharacterArt
+                  key={reaction.sequence}
+                  outfit={character?.outfit}
+                  pose={a?.period === "late" && reaction.pose === "idle" && dialogue === 0 && !walk.walking && !performance ? "sleep" : reaction.pose}
+                  action={performance?.id}
+                  walking={walk.walking}
+                  jumping={reaction.pose !== 'idle' && reaction.pose !== 'sleep'}
+                  className="room-character"
+                />
+              </span>
+            </button>
+          </div>
+          <div className="scene-chrome scene-chrome-bottom">
+            {!decorating && <WalkHint />}
+            <Link to="/wardrobe" className="scene-wardrobe" title={room.changeBackground} aria-label={room.changeBackground}>
+              <Image size={16} aria-hidden="true" /><span>{room.changeBackground}</span>
+            </Link>
+          </div>
+        </section>
+
+        <div className="room-action-zone">
+          {decorating && <DecorationPanel layout={layout} />}
+          {character && !decorating && <PoseRibbon outfit={character.outfit} active={performance?.id} perform={perform} />}
+
+          <section className="interaction-section" aria-labelledby="interaction-heading">
+            <div className="section-heading"><h2 id="interaction-heading"><Sparkles size={20} aria-hidden="true" /> {room.interactions}</h2></div>
+            <div className="action-grid">
+              {actions.map(({ id, tone }) => {
+                const { label, note } = room.actions[id]
+                const seconds = id === 'chat' ? 0 : cooldown(id)
+                const content = <>
+                  <span className="action-icon"><RoomSticker action={id} /></span>
+                  <span className="action-info"><strong>{label}</strong><small>{note}</small></span>
+                  {id === 'feed' && !seconds && !availableFood.length && <span className="action-cost" title={copy.common.coinAmount(number(10), false)}><Coins size={13} aria-hidden="true" /> {number(10)}</span>}
+                  {seconds > 0 && <span className="action-timer" aria-label={room.cooldown(number(seconds), seconds === 1)}>{copy.common.secondsShort(number(seconds))}</span>}
+                </>
+                return id === 'chat'
+                  ? <Link key={id} to="/chat" className={'action-card surface tone-' + tone}>{content}</Link>
+                  : <button key={id} type="button" className={'action-card surface tone-' + tone} disabled={!character || !!pending || seconds > 0} onClick={() => {
+                    if (id === 'feed' && choosingFood) setChoosingFood(false)
+                    else void interact(id)
+                  }}>{content}</button>
+              })}
+            </div>
+          </section>
+          {choosingFood && <section className="surface room-tray" id="snacks" aria-labelledby="snack-heading">
+            <div className="room-tray-header">
+              <h2 id="snack-heading"><Apple size={20} aria-hidden="true" />{extra.feedTitle}</h2>
+              <button type="button" className="secondary-button tray-close" aria-label={copy.common.dismiss} onClick={() => setChoosingFood(false)}><X size={18} /></button>
+            </div>
+            {catalog.error && <p className="inline-error" role="alert">{catalog.error}</p>}
+            {catalog.data && !availableFood.length && <p>{extra.noFood} <Link to="/shop">{extra.visitShop}</Link></p>}
+            <div className="room-tray-items">
+              <button type="button" className="secondary-button" disabled={!character || character.coins < 10 || !!pending || cooldown('feed') > 0} onClick={() => void interact('feed')}>
+                {extra.basicSnack(copy.common.coinAmount(number(10), false))}
+              </button>
+              {availableFood.map(item => <button type="button" key={item.code} className="secondary-button" title={item.description} disabled={!character || !!pending || cooldown('feed') > 0} onClick={() => void feedPurchasedFood(item.code)}>
+                {item.name} <span className="stock-count">×{number(item.owned)}</span>
+              </button>)}
+            </div>
+          </section>}
+        </div>
+
+        <div className="room-side">
+          <section className="surface status-panel" aria-label={room.statsLabel}>
+            <div className="status-name">
+              <div className="avatar avatar-small" aria-hidden="true"><CharacterArt outfit={character?.outfit || 'default'} /></div>
+              <div><h2>{copy.characterName}</h2><span>{room.status}</span></div>
+              <span className="level-badge"><Sparkles size={13} aria-hidden="true" />{copy.common.level(character ? number(character.level) : '—')}</span>
+            </div>
+
+            <div className="stats">
+              {stats.map(({ id, Icon, tone }) => {
+                const value = character?.[id]
+                const label = room.stats[id]
+                return <div className={'stat-row tone-' + tone} key={id}>
+                  <div className="room-stat-emblem"><Icon size={16} aria-hidden="true" /></div>
+                  <div className="room-stat-body">
+                    <div className="stat-label">
+                      <span>{label}</span>
+                      <strong>{value === undefined ? '—' : number(value)}<small> / {number(100)}</small></strong>
+                    </div>
+                    <div className="meter" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
+                      <div style={{ width: (value || 0) + '%' }} />
+                    </div>
+                  </div>
+                </div>
+              })}
+            </div>
+
+            <div className="exp-row tone-gold">
+              <div className="stat-label"><span><Sparkles size={15} aria-hidden="true" />{room.stats.exp}</span><strong>{character ? number(character.exp) : '—'}<small> / {number(100)}</small></strong></div>
+              <div className="meter" role="progressbar" aria-label={room.stats.exp} aria-valuemin={0} aria-valuemax={100} aria-valuenow={character?.exp}><div style={{ width: (character?.exp || 0) + '%' }} /></div>
+            </div>
+          </section>
+          <QuestSummary game={game} />
+        </div>
+      </div>
+
+      {(event || eventError) && (
+        <section ref={eventCard} className="event-card surface" aria-labelledby="event-heading">
+          <span className="event-icon"><Gift size={23} aria-hidden="true" /></span>
+          <div className="event-body">
+            <h2 id="event-heading">{event?.title || room.event}</h2>
+            <p>{event?.result || event?.description || eventError}</p>
+            {eventError && <div className="event-choices"><button type="button" className="secondary-button" onClick={() => void reloadEvent()}>{room.eventRetry}</button></div>}
+            {event && !event.choice && <div className="event-choices">
+              {event.choices.map(choice => <button key={choice.id} type="button" className="secondary-button" disabled={!!pending || choosing || !character} onClick={() => void choose(choice.id)}>{choice.label}</button>)}
+            </div>}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,41 @@
+.camera-shutter {
+  position: absolute;
+  bottom: 18px;
+  right: 20px;
+  z-index: 6;
+  color: #fff9eb;
+  border-radius: 50%;
+  background: #7c364adb;
+  border: 1px solid #f9e1bd;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 12px #51283250;
+}
+.camera-shutter:hover { background: #aa5264; }
+.camera-error { position: absolute; z-index: 7; inset: auto 12px 65px; padding: 12px; background: #fffcf7; border-radius: 12px; }
+.album-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr)); }
+.album-print { padding: 12px; width: 100%; max-width: 540px; }
+.album-image { background: #f5eadf; display: grid; place-items: center; width: 100%; border-radius: 12px; overflow: hidden; aspect-ratio: 1.6; cursor: zoom-in; }
+.album-image img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+.album-print > div { display: flex; align-items: center; padding: 8px 0 2px; color: #915961; }
+.album-print time { margin-right: auto; font-size: 13px; }
+.album-print > div button { padding: 9px; border-radius: 50%; }
+.album-print > div button:hover { background: #fbe4de; }
+.album-print p, .album-view p { padding: 4px 4px 10px; line-height: 1.7; }
+.album-view { margin: auto; max-width: 94vw; background: #fff9ed; padding: 10px; border-radius: 20px; }
+.album-view::backdrop { background: #291827aa; }
+.album-view button { position: absolute; right: 18px; top: 18px; padding: 7px; background: #fff9ed; border-radius: 50%; }
+.album-view img { border-radius: 12px; max-height: 75vh; object-fit: contain; }
+.ending-wall { margin-top: 22px; padding: 22px; }
+.ending-wall h2 { font-size: 20px; font-weight: 800; }
+.ending-wall div { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; }
+.ending-wall span { display: inline-flex; gap: 6px; align-items: center; border-radius: 9px; padding: 10px 14px; background: #eee5e6; color: #695657; }
+.ending-wall .revealed { background: #fce6bf; color: #784021; }
+.ending-wall p { font-size: 14px; color: #79485b; }
+.room-page .scene-chrome-bottom { right: 66px; }
+@media(max-width: 490px) {
+  .camera-shutter { bottom: 10px; right: 12px; width: 33px; height: 33px; }
+  .room-page .scene-chrome-bottom { right: 52px; }
+}

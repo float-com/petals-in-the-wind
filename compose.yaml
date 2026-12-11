@@ -1,0 +1,35 @@
+name: hutao
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: hutao
+      POSTGRES_USER: hutao
+      POSTGRES_PASSWORD: hutao
+    volumes:
+      - hutao_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hutao", "-d", "hutao"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    ports:
+      - "127.0.0.1:${HUTAO_API_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://hutao:hutao@db:5432/hutao
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Shanghai}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  hutao_data:

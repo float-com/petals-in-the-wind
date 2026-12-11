@@ -1,5 +1,16 @@
 from alembic import context
-from app import albumstory, gardenwork, trips, v2progress, minigames, models, quests, shop, story  # noqa: F401  Register feature tables.
+from app import (  # noqa: F401  Register feature tables.
+    albumstory,
+    gardenwork,
+    life_records,
+    minigames,
+    models,
+    quests,
+    shop,
+    story,
+    trips,
+    v2progress,
+)
 from app.db import database_url, engine
 
 

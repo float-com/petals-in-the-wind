@@ -15,6 +15,7 @@ from .chat_lines import CHAT_LINES
 from .db import SessionLocal
 from .game import begin_chat, finish_chat, load_game
 from .i18n import Locale, RequestLocale
+from .life_text import memory_reply
 from .models import Character, Chat
 from .schemas import CharacterView
 
@@ -328,7 +329,9 @@ def save_turn(message: str, locale: Locale) -> ChatReply:
                 .limit(RECENT_REPLY_LIMIT)
             )
         )
-        reply = choose_reply(message, character, recent_replies, locale)
+        reply = memory_reply(
+            session, character, message, reply_locale(message, locale), recent_replies
+        ) or choose_reply(message, character, recent_replies, locale)
         user_message = Chat(user_id=character.user_id, role="user", content=message)
         answer = Chat(user_id=character.user_id, role="assistant", content=reply)
         session.add_all([user_message, answer])

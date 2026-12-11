@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
-import { Footprints } from 'lucide-react'
+import { Feather, Footprints, Shirt } from 'lucide-react'
 import type { OutfitId } from './api'
 import { useLanguage } from './i18n'
-import { getRoomActions, movementCopy, type RoomAction } from './roomActions'
+import { getRoomActions, lifePoses, movementCopy, roomPoseImage, type RoomAction } from './roomActions'
 import './room-movement.css'
 
 const directions: Record<string, [number, number]> = {
@@ -13,7 +13,7 @@ const directions: Record<string, [number, number]> = {
 const initialPlace = { x: 50, y: 86, duration: 0, left: false }
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
 
-export function useRoomWalk(disabled: boolean, onStart: () => void) {
+export function useRoomWalk(disabled: boolean, onStart: () => void, keyboard = true) {
   const floor = useRef<HTMLButtonElement>(null)
   const feet = useRef<HTMLSpanElement>(null)
   const timer = useRef<number>()
@@ -38,8 +38,8 @@ export function useRoomWalk(disabled: boolean, onStart: () => void) {
     setPlace({ x, y, duration: 0, left: false })
   }
 
-  function walkTo(targetX: number, targetY: number, arrive?: () => void) {
-    if (disabled) return
+  function walkTo(targetX: number, targetY: number, arrive?: () => void, mode: 'manual' | 'auto' | 'initial' = 'manual') {
+    if (disabled || !floor.current || !feet.current) return 0
     window.clearTimeout(timer.current)
     timer.current = undefined
     const current = position()
@@ -48,19 +48,20 @@ export function useRoomWalk(disabled: boolean, onStart: () => void) {
     const x = clamp(targetX, margin, 100 - margin)
     const y = clamp(targetY, 70, 92)
     const pixels = Math.hypot((current.x - x) * width, (current.y - y) * height) / 100
-    const instant = pixels < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const instant = mode === 'initial' || pixels < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const duration = instant ? 0 : Math.round(pixels / clamp(width * .48, 200, 420) * 1000)
-    onStart()
+    if (mode === 'manual') onStart()
     setPlace({ x, y, duration, left: x < current.x })
     if (!duration) {
       arrive?.()
-      return
+      return 0
     }
     timer.current = window.setTimeout(() => {
       timer.current = undefined
       setPlace({ x, y, duration: 0, left: false })
       arrive?.()
     }, duration)
+    return duration
   }
 
   function clickFloor(event: MouseEvent<HTMLButtonElement>) {
@@ -76,6 +77,7 @@ export function useRoomWalk(disabled: boolean, onStart: () => void) {
       stop()
       return
     }
+    if (!keyboard) return
     function move(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return
       const direction = directions[event.key.toLowerCase()]
@@ -116,12 +118,23 @@ export function PoseRibbon({ outfit, active, perform }: {
   perform: (id: RoomAction) => void
 }) {
   const { language } = useLanguage()
-  return <div className="pose-ribbon" role="group" aria-label={movementCopy[language].poses}>
-    {getRoomActions(outfit, language).map(({ id, src, label }) =>
+  const [daily, setDaily] = useState(false)
+  const words = movementCopy[language]
+  const choices = daily ? lifePoses.map((id, i) => ({
+    id, label: words.labels[i], src: roomPoseImage(outfit, id),
+  })) : getRoomActions(outfit, language)
+  return <>
+    <div className="pose-tabs">
+      <button type="button" aria-pressed={!daily} onClick={() => setDaily(false)}><Shirt size={15}/>{words.poses}</button>
+      <button type="button" aria-pressed={daily} onClick={() => setDaily(true)}><Feather size={15}/>{words.daily}</button>
+    </div>
+    <div className={'pose-ribbon' + (daily ? ' daily-poses' : '')} role="group" aria-label={daily ? words.daily : words.poses}>
+    {choices.map(({ id, src, label }) =>
       <button type="button" key={id} aria-pressed={active === id} onClick={() => perform(id)}>
         <img src={src} alt="" draggable={false} />
         <span>{label}</span>
       </button>
     )}
-  </div>
+    </div>
+  </>
 }

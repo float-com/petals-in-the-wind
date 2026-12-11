@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Camera, Footprints, Leaf, CookingPot, Lamp, BookMarked, Flower2, Ghost, Candy, Milk, Cookie, CupSoda, Hand, Snowflake, Trees, Sun, CloudRain, Cloud, Moon, Sunrise, Sparkles, X } from 'lucide-react'
 import { useLanguage } from './i18n'
@@ -8,6 +8,8 @@ import { post, type Atmosphere, type OutfitId } from './api'
 import type { GameControls } from './App'
 import { Wisp } from './Trips'
 import './life.css'
+
+export { WeatherLayer } from './RoomAtmosphere'
 
 const destinations = [
   { path: 'outing', Icon: Footprints }, { path: 'garden', Icon: Leaf },
@@ -53,13 +55,6 @@ export function Almanac({game}: {game:GameControls}) {
     <Link className="collection-meter" to="/collection"><BookMarked size={16}/>{c.collection[1]} <progress max={a.total} value={a.collected}/><strong>{Math.round(100*a.collected/a.total)}%</strong></Link>
     {notice === a.season_token && <aside className="season-card" role="status"><Flower2/><div><strong>{c.seasonCard[0]} · {c.seasonNames[seasons.indexOf(a.season)]}</strong><p>{pack.season[a.season][0]}</p></div><button type="button" aria-label={c.seasonCard[1]} title={c.seasonCard[1]} onClick={()=>setNotice(undefined)}><X size={17}/></button></aside>}
     {a.anniversaries.map(key=><p key={key} className="anniversary-card"><Sparkles size={16}/>{pack.anniversary[['meet','bond50','bond80'].indexOf(key)]} · +50 🪙</p>)}
-  </div>
-}
-
-export function WeatherLayer({a}: {a?:Atmosphere}) {
-  if (!a) return null
-  return <div aria-hidden="true" data-weather={a.weather} className={'weather-layer weather-'+a.weather+' season-'+a.season+' period-'+a.period}>
-    {Array.from({length:30}, (_,i)=><i key={i} className={i%2?'sky-piece':'season-piece'} style={{'--x':((i*37+5)%103)+'%','--delay':(-i*1.71)+'s','--speed':(3+i%7)+'s'} as CSSProperties}/>)}
   </div>
 }
 

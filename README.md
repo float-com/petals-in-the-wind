@@ -31,6 +31,18 @@ The prettier cup is yours. For Wisp, Hu Tao slips into her starry dress and ligh
 
 ![In-game footage of Hu Tao walking to the tea table, making a heart with her hands, changing into her Magical Girl dress and lighting the red lantern with her wand.](docs/screenshots/a-light-for-wisp.gif)
 
+## 3.0 · A life of her own
+
+Rain taps the lattice. Hu Tao stirs on the rug, still holding Wisp. She hears your footsteps and comes over to tell you she saved you a plum cake. The tiny bite out of it, she insists, was Wisp’s.
+
+![At eleven, one lamp shines beside the rainy window. Hu Tao naps with Wisp on the rug.](docs/screenshots/home-in-the-rain-en.jpg)
+
+Once the game is running, open [Home in the Rain](http://localhost:5173/#rainy-night). You can answer her, skip ahead or replay this scene without changing your save. In your own room, the weather, the hour and the things you’ve done together shape the welcome.
+
+- **Give her a moment.** Leave a bookcase by the window or a desk beneath the lantern. She might wander over to read, write or watch the rain. Tap **Everyday moments** below the room to try [six new poses in each of the twelve outfits](docs/screenshots/life-poses.jpg). Tap the floor to take the lead again.
+- **Come back later.** After the first visit, she’ll wait at least 30 minutes before greeting you again. A rainy night after three hours away brings a longer welcome. A table and a memory of plum cake give her something rather specific to confess.
+- **Open [Our memories](http://localhost:5173/diary#memories).** Look up your first gift, read the eight milestones or choose a nickname. You can switch off wandering and welcomes separately. Try asking in chat, “Where did we go on our last walk?”
+
 ## Quick start
 
 Install **Docker Compose v2** and **Node.js 22+**. From the repository root, start PostgreSQL and FastAPI, then launch the frontend.
@@ -45,6 +57,8 @@ npm run dev
 Open the [Pet Room](http://localhost:5173/). For a phone on the same Wi-Fi, use the **Network** address printed by Vite. The **EN / 中文** switch remembers your choice. Chat uses local dialogue and works without an API key.
 
 The backend runs migrations on startup. All devices connected to it share one save in the `hutao_data` volume. Photos stay in the browser that took them. To stop, press `Ctrl+C` in the Vite terminal and run `docker compose down` from the project root.
+
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Alembic revision `0005` adds four tables. On first use, the game imports evidence of past activity, including check-ins, player messages, outings, photos and recorded gifts. Automatically filled journal dates alone don’t count as days together. A separate, locally installed PostgreSQL database stays separate unless you point the backend at it or restore its backup.
 
 ## Developer notes
 
@@ -64,7 +78,9 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 - Catch ghosts or collect plum blossoms in 30-second rounds, or play Rock, Paper, Scissors. The daily limits are 5, 5 and 10 rounds respectively. Ghost Catch has a one-hour cooldown. Three quests arrive at midnight. Claim 20–50 coins for each one you finish.
 - Reach 20, 50 and 80 bond to open the first three chapters. Each awards 50 coins and 5 XP on the first read. Reread unlocked chapters at any time.
 
-### Life in the parlor · 2.0
+### Life in the parlor · 3.0
+
+**Days together** count once per game date. Take part in an activity or spend a minute in the foreground room. The eight milestones require both days and distinct activities. Care, chat, gifts, cooking, outings, stories and photos each count as one kind. The last milestone takes 30 days and four kinds. You can take days off. These milestones stay open even if the 0–100 bond meter falls.
 
 | Where | What you can do |
 | --- | --- |
@@ -165,8 +181,13 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | DELETE | `/api/photos/{id}` | Delete a card. A deleted photo still counts toward the daily limit and lifetime achievement. |
 | POST / GET | `/api/story/read` / `/api/story/endings` | Submit chapter 4 or 5 with branch `a` or `b`, or read the endings wall. |
 | GET | `/api/collection/status`, `/api/achievements/list` | Read the collection and all twelve achievements. |
+| GET | `/api/life/status` | Read nickname, switches, days together, activity categories, stage and memories. |
+| GET | `/api/life/memories` | Read localized entries with counts and first and latest dates. |
+| PUT | `/api/life/preferences` | Set any of `nickname` (up to 16 characters, empty to clear), `autonomy` and `greetings` (booleans). |
+| POST | `/api/life/visit` | Send a UUID `visit_id` and `phase` of `enter`, `stay` or `leave`. Reuse that ID for the visit. Only a new arrival can return a greeting. |
+| POST | `/api/life/respond` | Send the active welcome’s `visit_id` and `choice` of `home` or `busy`. Only the first answer is recorded. |
 
-Chat picks from 180 lines per language using the message, Hu Tao’s stats and her recent replies. Ambiguous messages follow the interface language. After 300–800 ms, the response returns `text`, `id`, `created_at` and `character` together as JSON.
+Chat can answer specific questions from saved memories. Its everyday library has 180 lines per language, selected using the message, Hu Tao’s stats and her recent replies. Ambiguous messages follow the interface language. After 300–800 ms, the response returns `text`, `id`, `created_at` and `character` together as JSON.
 
 Nine new illustrations set the scene for the main story and *The 77th Letter*. Six Liyue topics add 18 replies per language. Try asking about Whiskers and Mittens or the plum blossoms on Hu Tao’s hat. The fan story draws on [Hu Tao’s character stories](https://wiki.biligame.com/ys/Hutao) and the [Papilio Charontis Chapter](https://wiki.biligame.com/ys/引蝶之章).
 
@@ -177,10 +198,11 @@ Nine new illustrations set the scene for the main story and *The 77th Letter*. S
 
 The illustrated room backgrounds are WebP files in [frontend/public/art/rooms](frontend/public/art/rooms). Character art is in [frontend/public/assets/hutao](frontend/public/assets/hutao). Story pages use full illustrations, wardrobe cards use single portraits, and the original collages appear on the art wall. If you change the composition of a default interactive pose, update its silhouette in [frontend/src/art](frontend/src/art).
 
-The shared [everyday dialogue library](backend/app/data/hutao_lines_2.json) contains 225 lines per language, along with interface text, choices and captions. The backend checks the language pairs and line counts on startup. Run these checks from the project root with the Python 3.12 environment active.
+The shared [everyday dialogue library](backend/app/data/hutao_lines_2.json) contains 225 lines per language, along with interface text, choices and captions. [Homecomings and room activities](frontend/src/lifeLines.ts) add 246 bilingual lines in 41 groups. Run these checks from the project root with Node.js 22.6+ and the Python 3.12 environment active.
 
 ```sh
 npm --prefix frontend run build
+npm --prefix frontend test
 cd backend
 python -m unittest discover -s tests -v
 ```
@@ -220,6 +242,20 @@ python -m unittest discover -s tests -v
 
 </details>
 
+## 3.0 · 她也有自己的生活
+
+窗外的雨敲着木格窗。地毯上，小胡桃抱着阿飘打了个盹。听见你的脚步声，她揉揉眼睛，跑过来告诉你，桌上还留着一块梅花糕。
+
+至于缺的那一小口嘛……她说是阿飘咬的。
+
+![夜里十一点，窗边留着一盏灯。小胡桃穿着月兔睡衣，抱着阿飘在地毯上打盹。](docs/screenshots/home-in-the-rain-zh.jpg)
+
+启动游戏后，可以直接看[《雨夜归人》](http://localhost:5173/#rainy-night)。你可以接她的话、跳到下一幕，或从头再看一次。预览不会改动存档。回到自己的房间，迎接你的那几句话，就要看天色、离开了多久，还有你们一起做过什么了。
+
+- **留一点空闲给她。** 书架旁能翻书，木桌边能写字。雨下起来，她也会走到窗前。点房间下方的「生活动作」，就能试试[十二套衣服各自的六个新姿势](docs/screenshots/life-poses.jpg)。想带她走走，点一下地面就好。
+- **过一阵再回家。** 初见之后，离开满半小时才会再次迎接。深夜下雨时，离开满三小时再回来，能看到一段更长的演出。摆好木桌，曾经做过或喂过梅花糕，才有那句关于糕点的小秘密。
+- **翻开[我们的回忆](http://localhost:5173/diary#memories)。** 找找送给她的第一件礼物，读一读八段羁绊故事，或留个喜欢的昵称。自主生活和回家迎接都能单独关闭。也可以在聊天里问她「上次散步去了哪里？」
+
 ## 本地启动
 
 准备好 **Docker Compose v2** 和 **Node.js 22 或更高版本**，在项目根目录运行下面的命令。
@@ -235,7 +271,11 @@ npm run dev
 
 后端启动时会自动迁移数据库。同一后端上的设备共用一份存档，保存在 `hutao_data` 数据卷中。照片画面保存在拍照时的浏览器里。退出时，在前端终端按 `Ctrl+C`，回到项目根目录运行 `docker compose down`。
 
-## 往生堂的日常 · 2.0
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。Alembic 迁移 `0005` 新增四张表，首次使用时会根据签到、玩家消息、散步、照片、送礼等已有记录补记相伴日和回忆。只有自动补写日记的日期不计入相伴日。若旧库在本机独立安装的 PostgreSQL 中，需要连接原库或将备份还原到容器数据库。
+
+## 往生堂的日常 · 3.0
+
+**相伴日**按游戏日期计算。每天一起玩一次，或让房间在前台保持一分钟，即可记一天。照顾、聊天、送礼、料理、散步、剧情、拍照共七类经历。八个羁绊阶段同时看相伴天数和经历种类，最后一阶段需要累计 30 天、4 类经历。中途可以休息，亲密度下降也不会让已点亮的花熄灭。
 
 <details>
 <summary><strong>玩法手册</strong> · 养成数值、每日奖励、小游戏与剧情解锁</summary>
@@ -350,8 +390,13 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | DELETE | `/api/photos/{id}` | 删除指定照片。当天已拍次数和累计拍摄成就保留。 |
 | POST、GET | `/api/story/read`、`/api/story/endings` | 传入第 4 或 5 章和分支 `a` 或 `b`，或查看结局墙。 |
 | GET | `/api/collection/status`、`/api/achievements/list` | 读取图鉴和全部 12 项成就。 |
+| GET | `/api/life/status` | 查看昵称、陪伴开关、相伴天数、经历类别、羁绊阶段和回忆。 |
+| GET | `/api/life/memories` | 获取本地化回忆、累计次数、首次和最近发生时间。 |
+| PUT | `/api/life/preferences` | 按需提交昵称 `nickname`（最多 16 个字符，空字符串清除），以及布尔开关 `autonomy`、`greetings`。 |
+| POST | `/api/life/visit` | 传入 UUID 格式的 `visit_id`，同次到访复用它。`phase` 可取 `enter`、`stay`、`leave`，仅新到访可能返回迎接内容。 |
+| POST | `/api/life/respond` | 传入当前迎接的 `visit_id`，`choice` 选 `home` 或 `busy`。只记录首次回答。 |
 
-聊天按消息语言、关键词、小胡桃的状态和近期回复选句，中英文各有 180 条。消息语言不明确时跟随界面语言。等待 300–800 毫秒后，一次返回含 `text`、`id`、`created_at` 和 `character` 的 JSON。
+聊天可以根据存档里的共同经历回答特定问题。日常台词中英文各有 180 条，按消息语言、关键词、小胡桃的状态和近期回复选句。消息语言不明确时跟随界面语言。等待 300–800 毫秒后，一次返回含 `text`、`id`、`created_at` 和 `character` 的 JSON。
 
 主线与外传共新增九张场景插画。六组璃月话题带来中英文各 18 条新回复。想听点画外的事，试着问问小胡桃「大咪二咪」或「乾坤泰卦帽」。同人创作取材于[胡桃的角色故事](https://wiki.biligame.com/ys/Hutao)和[引蝶之章](https://wiki.biligame.com/ys/引蝶之章)。
 
@@ -362,10 +407,11 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 
 房间插画以 WebP 格式保存在 [frontend/public/art/rooms](frontend/public/art/rooms)，角色素材在 [frontend/public/assets/hutao](frontend/public/assets/hutao)。剧情插画展示整张图，换装卡使用单角色图，原始拼图放在展示墙。替换默认互动姿势时，如果构图变化，请同步调整 [frontend/src/art](frontend/src/art) 里的轮廓。
 
-前后端共用的[生活台词包](backend/app/data/hutao_lines_2.json)包含中英文各 225 条配对台词，以及界面文案、事件选项和照片配文。后端启动时会检查中英结构及台词数量。激活后端的 Python 3.12 环境后，在项目根目录运行以下检查。
+前后端共用的[生活台词包](backend/app/data/hutao_lines_2.json)包含中英文各 225 条配对台词，以及界面文案、事件选项和照片配文。[回家迎接与房间日常](frontend/src/lifeLines.ts)另有 41 组、246 对中英台词。使用 Node.js 22.6 或更高版本并激活后端的 Python 3.12 环境后，在项目根目录运行以下检查。
 
 ```sh
 npm --prefix frontend run build
+npm --prefix frontend test
 cd backend
 python -m unittest discover -s tests -v
 ```

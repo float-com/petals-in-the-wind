@@ -23,6 +23,7 @@ from . import game
 from .db import Base, SessionLocal
 from .game_text import say
 from .i18n import Locale, RequestLocale
+from .life_records import participate
 from .quests import track_quest
 from .schemas import CharacterView
 
@@ -503,6 +504,7 @@ def play_round(request: PlayRound, locale: RequestLocale) -> RoundResult:
         record.exp_earned = rewards.exp
         record.hunger_earned = rewards.hunger
         record.played_at = now
+        participate(session, character.user_id, at=now)
         game.change_stats(character, {"coins": rewards.coins, "hunger": rewards.hunger})
         game.gain_experience(character, rewards.exp)
         day = game.local_date(now)

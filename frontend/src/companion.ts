@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from 'react'
+import { errorMessage, post, request, type Character } from './api'
+import type { Language } from './copy'
+
+export interface Memory {
+  kind: string
+  key: string
+  count: number
+  first_at: string
+  last_at: string
+  label: string
+}
+export interface Greeting {
+  kind: 'short' | 'warm' | 'scene' | 'miss' | 'reunion' | 'first'
+  minutes_away: number
+  delta_minutes: number | null
+}
+export interface LifeStatus {
+  nickname: string
+  autonomy: boolean
+  greetings: boolean
+  days: number
+  categories: string[]
+  stage: number
+  memories: Memory[]
+  greeting?: Greeting | null
+}
+export type Reply = 'busy' | 'home'
+export interface Arrival { visit: string; greeting: Greeting }
+
+// randomUUID is unavailable on a phone connected over plain LAN HTTP.
+function visitId() {
+  if (crypto.randomUUID) return crypto.randomUUID()
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 15) | 64
+  bytes[8] = (bytes[8] & 63) | 128
+  return Array.from(bytes, (n, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + n.toString(16).padStart(2, '0')).join('')
+}
+
+export function useCompanion(character: Character | null, language: Language) {
+  const [status, setStatus] = useState<LifeStatus>()
+  const [arrival, setArrival] = useState<Arrival>()
+  const [failure, setFailure] = useState<unknown>()
+  const [attempt, refresh] = useState(0)
+  const current = useRef({ language })
+  current.current = { language }
+  const activeVisit = useRef('')
+  const retryVisit = useRef<() => void>()
+  const initialized = !!character
+
+  // Polling character, changing languages or opening a still image is not a visit.
+  useEffect(() => {
+    if (!initialized) return
+    const controller = new AbortController()
+    request<LifeStatus>('/life/status', { language, signal: controller.signal })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setStatus(data)
+          setFailure(undefined)
+        }
+      }).catch(error => { if (!controller.signal.aborted) setFailure(error) })
+    return () => controller.abort()
+  }, [character, language, initialized, attempt])
+
+  useEffect(() => {
+    if (!initialized) return
+    let heartbeat: number | undefined
+    function leave() {
+      const visit = activeVisit.current
+      window.clearInterval(heartbeat)
+      retryVisit.current = undefined
+      activeVisit.current = ''
+      if (!visit) return
+      void request('/life/visit', {
+        method: 'POST', keepalive: true, language: current.current.language,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visit_id: visit, phase: 'leave' }),
+      }).catch(() => {}) // The last foreground heartbeat is the fallback on abrupt exit.
+    }
+    function enter() {
+      if (document.hidden || activeVisit.current) return
+      setArrival(undefined)
+      const visit = visitId()
+      activeVisit.current = visit
+      let accepted = false
+      let entering = false
+      async function beat() {
+        if (entering || document.hidden || activeVisit.current !== visit) return
+        entering = true
+        const requested = current.current.language
+        try {
+          const data = await post<LifeStatus & {visit_expired?: boolean}>('/life/visit',
+            { visit_id: visit, phase: accepted ? 'stay' : 'enter' }, requested)
+          if (activeVisit.current !== visit) return
+          if (data.visit_expired) {
+            // Start a new foreground interval. Never credit time spent disconnected.
+            window.clearInterval(heartbeat)
+            activeVisit.current = ''
+            enter()
+            return
+          }
+          if (requested === current.current.language) setStatus(data)
+          if (!accepted && data.greetings && data.greeting) setArrival({ visit, greeting: data.greeting })
+          accepted = true
+          setFailure(undefined)
+        } catch (error) {
+          if (activeVisit.current === visit) setFailure(error)
+        } finally { entering = false }
+      }
+      void beat()
+      retryVisit.current = beat
+      heartbeat = window.setInterval(beat, 30_000)
+    }
+    function visibility() { if (document.hidden) leave(); else enter() }
+    function online() { retryVisit.current?.() }
+    // Defer registration so the StrictMode setup/cleanup probe cannot consume a greeting.
+    const timer = window.setTimeout(enter, 0)
+    document.addEventListener('visibilitychange', visibility)
+    window.addEventListener('pagehide', leave)
+    window.addEventListener('pageshow', enter)
+    window.addEventListener('online', online)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', visibility)
+      window.removeEventListener('pagehide', leave)
+      window.removeEventListener('pageshow', enter)
+      window.removeEventListener('online', online)
+      leave()
+    }
+  }, [initialized])
+
+  async function respond(choice: Reply) {
+    const visit = activeVisit.current
+    if (!visit || visit !== arrival?.visit) return false
+    const next = await post<LifeStatus>('/life/respond', { visit_id: visit, choice }, language)
+    if (activeVisit.current !== visit) return false
+    if (current.current.language === language) setStatus(next)
+    else refresh(n => n + 1)
+    return true
+  }
+
+  return {
+    status, arrival, respond, activeVisit,
+    error: failure ? errorMessage(failure, language) : '',
+    retry: () => { refresh(n => n + 1); retryVisit.current?.() },
+  }
+}

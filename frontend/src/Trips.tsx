@@ -178,7 +178,7 @@ export function Wisp({ level = 1 }: { level?: number }) {
   </svg>
 }
 
-export function GhostCorner({ game }: { game: GameControls }) {
+export function GhostCorner({ game, onName }: { game: GameControls; onName?: (name: string) => void }) {
   const { tripsUI: ui, ghost } = useV2()
   const { copy } = useLanguage()
   const { data: pet, sync, error, refresh, received } = useServerState<Pet>('/ghost/status', game.character?.game_date)
@@ -187,6 +187,7 @@ export function GhostCorner({ game }: { game: GameControls }) {
   const [reaction, setReaction] = useState<string>()
   const dialog = useRef<HTMLDialogElement>(null)
   const seconds = useSeconds(received, pet?.seconds)
+  useEffect(() => { if (pet?.name) onName?.(pet.name) }, [onName, pet?.name])
   if (!pet) return error ? <button className="wisp-corner" onClick={refresh}>{ui.retry}</button> : null
   const active = !!pet.target && seconds > 0
   const size = 52 + Math.min(6, pet.level - 1) * 5

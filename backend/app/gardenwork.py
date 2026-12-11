@@ -10,6 +10,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from . import game
 from .db import Base, SessionLocal
 from .i18n import RequestLocale
+from .life_records import participate, remember
 from .models import Character
 from .quests import track_quest
 from .shop import ShopItem, inventory_item
@@ -105,6 +106,7 @@ def settle_cooking(session: Session, character: Character, now: datetime):
             session, character.user_id, "cook", day=game.local_date(utc(job.ends_at))
         )
         mark(session, character, "cook", job.recipe, "en")
+        remember(session, character.user_id, "cook", job.recipe, utc(job.ends_at))
 
 
 def growing(session, uid):
@@ -175,6 +177,7 @@ def plant(body: PlotRequest, locale: RequestLocale):
             GardenPlot(user_id=c.user_id, plot=body.plot, planted_at=datetime.now(UTC))
         )
         track_quest(session, c.user_id, "plant")
+        participate(session, c.user_id)
         return {"character": game.snapshot(session, c, locale=locale)}
 
 
@@ -191,6 +194,7 @@ def harvest(body: PlotRequest, locale: RequestLocale):
             fail(locale, "early")
         row.quantity = 3 if stage == "ripe" else 1
         row.harvested_at = now
+        participate(session, c.user_id, at=now)
         receive(session, c.user_id, "plum", row.quantity)
         track_quest(session, c.user_id, "harvest")
         mark(session, c, "harvest", str(row.quantity), locale)
@@ -217,6 +221,7 @@ def cook(body: CookRequest, locale: RequestLocale):
             spend(session, c.user_id, code, count, locale)
         ends_at = datetime.now(UTC) + timedelta(seconds=10)
         session.add(Cooking(user_id=c.user_id, recipe=body.recipe, ends_at=ends_at))
+        participate(session, c.user_id, "cook")
         return {
             "ends_at": ends_at,
             "character": game.snapshot(session, c, locale=locale),
@@ -281,6 +286,7 @@ def start(body: StartRequest, locale: RequestLocale):
             reward_coins=coins,
         )
         session.add(order)
+        participate(session, c.user_id, at=now)
         session.flush()
         return {
             "id": order.id,

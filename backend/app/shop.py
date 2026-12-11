@@ -20,6 +20,7 @@ from .catalog import LocalizedText as Text
 from .db import Base, SessionLocal
 from .game_text import say
 from .i18n import Locale, RequestLocale
+from .life_records import participate, remember
 from .schemas import CharacterView
 from .v2data import bundle
 
@@ -414,6 +415,7 @@ def buy_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
             from .v2progress import mark
 
             mark(session, character, "food", request.code, locale)
+        participate(session, character.user_id)
         label = product.name.in_locale(locale)
         message = say(
             locale, f"「{label}」放进背包啦。", f"{label} is in your inventory."
@@ -465,6 +467,9 @@ def use_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
             note = f"送给小胡桃「{product.name.zh}」"
         item.owned -= 1
         change_stats(character, dict(product.effects))
+        remember(session, character.user_id, product.item_type, request.code)
+        if not feeding:
+            participate(session, character.user_id, "gift")
         return ShopActionView(
             character=finish_action(
                 session,

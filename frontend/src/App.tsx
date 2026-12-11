@@ -3,8 +3,9 @@ import { BookOpen, BookOpenText, CalendarCheck, ClipboardList, Coins, Gamepad2, 
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { type Achievement, type Character, type DailyEvent, errorMessage, post, request } from './api'
 import { languageLabels, type Language } from './copy'
-import { useLanguage } from './i18n'
+import { LanguageProvider, useLanguage } from './i18n'
 import Room from './Room'
+import { RainPreview } from './RainPreview'
 import Chat from './Chat'
 import Wardrobe from './Wardrobe'
 import Diary from './Diary'
@@ -39,6 +40,15 @@ export interface GameControls {
 }
 
 export default function App() {
+  const { pathname, hash } = useLocation()
+  // A shared preview link must not load the save or trigger a daily event.
+  if (pathname === '/' && hash === '#rainy-night') {
+    return <LanguageProvider key="preview" localOnly><RainPreview /></LanguageProvider>
+  }
+  return <LanguageProvider key="game"><Game /></LanguageProvider>
+}
+
+function Game() {
   const { language, setLanguage, copy, number } = useLanguage()
   const { pathname } = useLocation()
   const [character, setCharacter] = useState<Character | null>(null)

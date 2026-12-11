@@ -11,6 +11,7 @@ from .catalog import LocalizedText as Text
 from .db import Base, SessionLocal
 from .game_text import say
 from .i18n import RequestLocale
+from .life_records import participate, remember
 from .models import Character
 from .schemas import CharacterView
 
@@ -284,6 +285,14 @@ def finish_story(request: FinishStoryRequest, locale: RequestLocale) -> FinishSt
                 character=snapshot(session, character, locale=locale),
             )
         progress.finished_at = datetime.now(UTC)
+        participate(session, character.user_id, "story", progress.finished_at)
+        remember(
+            session,
+            character.user_id,
+            "story",
+            str(request.chapter),
+            progress.finished_at,
+        )
         character.coins += 50
         gain_experience(character, 5)
         spec = CHAPTERS[request.chapter]

@@ -29,8 +29,8 @@ async function inlineLayer(svg: SVGSVGElement) {
   const parts = clone.querySelectorAll<SVGGraphicsElement>('g, image')
   svg.querySelectorAll<SVGGraphicsElement>('g, image').forEach((part, index) => {
     const style = getComputedStyle(part)
-    if (style.animationName === 'none' && !part.matches('.hutao-art__portrait-eyelids')) return
     parts[index].setAttribute('opacity', style.opacity)
+    if (style.animationName === 'none') return
     const parent = part.parentElement as unknown as SVGGraphicsElement
     const parentMatrix = parent.getScreenCTM()
     const partMatrix = part.getScreenCTM()
@@ -57,17 +57,20 @@ async function inlineLayer(svg: SVGSVGElement) {
   return { image, matrix, x, y, width, height }
 }
 
-function layerOrder(layer: Element, scene: HTMLElement) {
+function layerStyle(layer: Element, scene: HTMLElement) {
   const order = []
+  let opacity = 1
   for (let node: Element | null = layer; node && node !== scene; node = node.parentElement) {
-    const level = getComputedStyle(node).zIndex
-    if (level !== 'auto') order.unshift(Number(level))
+    const style = getComputedStyle(node)
+    if (style.zIndex !== 'auto') order.unshift(Number(style.zIndex))
+    opacity *= Number(style.opacity)
   }
-  return order
+  return { order, opacity }
 }
 
 async function photograph(scene: HTMLElement) {
   const bg = scene.querySelector<HTMLImageElement>('.scene-art')!
+  if (!bg.naturalWidth) await bg.decode()
   const frame = scene.getBoundingClientRect()
   const canvas = document.createElement('canvas')
   const scale = Math.min(2, 840 / Math.max(frame.width, frame.height))
@@ -75,8 +78,35 @@ async function photograph(scene: HTMLElement) {
   canvas.height = Math.round(frame.height * scale)
   const ctx = canvas.getContext('2d')!
   ctx.scale(scale, scale)
+  // Paint the exact visible lighting and weather frames before any async SVG
+  // conversion. All layers use the same art coordinates, including phone crops.
+  const cover = Math.max(frame.width / bg.naturalWidth, frame.height / bg.naturalHeight)
+  const w = bg.naturalWidth * cover
+  const h = bg.naturalHeight * cover
+  const [x, y] = getComputedStyle(bg).objectPosition.split(' ').map(p => parseFloat(p) / 100)
+  const paint = (image: HTMLImageElement | HTMLCanvasElement) =>
+    ctx.drawImage(image, (frame.width - w) * x, (frame.height - h) * y, w, h)
+  paint(bg)
+  scene.querySelectorAll<HTMLCanvasElement>('.weather-layer canvas').forEach(paint)
+  ctx.save()
+  for (const mote of scene.querySelectorAll<HTMLElement>('.scene-motes i')) {
+    const rect = mote.getBoundingClientRect()
+    const style = getComputedStyle(mote)
+    ctx.globalAlpha = Number(style.opacity)
+    ctx.fillStyle = style.backgroundColor
+    ctx.beginPath()
+    ctx.ellipse(rect.x - frame.x + rect.width / 2, rect.y - frame.y + rect.height / 2,
+      rect.width / 2, rect.height / 2, .55, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.restore()
+  const hugging = scene.classList.contains('is-hugging') ||
+    !!scene.querySelector('.room-character:is([data-pose="doze"],[data-pose="hug"])')
   const layers = [...scene.querySelectorAll<SVGSVGElement>('.furniture-piece svg, .room-character, .wisp-corner svg')]
-    .map(svg => ({ svg, order: layerOrder(svg, scene) }))
+    .filter(svg => !(hugging && svg.closest('.wisp-corner')) && svg.getClientRects().length &&
+      getComputedStyle(svg).visibility === 'visible')
+    .map(svg => ({ svg, ...layerStyle(svg, scene) }))
+    .filter(layer => layer.opacity > 0)
     .sort((a, b) => {
       for (let i = 0; i < Math.max(a.order.length, b.order.length); i++) {
         const delta = (a.order[i] ?? 0) - (b.order[i] ?? 0)
@@ -84,44 +114,13 @@ async function photograph(scene: HTMLElement) {
       }
       return 0
     })
-  const particles = [...scene.querySelectorAll<HTMLElement>('.scene-motes i, [data-weather] i, [data-weather] span')].map(el => {
-    const style = getComputedStyle(el)
-    return { rect: el.getBoundingClientRect(), fill: style.backgroundColor, opacity: Number(style.opacity), text: el.innerText, color: style.color }
-  })
-  const [sprites] = await Promise.all([Promise.all(layers.map(({ svg }) => inlineLayer(svg))), bg.decode()])
-  const cover = Math.max(frame.width / bg.naturalWidth, frame.height / bg.naturalHeight)
-  const w = bg.naturalWidth * cover
-  const h = bg.naturalHeight * cover
-  const [x, y] = getComputedStyle(bg).objectPosition.split(' ').map(p => parseFloat(p) / 100)
-  ctx.drawImage(bg, (frame.width - w) * x, (frame.height - h) * y, w, h)
-  const weather = scene.querySelector<HTMLElement>('[data-weather]')?.dataset.weather
-  ctx.fillStyle = weather === 'rain' ? '#27346340' : weather === 'cloud' ? '#58637630' : weather === 'sun' ? '#ffbc3215' : '#ffffff0a'
-  ctx.fillRect(0, 0, frame.width, frame.height)
-  for (const { image, matrix, x, y, width, height } of sprites) {
+  const sprites = await Promise.all(layers.map(async ({ svg, opacity }) => ({ ...await inlineLayer(svg), opacity })))
+  for (const { image, matrix, x, y, width, height, opacity } of sprites) {
     ctx.save()
+    ctx.globalAlpha = opacity
     ctx.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e - frame.left, matrix.f - frame.top)
     ctx.drawImage(image, x, y, width, height)
     ctx.restore()
-  }
-  for (const { rect, fill, opacity, text, color } of particles) {
-    const left = rect.left - frame.left
-    const top = rect.top - frame.top
-    ctx.globalAlpha = opacity
-    ctx.fillStyle = text ? color : fill
-    if (text) {
-      ctx.font = rect.height + 'px serif'
-      ctx.fillText(text, left, top + rect.height)
-    } else if (rect.height > rect.width * 2) {
-      ctx.strokeStyle = '#d5e6ffbd'
-      ctx.beginPath()
-      ctx.moveTo(left + rect.width, top)
-      ctx.lineTo(left, top + rect.height)
-      ctx.stroke()
-    } else {
-      ctx.beginPath()
-      ctx.ellipse(left, top, rect.width / 2, rect.height / 2, .55, 0, Math.PI * 2)
-      ctx.fill()
-    }
   }
   return canvas.toDataURL('image/webp', .81)
 }
@@ -134,6 +133,7 @@ export function CameraButton({ game }: { game: GameControls }) {
   async function capture(scene: HTMLElement) {
     setBusy(true)
     setFailed(false)
+    window.dispatchEvent(new CustomEvent('hutao:camera', { detail: true }))
     const bytes = crypto.getRandomValues(new Uint8Array(16))
     const token = [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.+)$/, '$1-$2-$3-$4-$5')
     try {
@@ -143,6 +143,7 @@ export function CameraButton({ game }: { game: GameControls }) {
     } catch {
       setFailed(true)
     } finally {
+      window.dispatchEvent(new CustomEvent('hutao:camera', { detail: false }))
       setBusy(false)
     }
   }

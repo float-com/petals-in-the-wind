@@ -20,6 +20,7 @@ from .catalog import LocalizedText
 from .db import Base, SessionLocal
 from .game_text import say
 from .i18n import Locale, RequestLocale
+from .life_records import participate
 from .models import Character
 from .schemas import CharacterView
 from .v2data import bundle
@@ -272,6 +273,7 @@ def claim_quest(request: ClaimQuest, locale: RequestLocale) -> ClaimResult:
         row.claimed = True
         reward = QUESTS[row.quest_code].reward
         character.coins += reward
+        participate(session, character.user_id)
         update_diary(session, character, day, f"领了 {reward} 枚每日任务金币")
         message = say(
             locale,

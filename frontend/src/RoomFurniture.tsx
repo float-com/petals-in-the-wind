@@ -3,6 +3,7 @@ import { Armchair, Check, FlipHorizontal2, PackageOpen, RotateCcw } from 'lucide
 import { Link } from 'react-router-dom'
 import { errorMessage, post } from './api'
 import { furnitureImage, useLocalizedData, type Furniture, type FurnitureCode, type RoomLayout } from './expansion'
+import { nearFurniture } from './lifeScene'
 import { expansionCopy } from './expansionCopy'
 import { useLanguage } from './i18n'
 import './room-furniture-art.css'
@@ -11,12 +12,24 @@ const furnitureHeight: Record<FurnitureCode, number> = {
   wooden_table: 70, red_lantern: 112, plum_bonsai: 103, bookshelf: 107, rug: 43,
 }
 
-function FurnitureArt({ code, flipped = false }: { code: FurnitureCode; flipped?: boolean }) {
+export function FurnitureArt({ code, flipped = false, savedCake = false }: {
+  code: FurnitureCode; flipped?: boolean; savedCake?: boolean
+}) {
   const height = furnitureHeight[code]
   const fit = code === 'rug' ? 'none' : 'xMidYMax meet'
   return <svg viewBox={`0 0 100 ${height}`} aria-hidden="true" preserveAspectRatio={fit}>
     <g transform={flipped ? 'translate(100 0) scale(-1 1)' : undefined}>
       <image href={furnitureImage(code)} width="100" height={height} preserveAspectRatio={fit} />
+      {savedCake && code === 'wooden_table' && <g transform="translate(20 24) rotate(4)" strokeLinejoin="round">
+        <ellipse cy="3" rx="14" ry="4.5" fill="#452426" opacity=".6"/>
+        <ellipse cy="1" rx="14" ry="5.3" fill="#fff1d3" stroke="#8f5037" strokeWidth=".85"/>
+        <ellipse rx="11.8" ry="3.6" fill="#efbaa1" stroke="#c88854" strokeWidth=".5"/>
+        <path d="M-8 -5 Q-11 1 -6 1 Q-4 4 0 2 Q6 4 7 0 Q11 -1 8 -5Z" fill="#e69d62" stroke="#944e3c" strokeWidth=".8"/>
+        <path d="M-8 -6 Q-9 -9 -4 -9 Q-1 -13 4 -9 Q7 -10 8 -8 Q5 -7 7 -5 Q4 -4 7 -3 Q5 0 1 -1 Q-3 1 -5 -2 Q-12 -2 -8 -6Z" fill="#ffdea3" stroke="#a9543e" strokeWidth=".8"/>
+        <path d="M-2 -7 Q-1 -10 1 -7 Q5 -7 2 -5 Q3 -2 0 -4 Q-4 -2 -3 -5 Q-6 -7 -2 -7" fill="#d55853"/>
+        <circle cy="-6" r="1" fill="#fff2b9"/>
+        <path d="M8 0l1 -1 1 1M10 -2l1 -.5" stroke="#fff0ac" strokeWidth="1.2"/>
+      </g>}
     </g>
   </svg>
 }
@@ -72,6 +85,7 @@ const reactions = {
 interface FurnitureProps {
   layout: ReturnType<typeof useRoomFurniture>
   decorating: boolean
+  savedCake?: boolean
   onReact: (code: FurnitureCode, pose: typeof reactions[FurnitureCode]['pose'], x: number, y: number) => void
 }
 
@@ -95,7 +109,7 @@ interface Drag {
   scene: DOMRect
 }
 
-export function RoomFurniture({ layout, decorating, onReact }: FurnitureProps) {
+export function RoomFurniture({ layout, decorating, savedCake, onReact }: FurnitureProps) {
   const { language } = useLanguage()
   const room = expansionCopy[language].room
   const drag = useRef<Drag>()
@@ -144,8 +158,7 @@ export function RoomFurniture({ layout, decorating, onReact }: FurnitureProps) {
       return
     }
     setEffect({ code: item.code, id: Date.now() })
-    const x = item.code === 'rug' ? item.x : item.x + (item.x > 50 ? -15 : 15)
-    const y = item.code === 'rug' ? item.y - 5 : Math.max(80, item.y)
+    const { x, y } = nearFurniture(item)
     onReact(item.code, reactions[item.code].pose, x, y)
   }
 
@@ -177,7 +190,7 @@ export function RoomFurniture({ layout, decorating, onReact }: FurnitureProps) {
           void layout.save(item, constrain(item, item.x + dx, item.y + dy))
         }}
         onClick={e => { e.stopPropagation(); interact(item) }}>
-        <FurnitureArt code={item.code} flipped={item.flipped} />
+        <FurnitureArt code={item.code} flipped={item.flipped} savedCake={savedCake} />
         {playing && <span key={effect.id} className="furniture-sparks" aria-hidden="true">
           {[0, 1, 2].map(index => <i key={index}>{reactions[item.code].effect}</i>)}
         </span>}

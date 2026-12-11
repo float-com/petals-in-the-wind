@@ -2,8 +2,10 @@ import type { OutfitId } from './api'
 import type { Language } from './copy'
 
 export const movementCopy = {
-  en: { move: 'Tap the floor to walk', keys: 'Arrow keys or WASD', poses: 'Outfit poses' },
-  zh: { move: '点地面走动', keys: '方向键或 WASD', poses: '服装动作' },
+  en: { move: 'Tap the floor to walk', keys: 'Arrow keys or WASD', poses: 'Outfit poses', daily: 'Everyday moments',
+    labels: ['Nap', 'Wake up', 'Read', 'Write a poem', 'Look outside', 'Welcome'] },
+  zh: { move: '点地面走动', keys: '方向键或 WASD', poses: '服装动作', daily: '生活动作',
+    labels: ['抱着打盹', '揉揉眼睛', '翻一本书', '提笔写诗', '望向窗外', '迎你回家'] },
 }
 
 // Each entry refers to a separate full-body illustration in the outfit's asset folder.
@@ -70,7 +72,9 @@ const repertoire = {
   ],
 } as const satisfies Record<OutfitId, ReadonlyArray<readonly [string, string, string]>>
 
-export type RoomAction = (typeof repertoire)[OutfitId][number][0]
+export const lifePoses = ['doze', 'wake', 'read', 'write', 'window', 'welcome'] as const
+export type LifePose = typeof lifePoses[number]
+export type RoomAction = (typeof repertoire)[OutfitId][number][0] | LifePose
 type DressedOutfit = Exclude<OutfitId, 'default'>
 
 // Keep reaction sprites in the same outfit, including in games and on outings.

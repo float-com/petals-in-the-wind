@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from .albumstory import StoryEnding
 from .db import SessionLocal
 from .i18n import RequestLocale
+from .life_records import participate, remember
 from .v2data import bundle, note_key
 
 router = APIRouter(prefix="/api/story", tags=["story"])
@@ -97,6 +98,9 @@ def save_letter(body: LetterRequest, locale: RequestLocale) -> LetterState:
 
         if (n, action) not in marks:
             add(action)
+            participate(session, character.user_id, "story")
+            key = str(n) if action == "finish" else f"{n}{action}"
+            remember(session, character.user_id, "letter", key)
         if action in ("a", "b"):
             # Keep both first-read dates intact when a replay changes the epilogue.
             previous = state.latest.get(str(n))

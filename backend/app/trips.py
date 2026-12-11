@@ -12,6 +12,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from . import game
 from .db import Base, SessionLocal
 from .i18n import Locale, RequestLocale
+from .life_records import participate, remember
 from .models import Character, Chat
 from .shop import ShopItem, inventory_item
 from .v2data import bundle, note_key
@@ -166,6 +167,10 @@ def go(locale: RequestLocale):
         session.add(Chat(user_id=c.user_id, role="assistant", content=message))
         session.flush()
         mark(session, c, "outing", encounter or "", locale)
+        participate(session, c.user_id, "outing", now)
+        remember(session, c.user_id, "outing", location, now)
+        if encounter:
+            remember(session, c.user_id, "encounter", encounter, now)
         if encounter == "granny":
             mark(session, c, "food", "tanghulu", locale)
         game.record_activity(session, c, note_key(f"tripsUI.{location}Event"))
@@ -274,6 +279,7 @@ def feed(locale: RequestLocale, body: Feed | None = None):
                 reject(locale, "missing")
             cake.owned -= 1
         pet.last_fed_at = now
+        participate(session, c.user_id, "care", now)
         pet.feed_count = 4 - left
         pet.mood = min(100, pet.mood + 5)
         pet.hunger = min(100, pet.hunger + 10)
@@ -315,6 +321,7 @@ def play(locale: RequestLocale, body: Play | None = None):
             pet.hits += 1
         pet.target = uuid4().hex if pet.hits < 5 else None
         if pet.hits == 5:
+            participate(session, c.user_id, "care", now)
             c.coins += 30
             game.gain_experience(c, 20)
             game.record_activity(session, c, note_key("ghost.play", 4))

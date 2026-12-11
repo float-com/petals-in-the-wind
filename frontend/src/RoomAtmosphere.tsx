@@ -1,0 +1,226 @@
+import { useLayoutEffect, useRef } from 'react'
+import type { Atmosphere, BackgroundId } from './api'
+
+type Paint = CanvasRenderingContext2D
+type Sky = Pick<Atmosphere, 'weather' | 'period' | 'season'>
+
+// Coordinates are in the three 1536 × 1024 paintings. Both canvases share
+// the backdrop's object-fit and crop, so window edges stay put even on phones.
+const width = 1536
+const height = 1024
+const rooms = {
+  hall: {
+    glass: 'M552 261 Q556 212 649 149 H919 Q1005 204 1015 264 V341 Q1014 387 926 449 H643 Q559 395 552 341 Z',
+    lamps: [[422, 201, 84], [317, 94, 126], [1148, 135, 82], [1330, 467, 65], [35, 456, 65]],
+    floor: [370, 675],
+  },
+  cyber: {
+    glass: 'M406 204 L599 0 H981 L1062 81 L1183 251 V377 L1108 533 H406 Z',
+    lamps: [[1313, 134, 116], [77, 371, 140], [143, 106, 46]],
+    floor: [1285, 733],
+  },
+  greenhouse: {
+    glass: 'M382 419 L398 275 L443 247 H485 L477 202 Q560 41 769 31 Q976 22 1071 203 L1048 233 L1187 251 L1207 390 L1118 527 H460 Z',
+    lamps: [[217, 238, 121]],
+    floor: [320, 700],
+  },
+}
+
+function clipGlass(ctx: Paint, scene: BackgroundId) {
+  ctx.clip(new Path2D(rooms[scene].glass))
+  if (scene === 'hall') return
+  // Leave the painted mullions dry, including the wide center post in the loft.
+  const vertical = scene === 'cyber'
+    ? [404, 481, 494, 575, 586, 652, 665, 784, 826, 938, 951, 1021, 1034, 1103, 1115, 1183]
+    : [381, 450, 457, 530, 571, 639, 649, 703, 709, 768, 782, 840, 847, 899, 911, 976, 1019, 1086, 1095, 1160, 1169, 1213]
+  const horizontal = scene === 'cyber' ? [0, 40, 54, 172, 186, 319, 333, 451, 465, 536] : [249, 338, 346, 431, 440, 527]
+  const panes = new Path2D()
+  for (let i = 0; i < vertical.length; i += 2) {
+    for (let j = 0; j < horizontal.length; j += 2) {
+      panes.rect(vertical[i], horizontal[j], vertical[i + 1] - vertical[i], horizontal[j + 1] - horizontal[j])
+    }
+  }
+  if (scene === 'greenhouse') {
+    panes.moveTo(571, 231)
+    panes.bezierCurveTo(593, 46, 956, 46, 976, 231)
+    panes.closePath()
+  }
+  ctx.clip(panes)
+}
+
+function glow(ctx: Paint, x: number, y: number, rx: number, ry: number, color: string, strength: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(rx, ry)
+  ctx.globalAlpha = strength
+  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+  gradient.addColorStop(0, color)
+  gradient.addColorStop(.46, color + '73')
+  gradient.addColorStop(1, color + '00')
+  ctx.fillStyle = gradient
+  ctx.fillRect(-1, -1, 2, 2)
+  ctx.restore()
+}
+
+const light = {
+  morning: ['#ffdca440', '#fff4bb1c', '#ab645621'],
+  afternoon: ['#f3a77813', '#fffbe200', '#a961521a'],
+  evening: ['#4a255369', '#fa633424', '#4f1a395a'],
+  late: ['#0b123bc9', '#18133885', '#0c1235bf'],
+}
+
+function paintLight(ctx: Paint, scene: BackgroundId, { period, weather }: Sky) {
+  ctx.clearRect(0, 0, width, height)
+  const night = period === 'late'
+  const sunset = period === 'evening'
+  const wet = weather === 'rain'
+  const clear = weather === 'sun' || weather === 'petals'
+  const gradient = ctx.createLinearGradient(0, 0, 0, height)
+  light[period].forEach((color, i) => gradient.addColorStop(i / 2, color))
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, width, height)
+  if (!clear) {
+    ctx.fillStyle = wet ? '#273a6d4a' : weather === 'snow' ? '#98b8d02e' : '#685f7d26'
+    ctx.fillRect(0, 0, width, height)
+  }
+  const edges = ctx.createRadialGradient(768, 477, 280, 768, 477, 920)
+  edges.addColorStop(0, '#100d2f00')
+  edges.addColorStop(1, night ? '#110c30a1' : '#2c122462')
+  ctx.fillStyle = edges
+  ctx.fillRect(0, 0, width, height)
+  if (night || sunset) {
+    const room = rooms[scene]
+    // Cut through the dusk tint to let each painted lamp glow from within.
+    for (const [i, [x, y, radius]] of room.lamps.entries()) {
+      if (night && wet && scene === 'hall' && i > 0) {
+        glow(ctx, x, y, radius * 1.7, radius * 2, '#171532', .72)
+        continue
+      }
+      const strength = i === 0 ? 1 : .56
+      ctx.globalCompositeOperation = 'destination-out'
+      glow(ctx, x, y, radius * 1.65, radius * 1.9, '#ffffff', strength)
+      ctx.globalCompositeOperation = 'source-over'
+      glow(ctx, x, y, radius * 2, radius * 2, '#ff892a', .36 * strength)
+      glow(ctx, x, y, radius * .58, radius * .84, '#fff7a9', .72 * strength)
+    }
+    const [x, y] = room.floor
+    glow(ctx, x, y, 430, 146, '#ff9042', .26)
+    glow(ctx, x, y + 18, 149, 26, '#ffd27e', .16)
+    glow(ctx, 775, 784, 570, 174, '#ffa35d', .14)
+  } else if (clear) {
+    const sunrise = period === 'morning'
+    glow(ctx, sunrise ? 480 : 1000, 232, 672, 455, '#fff5bc', sunrise ? .31 : .13)
+    glow(ctx, sunrise ? 1042 : 503, 691, 490, 107, '#ffe7a1', sunrise ? .22 : .14)
+  }
+  // The broad cool reflection belongs to the window, not the room lights.
+  if (night || wet) glow(ctx, 798, 621, 378, 55, '#749fee', wet ? .26 : .17)
+  ctx.save()
+  clipGlass(ctx, scene)
+  const sky = ctx.createLinearGradient(0, 115, 0, 530)
+  sky.addColorStop(0, night ? '#07174794' : wet ? '#25467282' : sunset ? '#b341614f' : '#60b8de25')
+  sky.addColorStop(1, night || wet ? '#7fbfff33' : '#ffdfa143')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, width, height)
+  if (wet || night) glow(ctx, 894, 366, 200, 178, '#b9e4ff', .16)
+  ctx.restore()
+}
+
+// Seed the offsets once so streaks remain scattered even in a still photo.
+const drops = Array.from({ length: 175 }, (_, i) => ({
+  depth: (i * 17 % 31) / 31,
+  y: Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 635,
+  x: 362 + (i * 139.53) % 876,
+}))
+
+function paintWeather(ctx: Paint, { weather, season }: Sky, time: number) {
+  const rain = weather === 'rain'
+  const snow = weather === 'snow' || (season === 'winter' && !rain && weather !== 'petals')
+  const fireflies = season === 'summer' && !snow && !rain && weather !== 'petals'
+  const count = rain ? drops.length : snow ? 92 : 43
+  for (let i = 0; i < count; i++) {
+    const { depth, x } = drops[i]
+    const speed = rain ? 518 + depth * 460 : 38 + depth * 70
+    const y = (drops[i].y + speed * time) % 635 - 40
+    ctx.globalAlpha = .38 + depth * .56
+    if (rain) {
+      const length = 10 + 26 * depth
+      const left = x - y * .105
+      ctx.strokeStyle = '#d5e9ffbc'
+      ctx.lineWidth = 1 + depth * 1.8
+      ctx.beginPath()
+      ctx.moveTo(left, y)
+      ctx.lineTo(left - length * .105, y + length)
+      ctx.stroke()
+    } else if (fireflies) {
+      const py = 393 + Math.sin(i * 4.31 + time * .68) * 91
+      const px = x + Math.sin(time * .66 + i) * 33
+      const pulse = .57 + .42 * Math.sin(i + time * 1.4)
+      glow(ctx, px, py, 17, 17, '#ffe678', pulse * .85)
+      ctx.globalAlpha = pulse
+      ctx.fillStyle = '#fffea2'
+      ctx.beginPath()
+      ctx.arc(px, py, 3.4, 0, Math.PI * 2)
+      ctx.fill()
+    } else {
+      const size = 2.4 + 3.1 * depth
+      ctx.fillStyle = snow ? '#f9ffff' : season === 'autumn' && weather !== 'petals' ? '#ef9537' : '#ffa1b6'
+      ctx.beginPath()
+      ctx.ellipse(x + Math.sin(i + time * 1.3) * 37, y, snow ? size : size * 2.4, size, i + time, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+}
+
+export function WeatherLayer({ a, scene = 'hall' }: { a?: Atmosphere; scene?: BackgroundId }) {
+  const lightLayer = useRef<HTMLCanvasElement>(null)
+  const glassLayer = useRef<HTMLCanvasElement>(null)
+  const { period, weather, season } = a ?? {}
+  useLayoutEffect(() => {
+    const lamps = lightLayer.current?.getContext('2d')
+    const glass = glassLayer.current?.getContext('2d')
+    if (!period || !weather || !season || !lamps || !glass) return
+    const sky = { period, weather, season }
+    paintLight(lamps, scene, sky)
+    glass.save()
+    glass.scale(glass.canvas.width / width, glass.canvas.height / height)
+    const start = performance.now()
+    const frame = () => {
+      glass.clearRect(0, 0, width, 560)
+      glass.save()
+      clipGlass(glass, scene)
+      paintWeather(glass, sky, (performance.now() - start) / 1000)
+      glass.restore()
+    }
+    frame()
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let timer = 0
+    let visible = false
+    const sync = () => {
+      window.clearInterval(timer)
+      if (!document.hidden && visible && !reduced.matches) {
+        timer = window.setInterval(frame, 1000 / 24)
+      }
+    }
+    const observer = new IntersectionObserver(entries => {
+      visible = entries.at(-1)?.isIntersecting ?? false
+      sync()
+    })
+    observer.observe(glass.canvas)
+    reduced.addEventListener('change', sync)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', sync)
+      reduced.removeEventListener('change', sync)
+      window.clearInterval(timer)
+      glass.restore()
+    }
+  }, [scene, period, weather, season])
+
+  if (!a) return null
+  return <div className="weather-layer" data-weather={weather} data-period={period} aria-hidden="true">
+    <canvas ref={lightLayer} width={width} height={height} />
+    <canvas ref={glassLayer} width={960} height={640} />
+  </div>
+}

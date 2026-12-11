@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Apple, Armchair, CalendarHeart, ChevronRight, Coins, Gift, Heart, Image, Mail, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
 import { roomLetter } from './letterBook'
 import { Link, useLocation } from 'react-router-dom'
+import { CloudRain } from 'lucide-react'
+import { BondEntry } from './CompanionBook'
+import { useCompanion } from './companion'
+import { sceneCopy, useRoomLife } from './useRoomLife'
+import { LifeAnswers } from './RainPreview'
 import type { Action, Character, DailyEvent } from './api'
 import type { GameControls } from './App'
 import { backgrounds, CharacterArt, preloadCharacterPoses, type CharacterPose } from './art/CharacterArt'
@@ -18,7 +23,7 @@ import { Almanac, timeLines, WeatherLayer } from './Life'
 import { GhostCorner } from './Trips'
 import { CameraButton } from './Album'
 import { PoseRibbon, useRoomWalk, WalkFloor, WalkHint } from './RoomMovement'
-import type { RoomAction } from './roomActions'
+import { getRoomActions, type RoomAction } from './roomActions'
 
 const stats = [
   { id: 'mood', Icon: Smile, tone: 'rose' },
@@ -60,6 +65,8 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   const extra = expansionCopy[language].room
   const { hash } = useLocation()
   const { character, pending, cooldown } = game
+  const companion = useCompanion(character, language)
+  const [ghostName, setGhostName] = useState('')
   const catalog = useLocalizedData<ShopCatalog>('/shop', game.character)
   const availableFood = catalog.data?.items.filter(item => item.item_type === 'food' && item.owned > 0) ?? []
   const layout = useRoomFurniture()
@@ -68,7 +75,9 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   const [dialogue, setDialogue] = useState<Dialogue>(0)
   const [reaction, setReaction] = useState<{ pose: CharacterPose; sequence: number }>({ pose: 'idle', sequence: 0 })
   const [performance, setPerformance] = useState<{ id: RoomAction }>()
+  const manual = useRef(() => {})
   const walk = useRoomWalk(decorating || !character, () => {
+    manual.current()
     setPerformance(undefined)
     setReaction(current => current.pose === 'idle' ? current : { ...current, pose: 'idle' })
   })
@@ -77,6 +86,22 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   const eventCard = useRef<HTMLElement>(null)
   const scene = character?.background || 'hall'
   const a = character?.atmosphere
+  const life = useRoomLife({
+    context: character && companion.status && a && !layout.loading ? {
+      outfit: character.outfit, scene, atmosphere: a, stats: character,
+      furniture: layout.placed, status: companion.status,
+      poses: getRoomActions(character.outfit, language).map(p => p.id),
+    } : undefined,
+    arrival: companion.arrival, activeVisit: companion.activeVisit, walk, respond: companion.respond,
+    blocked: decorating || choosingFood || choosing || !!pending || !!layout.pending,
+  })
+  manual.current = life.interrupt
+  const cue = life.frame?.cue
+  const sceneAction = performance?.id ?? cue?.action
+  const hugging = !walk.walking && (sceneAction === 'doze' || sceneAction === 'hug')
+  // The supplied five original PNG portraits already include their own Wisp.
+  const portraitWisp = !walk.walking && character?.outfit === 'default' && !sceneAction
+  const question = !!cue?.ask && !walk.walking
   const originalLines = (character?.level || 1) >= 2 ? [...room.idleLines, ...room.levelLines] : room.idleLines
   const dayIndex = a ? Number(a.day.slice(-2)) : 0
   const extras = a ? timeLines(pack, a) : []
@@ -87,6 +112,12 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
       ? 'furniture' in dialogue ? extra.reactions[dialogue.furniture] : dialogue.language === language ? dialogue.message : tapLines[0]
       : dialogue === 'letter' ? roomLetter[language].line
       : dialogue === 'levelUp' ? room.levelUp : room.actions[dialogue].line
+
+  const words = life.frame ? life.text(language, ghostName) : line
+
+  function takeControl(target: EventTarget) {
+    if (target instanceof Element && !target.closest('[data-life-control], .camera-shutter')) life.interrupt()
+  }
 
   useEffect(() => {
     if (hash === '#decorate') setDecorating(true)
@@ -163,13 +194,15 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   }
 
   return (
-    <div className="room-page">
+    <div className="room-page" onPointerDownCapture={e => takeControl(e.target)}
+      onClickCapture={e => { if (!e.detail) takeControl(e.target) }}>
       <section className="room-heading">
         <div>
           <h1>{room.title}<span className="heading-flower" aria-hidden="true">✦</span></h1>
           <p>{a ? pack.time[a.period][dayIndex % 5] : room.welcome}</p>
         </div>
         <div className="room-heading-tools">
+          <Link to="/#rainy-night" className="rain-link" replace preventScrollReset><CloudRain size={16} />{sceneCopy[language].preview}</Link>
           {character && <time className="room-date" dateTime={character.game_date}>{date(character.game_date)}</time>}
           {event && !event.choice && <button className="event-shortcut" type="button" onClick={() => eventCard.current?.scrollIntoView({ block: 'center' })}>
             <CalendarHeart size={15} aria-hidden="true" /> {room.eventShortcut} <ChevronRight size={15} aria-hidden="true" />
@@ -179,15 +212,23 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
 
       <Almanac game={game} />
       <div className="room-grid">
-        <section className={'room-scene stage-' + scene} aria-label={room.sceneLabel(room.sceneNames[scene])}>
+        <section className={'room-scene stage-' + scene + (hugging ? ' is-hugging' : '')}
+          data-scene={scene} data-portrait-wisp={portraitWisp || undefined}
+          data-life={life.frame ? cue?.action ?? 'listening' : undefined}
+          aria-label={room.sceneLabel(room.sceneNames[scene])}>
           <img className="scene-art" src={backgrounds[scene]} alt="" draggable={false} fetchPriority="high" />
           <div className="scene-shading" aria-hidden="true" />
           <div className="scene-motes" aria-hidden="true">{motes}</div>
           <WalkFloor walk={walk} disabled={decorating || !character} />
-          <RoomFurniture layout={layout} decorating={decorating} onReact={(code, pose, x, y) =>
-            walk.walkTo(x, y, () => showReaction({ furniture: code }, pose))} />
-          <WeatherLayer a={a} />
-          <GhostCorner game={game}/>
+          <RoomFurniture layout={layout} decorating={decorating} savedCake={cue?.savedCake} onReact={(code, pose, x, y) =>
+            walk.walkTo(x, y, () => {
+              showReaction({ furniture: code }, pose)
+              if (code === 'rug' || code === 'bookshelf' || code === 'wooden_table') {
+                setPerformance({ id: code === 'rug' ? 'doze' : code === 'bookshelf' ? 'read' : 'write' })
+              }
+            })} />
+          <WeatherLayer a={a} scene={scene} />
+          <GhostCorner game={game} onName={setGhostName}/>
           <CameraButton game={game}/>
           <div className="scene-chrome">
             <div className="scene-label"><MapPin size={14} aria-hidden="true" />{room.sceneNames[scene]}</div>
@@ -197,8 +238,8 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
           </div>
           <div className="actor-plane" style={walk.style}>
             {walk.walking && <div className="walk-destination" aria-hidden="true" />}
-            {!walk.walking && !decorating && <div className="character-dialogue" key={line} aria-live="polite">{line}</div>}
-            <button type="button" className="character-button" data-facing={walk.facing}
+            {!walk.walking && !decorating && words && <div className="character-dialogue" key={words} aria-live="polite">{words}</div>}
+            <button type="button" className="character-button" data-facing={!walk.walking && cue?.flipped ? 'left' : walk.facing}
               disabled={decorating || !character} onClick={tapCharacter} aria-label={room.tap}>
               <span className="scene-contact-shadow" aria-hidden="true" />
               <span className="actor-feet" aria-hidden="true" ref={walk.feet} />
@@ -206,21 +247,21 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
                 <CharacterArt
                   key={reaction.sequence}
                   outfit={character?.outfit}
-                  pose={a?.period === "late" && reaction.pose === "idle" && dialogue === 0 && !walk.walking && !performance ? "sleep" : reaction.pose}
-                  action={performance?.id}
+                  pose={reaction.pose}
+                  action={sceneAction}
                   walking={walk.walking}
-                  jumping={reaction.pose !== 'idle' && reaction.pose !== 'sleep'}
+                  jumping={!sceneAction && reaction.pose !== 'idle' && reaction.pose !== 'sleep'}
                   className="room-character"
                 />
               </span>
             </button>
           </div>
-          <div className="scene-chrome scene-chrome-bottom">
+          {question ? <LifeAnswers answer={life.answer} state={life.answerState} /> : <div className="scene-chrome scene-chrome-bottom">
             {!decorating && <WalkHint />}
             <Link to="/wardrobe" className="scene-wardrobe" title={room.changeBackground} aria-label={room.changeBackground}>
               <Image size={16} aria-hidden="true" /><span>{room.changeBackground}</span>
             </Link>
-          </div>
+          </div>}
         </section>
 
         <div className="room-action-zone">
@@ -301,6 +342,9 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
               <div className="meter" role="progressbar" aria-label={room.stats.exp} aria-valuemin={0} aria-valuemax={100} aria-valuenow={character?.exp}><div style={{ width: (character?.exp || 0) + '%' }} /></div>
             </div>
           </section>
+          {companion.error ? <button type="button" className="secondary-button" onClick={companion.retry}>
+            {companion.error} · {room.eventRetry}
+          </button> : companion.status && <BondEntry status={companion.status} />}
           <QuestSummary game={game} />
         </div>
       </div>

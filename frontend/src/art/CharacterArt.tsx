@@ -2,7 +2,7 @@ import { useEffect, useId } from 'react'
 import type { OutfitId } from '../api'
 import { useLanguage } from '../i18n'
 import { outfitArt, storyArt } from '../expansion'
-import { dressedReactions, getRoomActions, roomPoseImage, type RoomAction } from '../roomActions'
+import { dressedReactions, getRoomActions, lifePoses, roomPoseImage, type RoomAction } from '../roomActions'
 import { characterClip } from './portraitClip'
 import { reactionClips } from './reactionClips'
 import './character-art.css'
@@ -46,10 +46,10 @@ interface CharacterArtProps {
 }
 
 function PoseAccents({ outfit, pose }: { outfit: OutfitId; pose: RoomAction }) {
-  if (pose === 'sleep') return <g className="pose-drift" fill="#ffedc8" stroke="#70566c" strokeWidth="1.8" strokeLinejoin="round" paintOrder="stroke" aria-hidden="true">
+  if (pose === 'sleep' || pose === 'doze') return <g className="pose-drift" fill="#ffedc8" stroke="#70566c" strokeWidth="1.8" strokeLinejoin="round" paintOrder="stroke" aria-hidden="true">
     <path d="m232 116 12-3-8 13 12-3v4l-18 4 1-4 8-12-7 2z M250 94l10-2-6 9 8-2 1 3-13 3v-3l6-8-6 2z" />
   </g>
-  if (pose === 'sweep' || pose === 'bow' || pose === 'cocoa') return null
+  if (pose === 'sweep' || pose === 'bow' || pose === 'cocoa' || ['wake', 'read', 'write', 'window'].includes(pose)) return null
   const stamp = outfit === 'pajamas' || outfit === 'default' || outfit === 'jade' || outfit === 'patisserie'
     ? <path d="M0 0C-8-1-10-8-6-11c2-1 5 0 6 3 2-4 5-5 7-3C11-7 5-2 0 0Z" fill="#f2a39e" stroke="#a25e68" strokeWidth="1"/>
     : outfit === 'techwear' || outfit === 'reindeer'
@@ -81,6 +81,7 @@ export function CharacterArt({
     warmedOutfits.add(outfit)
     const urls = [roomPoseImage(outfit, 'walk'), roomPoseImage(outfit, 'walk-pass'), ...getRoomActions(outfit, 'en').map(entry => entry.src)]
     if (outfit !== 'default' && dressedReactions[outfit].sleep) urls.push(roomPoseImage(outfit, 'sleep'))
+    urls.push(...lifePoses.map(pose => roomPoseImage(outfit, pose)))
     for (const url of urls) {
       const image = new Image()
       image.fetchPriority = 'low'

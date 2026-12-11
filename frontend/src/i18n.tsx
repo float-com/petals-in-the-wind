@@ -22,7 +22,7 @@ interface LanguageContextValue {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null)
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
+export function LanguageProvider({ children, localOnly = false }: { children: ReactNode; localOnly?: boolean }) {
   const [language, updateLanguage] = useState(initialLanguage)
   const touched = useRef(false)
   const queue = useRef(Promise.resolve())
@@ -35,10 +35,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const setLanguage = (value: Language) => {
     touched.current = true
     updateLanguage(value)
+    if (localOnly) return
     try { localStorage.setItem(storageKey, value) } catch { /* session only */ }
     sync(value)
   }
   useEffect(()=>{
+    if (localOnly) return
     let active=true
     async function hydrate() {
       let stored: string | null = null
@@ -57,7 +59,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     void hydrate()
     window.addEventListener('online',hydrate)
     return ()=>{active=false;window.removeEventListener('online',hydrate)}
-  },[])
+  },[localOnly])
   const copy = translations[language]
 
   useEffect(() => {

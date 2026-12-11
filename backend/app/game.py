@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from . import v2progress
+from . import life_records, v2progress
 from .catalog import ACHIEVEMENTS, ACTION_LINES, BACKGROUNDS, COOLDOWNS, EVENTS, OUTFITS
 from .db import SessionLocal
 from .game_text import localized_diary, say
@@ -42,7 +42,7 @@ def local_date(at: datetime | None = None) -> date:
     return (at or datetime.now(UTC)).astimezone(LOCAL_ZONE).date()
 
 
-def load_game(session: Session) -> Character:
+def lock_player(session: Session) -> int:
     # Every mutation for this local profile uses the same transaction lock.
     lock_user = select(User.id).where(User.username == LOCAL_USERNAME).with_for_update()
     user_id = session.scalar(lock_user)
@@ -53,7 +53,13 @@ def load_game(session: Session) -> Character:
             .on_conflict_do_nothing(index_elements=[User.username])
         )
         user_id = session.scalar(lock_user)
+    return user_id
+
+
+def load_game(session: Session) -> Character:
+    user_id = lock_player(session)
     character = session.scalar(select(Character).where(Character.user_id == user_id))
+    life_records.profile_for(session, user_id, character)
     now = datetime.now(UTC)
     if character is None:
         character = Character(
@@ -284,6 +290,11 @@ def finish_action(
     activity: str | None = None,
 ) -> CharacterView:
     v2progress.morning(session, character, activity)
+    if activity:
+        category = "care" if activity in ("feed", "pet", "play", "rest") else None
+        life_records.participate(
+            session, character.user_id, "chat" if activity == "chat" else category
+        )
     character.last_intimacy_decay_at = datetime.now(UTC)
     unlock_chapters(session, character)
     if activity:
@@ -329,6 +340,7 @@ def feed(locale: RequestLocale) -> CharacterView:
                 ),
             )
         change_stats(character, {"hunger": 25, "mood": 8, "coins": -10})
+        life_records.remember(session, character.user_id, "food", "basic")
         return finish_action(
             session,
             character,
@@ -540,6 +552,7 @@ def unlock_outfit(request: UnlockRequest, locale: RequestLocale) -> CharacterVie
         else:
             item.owned = True
         v2progress.mark(session, character, "outfit", request.outfit, locale)
+        life_records.participate(session, character.user_id)
         record_activity(session, character, f"解锁了「{spec.name.zh}」")
         return snapshot(
             session,
@@ -576,6 +589,8 @@ def equip(request: EquipRequest, locale: RequestLocale) -> CharacterView:
 
         if request.outfit is not None and request.outfit != character.outfit:
             character.outfit = request.outfit
+            life_records.participate(session, character.user_id)
+            life_records.remember(session, character.user_id, "outfit", request.outfit)
             track_quest(session, character.user_id, "outfit")
             record_activity(
                 session,
@@ -587,6 +602,7 @@ def equip(request: EquipRequest, locale: RequestLocale) -> CharacterView:
             and request.background != character.background
         ):
             character.background = request.background
+            life_records.participate(session, character.user_id)
             track_quest(session, character.user_id, "background")
             record_activity(
                 session,

@@ -10,6 +10,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base, SessionLocal
 from .i18n import RequestLocale
+from .life_records import participate, remember
 from .models import Character
 from .v2data import bundle, note_key
 
@@ -129,6 +130,8 @@ def save_photo(locale: RequestLocale, body: PhotoRequest | None = None):
             session.add(row)
             session.flush()
             mark(session, character, "photo", str(row.id), locale)
+            participate(session, uid, "photo", now)
+            remember(session, uid, "photo", row.outfit, now)
         return {
             "photo": photo_view(row),
             "character": snapshot(
@@ -242,6 +245,8 @@ def read_story(body: StoryRequest, locale: RequestLocale):
         before = character.coins
         message = ui["names"][2 * (chapter - 4) + int(branch == "b")]
         if (chapter, branch) not in keys:
+            participate(session, character.user_id, "story")
+            remember(session, character.user_id, "story", f"{chapter}{branch}")
             session.add(
                 StoryEnding(
                     user_id=character.user_id,

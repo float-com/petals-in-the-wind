@@ -356,6 +356,12 @@
       "嗯，带着新故事来。",
       "我会在第一朵花下面等你。"
     ],
+    "letterDiary": {
+      "6": "读完了外传《不肯眨眼的猫》",
+      "7": "读完了外传《帽檐里的一针》",
+      "8": "读完了外传《无妄坡的回信》",
+      "9": "读完了外传尾声《第七十七封信》"
+    },
     "albumUI": {
       "title": "相册",
       "camera": "拍照",
@@ -924,6 +930,12 @@
       "Yes. Bring a new story.",
       "I’ll wait under the very first flower."
     ],
+    "letterDiary": {
+      "6": "Finished the side story “The Cats Who Never Blink”",
+      "7": "Finished the side story “A Stitch in the Brim”",
+      "8": "Finished the side story “A Reply from Wuwang Hill”",
+      "9": "Finished the epilogue “The 77th Letter”"
+    },
     "albumUI": {
       "title": "Photo album",
       "camera": "Take a photo",

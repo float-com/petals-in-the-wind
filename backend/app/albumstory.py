@@ -180,7 +180,9 @@ def unlock_branches(session: Session, character: Character):
     from .game import local_date
 
     rows = session.scalars(
-        select(StoryEnding).where(StoryEnding.user_id == character.user_id)
+        select(StoryEnding).where(
+            StoryEnding.user_id == character.user_id, StoryEnding.chapter.in_((4, 5))
+        )
     )
     keys = {(entry.chapter, entry.branch) for entry in rows}
 

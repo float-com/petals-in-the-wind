@@ -1,144 +1,238 @@
-import { useState } from 'react'
-import { ArrowLeft, BookOpen, Check, LockKeyhole } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { ArrowRight, BookOpen, Check, Feather, GitBranch, LockKeyhole, Mail, Sparkles } from 'lucide-react'
 import type { GameControls } from './App'
-import { storyArt, useLocalizedData, type RewardResult, type StoryCatalog } from './expansion'
+import { errorMessage, post, type Character } from './api'
+import { useLocalizedData, type RewardResult, type StoryCatalog } from './expansion'
 import { expansionCopy } from './expansionCopy'
 import { useLanguage } from './i18n'
 import { useV2 } from './v2'
-import type { Character } from './api'
+import { letterBook, type Choice, type LetterState, type Line, type Paths } from './letterBook'
+import { interludes, storyText } from './storyText'
+import StoryReader, { NoteDialog, type StoryPage } from './StoryReader'
 import './album.css'
+import './story.css'
+
+interface Endings { unlocked: number[]; endings: string[]; true_ending: boolean }
+const pictures = ['door', 'market', 'rain', 'blossom', 'promise', 'lions', 'brim', 'hill', 'letter']
+const art = (id: number) => '/art/story/' + pictures[id - 1] + '.webp'
+const choices = ['a', 'b'] as const
+const endingIds = ['4a', '4b', '5a', '5b']
+
+function beginReading(id: number, replay = false) {
+  return { id, replay, index: 0, branch: undefined as Choice | undefined }
+}
 
 export default function Story({ game }: { game: GameControls }) {
   const { copy, language, number } = useLanguage()
   const text = expansionCopy[language]
   const story = text.story
-  const { data, error, refresh } = useLocalizedData<StoryCatalog>('/story', game.character?.intimacy)
-  const [openChapter, setOpenChapter] = useState<number>()
-  const [branch, setBranch] = useState<'a' | 'b'>()
-  const [revisiting, setRevisiting] = useState(false)
-  const paths = useLocalizedData<{ unlocked: number[]; endings: string[]; true_ending: boolean }>('/story/endings', game.character)
+  const words = storyText(language)
   const preset = useV2()
   const ui = preset.albumUI
-  const chapterNo = openChapter === 5 ? 5 : 4
-  const script = chapterNo === 4 ? preset.story4 : preset.story5
-  const offset = (chapterNo - 4) * 2
-  // Each path has two opening variants, two exchanges and a shared two-line ending.
-  const start = revisiting ? 4 : 0
-  const route = branch === 'a' ? 8 : 14
-  const exchange = revisiting ? route + 2 : route
-  const dialog = script.slice(start, start + 4)
-  if (branch) dialog.push(...script.slice(exchange, exchange + 2), ...script.slice(route + 4, route + 6))
-  const endingIds = ['4a', '4b', '5a', '5b']
-  function open(number?: number, reread = false) {
-    setRevisiting(reread)
-    setBranch(undefined)
-    setOpenChapter(number)
+  const main = useLocalizedData<StoryCatalog>('/story', game.character?.intimacy)
+  const endings = useLocalizedData<Endings>('/story/endings', game.character)
+  const letters = useLocalizedData<LetterState>('/story/letters')
+  const [params, setParams] = useSearchParams()
+  const [reading, setReading] = useState(() => beginReading(params.get('letter') === '6' ? 6 : 0))
+  const [saving, setSaving] = useState(false)
+  const [failure, setFailure] = useState<unknown>()
+  const [noteId, setNoteId] = useState<number>()
+  const { id, index, branch, replay } = reading
+  const busy = saving || !!game.pending
+
+  useEffect(() => {
+    if (id) window.scrollTo(0, 0)
+  }, [id])
+
+  function open(chapter = 0) {
+    if (params.has('letter')) setParams({}, { replace: true })
+    setFailure(undefined)
+    setReading(beginReading(chapter, endings.data?.endings.some(key => key.startsWith(String(chapter)))))
   }
-  async function choose(value: 'a' | 'b') {
-    const result = await game.mutateWithResult<{ character: Character }>('/story/read', { chapter: chapterNo, branch: value })
-    if (result) {
-      setBranch(value)
-      paths.refresh()
+
+  async function saveLetter(action: Choice | 'secret' | 'finish') {
+    setSaving(true)
+    setFailure(undefined)
+    try {
+      const next = await post<LetterState>('/story/letters', { chapter: id, action }, language)
+      letters.replace(next)
+      // Supersede any GET still in flight, including a concurrent language switch.
+      letters.refresh()
+      return true
+    } catch (cause) {
+      setFailure(cause)
+      return false
+    } finally {
+      setSaving(false)
     }
   }
-  const chapter = data?.chapters.find(entry => entry.unlocked && entry.chapter === openChapter)
 
-  async function finish(chapterNumber: number) {
-    const result = await game.mutateWithResult<RewardResult>('/story/finish', { chapter: chapterNumber })
-    if (result) refresh()
+  async function finish() {
+    if (busy) return
+    if (id === 9) {
+      await saveLetter('finish')
+      return
+    }
+    const result = await game.mutateWithResult<RewardResult>('/story/finish', { chapter: id })
+    if (result) main.refresh()
   }
 
-  return (
-    <>
-      <div className="room-heading"><div><h1>{story.title}</h1><p>{story.subtitle}</p></div></div>
-      {error && <p className="inline-error" role="alert">{error} <button type="button" onClick={refresh}>{copy.common.retry}</button></p>}
-      {!data && !error && <p role="status">{text.loading}</p>}
-      {data && chapter && (
-        <>
-          <button type="button" className="secondary-button story-back" onClick={() => setOpenChapter(undefined)}><ArrowLeft size={16} aria-hidden="true" />{story.back}</button>
-          <article className="surface story-reader" aria-labelledby="chapter-title">
-            <img className="story-art" src={storyArt[chapter.illustration]} alt="" />
-            <div className="story-content">
-              <p className="story-chapter-label">{story.chapter(number(chapter.chapter))}</p>
-              <h2 id="chapter-title">{chapter.title}</h2>
-              <ol className="story-lines">
-                {chapter.lines.map(({ speaker, text: line }, index) =>
-                  <li key={index} className={speaker === 'you' ? 'story-line-your' : undefined}>
-                    <strong>{speaker === 'you' ? story.narrator : copy.characterName}</strong>
-                    <p>{line}</p>
-                  </li>
-                )}
-              </ol>
-              <div className="story-end">
-                {chapter.finished_at
-                  ? <span className="completed-tag"><Check size={16} aria-hidden="true" />{story.finished}</span>
-                  : <>
-                    <span>{story.reward(number(50), number(5))}</span>
-                    <button type="button" className="primary-button" disabled={!!game.pending} onClick={() => void finish(chapter.chapter)}>{story.claim}</button>
-                  </>}
-              </div>
-            </div>
-          </article>
-        </>
-      )}
-      {paths.error && <button className="secondary-button" onClick={paths.refresh}>{paths.error} · {copy.common.retry}</button>}
-      {openChapter === chapterNo && paths.data?.unlocked.includes(chapterNo) && <>
-        <button className="secondary-button story-back" disabled={game.pending === '/story/read'} onClick={() => open()}><ArrowLeft size={16}/>{story.back}</button>
-        <article className="surface story-reader">
-          <img className="story-art" src={chapterNo === 4 ? storyArt.shy : '/assets/hutao/hutao-heart.png'} alt="" />
-          <div className="story-content">
-            <p className="story-chapter-label">{story.chapter(number(chapterNo))}</p>
-            <h2>{ui.chapters[chapterNo - 4]}</h2>
-            <ol className="story-lines">
-              {dialog.map((line, i) => {
-                const you = i < 4 ? i % 2 === (chapterNo === 4 ? 1 : 0) : i === 5
-                return <li key={i} className={you ? 'story-line-your' : undefined}><strong>{you ? story.narrator : copy.characterName}</strong>{line}</li>
-              })}
-            </ol>
-            <div className="story-end">
-              {branch ? <>
-                <span className="completed-tag">{ui.names[offset + Number(branch === 'b')]}</span>
-                <button className="secondary-button" onClick={() => open(chapterNo, !revisiting)}>{ui.again}</button>
-              </> : (['a', 'b'] as const).map((key, index) =>
-                <button key={key} className="primary-button" disabled={!!game.pending} onClick={() => void choose(key)}>
-                  {paths.data?.endings.includes(String(chapterNo) + key) && <Check size={15}/>}
-                  {ui.choices[offset + index]}
-                </button>)}
-            </div>
-          </div>
-        </article>
-      </>}
-      {data && !openChapter && <div className="feature-grid">
-        {data.chapters.map(entry => <article key={entry.chapter} className={'surface feature-card story-card' + (entry.unlocked ? '' : ' story-locked')}>
-          <div className="feature-icon">{entry.unlocked ? <BookOpen size={23} aria-hidden="true" /> : <LockKeyhole size={23} aria-hidden="true" />}</div>
-          <p className="story-chapter-label">{story.chapter(number(entry.chapter))}</p>
-          <h2>{entry.title}</h2>
-          {entry.unlocked
-            ? <button className="secondary-button" type="button" onClick={() => setOpenChapter(entry.chapter)}>{entry.finished_at ? story.reread : story.read}</button>
-            : <p className="feature-description">{story.locked(number(entry.required_intimacy))}</p>}
-        </article>)}
-        {paths.data && ui.chapters.map((label, index) => {
-          const n = index + 4
-          const unlocked = paths.data?.unlocked.includes(n)
-          const seen = paths.data?.endings.some(key => key.startsWith(String(n)))
-          return <article key={n} className={'surface feature-card story-card' + (unlocked ? '' : ' story-locked')}>
-            <div className="feature-icon">{unlocked ? <BookOpen size={23}/> : <LockKeyhole size={23}/>}</div>
-            <p className="story-chapter-label">{story.chapter(number(n))}</p><h2>{label}</h2>
-            {unlocked ? <button className="secondary-button" onClick={() => open(n, seen)}>{seen ? story.reread : story.read}</button>
-              : <p className="feature-description">{index ? ui.locked : story.locked(number(100))}</p>}
-          </article>
-        })}
-      </div>}
-      {paths.data && <section className="surface ending-wall">
-        <h2>{ui.wall}</h2>
-        <div>{ui.names.map((label, index) => {
-          const unlocked = index === 4 ? paths.data?.true_ending : paths.data?.endings.includes(endingIds[index])
-          return <span className={unlocked ? 'revealed' : ''} key={index}>
-            {unlocked ? <Check size={15}/> : <LockKeyhole size={15}/>}{unlocked ? label : ui.unknown}
-          </span>
-        })}</div>
-        <p>{paths.data.true_ending ? ui.medal + ' · ' + ui.trueLine : ui.collect}</p>
-      </section>}
-    </>
-  )
+  const loadingError = [main, endings, letters].find(resource => resource.error)
+  if (loadingError) return <p className="inline-error" role="alert">{loadingError.error}
+    <button onClick={loadingError.refresh}>{copy.common.retry}</button></p>
+  if (!main.data || !endings.data || !letters.data) return <p role="status">{text.loading}</p>
+  const routes = endings.data
+  const state = letters.data
+  const allNotes = state.secrets.length === 3
+  const book = letterBook(language, state.latest, allNotes)
+  const extras = interludes(language)
+  const chapters: StoryPage[] = main.data.chapters.map(ch => ({
+    id: ch.chapter, label: story.chapter(number(ch.chapter)), title: ch.title,
+    locked: ch.unlocked ? '' : story.locked(number(ch.required_intimacy)),
+    finished: !!ch.finished_at, intro: ch.lines.slice(0, 4), outro: ch.lines.slice(4), paths: extras[ch.chapter],
+  }))
+
+  for (const n of [4, 5]) {
+    const lines = n === 4 ? preset.story4 : preset.story5
+    const offset = (n - 4) * 2
+    const start = replay ? 4 : 0
+    const intro: Line[] = lines.slice(start, start + 4).map((line, i) => ({
+      speaker: i % 2 === (n === 4 ? 1 : 0) ? 'you' : 'hutao', text: line,
+    }))
+    function route(b: Choice): Paths[Choice] {
+      const base = b === 'a' ? 8 : 14
+      const turn = base + (replay ? 2 : 0)
+      const slot = offset + Number(b === 'b')
+      return {
+        label: ui.choices[slot], ending: ui.names[slot],
+        lines: [turn, turn + 1, base + 4, base + 5].map(i => ({
+          speaker: i === turn + 1 ? 'you' : 'hutao', text: lines[i],
+        })),
+      }
+    }
+    chapters.push({
+      id: n, title: ui.chapters[n - 4], label: story.chapter(number(n)),
+      locked: routes.unlocked.includes(n) ? '' : n === 4 ? story.locked(number(100)) : ui.locked,
+      finished: routes.endings.some(k => k.startsWith(String(n))),
+      seen: choices.filter(b => routes.endings.includes(String(n) + b)),
+      intro, paths: { a: route('a'), b: route('b') },
+    })
+  }
+
+  const side: StoryPage[] = [6, 7, 8, 9].map(n => ({
+    ...(n === 9 ? { title: book.title, intro: book.finale } : book.episodes[n]),
+    id: n, label: words.episodes[n - 6], locked: state.unlocked.includes(n) ? '' : words.locked,
+    finished: n === 9 ? state.finished : !!state.choices[n].length, seen: state.choices[n],
+  }))
+  const page = [...chapters, ...side].find(ch => ch.id === id && !ch.locked)
+  const next = (id >= 6 ? side : chapters).find(ch => ch.id === id + 1 && !ch.locked)
+  const note = noteId && book.episodes[noteId]?.note
+  const noteDialog = note ? <NoteDialog note={note} close={() => setNoteId(undefined)} /> : null
+
+  async function choose(value: Choice, after: number) {
+    if (busy) return
+    if (id === 4 || id === 5) {
+      const result = await game.mutateWithResult<{ character: Character }>('/story/read', { chapter: id, branch: value })
+      if (!result) return
+      endings.refresh()
+    } else if (id >= 6 && !(await saveLetter(value))) return
+    setReading(current => ({ ...current, branch: value, index: after }))
+  }
+
+  async function inspect() {
+    if (busy) return
+    if (state.secrets.includes(id) || await saveLetter('secret')) setNoteId(id)
+  }
+
+  if (page) return <>
+    <StoryReader
+      page={page} art={art(id)} next={next} index={index} branch={branch} busy={busy}
+      found={state.secrets.includes(id)} allNotes={allNotes}
+      error={failure ? errorMessage(failure, language) : ''}
+      onOpen={open} onFinish={finish} onInspect={inspect}
+      onChoose={value => choose(value, page.intro.length)}
+      onStep={i => setReading(current => ({ ...current, index: i }))}
+      onRechoose={() => setReading(current => ({ ...current, branch: undefined, index: page.intro.length - 1 }))}
+    />
+    {page.id === 9 && <div className="letter-memories">
+      <span><Mail size={16}/>{words.memories}</span>
+      {[6, 7, 8].map(n => {
+        const episode = book.episodes[n]
+        const pick = state.latest[n]
+        if (!pick) return null
+        const label = episode.paths[pick].ending!
+        return <button key={n} disabled={busy} title={words.revisit(label)}
+          onClick={() => setReading({ ...beginReading(n), index: episode.intro.length - 1 })}>
+          <GitBranch size={14}/>{label}
+        </button>
+      })}
+    </div>}
+    {noteDialog}
+  </>
+
+  const current = side.find(ch => !ch.locked && !ch.finished) ?? side[0]
+  const count = Object.values(state.choices).flat().length
+  function card(ch: StoryPage) {
+    const found = state.secrets.includes(ch.id)
+    return <button key={ch.id} className="tale-card" data-chapter={ch.id} disabled={!!ch.locked} onClick={() => open(ch.id)}>
+      <span className="tale-image">
+        <img src={art(ch.id)} alt="" loading="lazy" width="1200" height="800" />
+        <span className="tale-label">{ch.label}</span>
+        {found && <span className="tale-star" title={words.note}><Sparkles size={16} /></span>}
+      </span>
+      <span className="tale-info">
+        <strong>{ch.title}</strong>
+        <span className="tale-status">{ch.locked ? <><LockKeyhole size={14} />{ch.locked}</> :
+          <>{ch.finished ? <Check size={15}/> : <BookOpen size={14}/>}{ch.finished ? story.reread : story.read}
+            {ch.seen && <small><GitBranch size={13}/>{number(ch.seen.length)} / 2</small>}
+          </>}
+        </span>
+      </span>
+    </button>
+  }
+
+  return <div className="story-shelf">
+    <section className="letter-cover">
+      <img src={art(9)} alt="" width="1200" height="800" />
+      <div className="cover-copy">
+        <span className="tale-kicker"><Mail size={16}/>{story.title} · {words.featured}</span>
+        <h1>{book.title}</h1>
+        <p>{words.teaser}</p>
+        <button className="primary-button" onClick={() => open(current.id)}>
+          {state.finished ? story.reread : current.id === 6 ? words.start : words.resume}
+          <ArrowRight size={17}/>
+        </button>
+      </div>
+    </section>
+    <section>
+      <div className="tale-heading">
+        <h2><Feather/>{words.side}</h2>
+        <div className="tale-counts">
+          <span><GitBranch size={15}/>{words.routes} {number(count)} / 6</span>
+          <span><Sparkles size={15}/>{words.notes} {number(state.secrets.length)} / 3</span>
+        </div>
+      </div>
+      <div className="tale-grid">{side.map(card)}</div>
+      <div className="tale-notes">
+        <p>{allNotes ? words.all + ' · ' + words.choices : words.missing}</p>
+        {state.secrets.map(n => <button key={n} onClick={() => setNoteId(n)}><Sparkles size={14}/>{book.episodes[n].note.name}</button>)}
+      </div>
+    </section>
+    <section>
+      <div className="tale-heading"><h2><BookOpen/>{words.main}</h2></div>
+      <div className="tale-grid tale-main">{chapters.map(card)}</div>
+    </section>
+    <section className="surface ending-wall">
+      <h2>{ui.wall}</h2>
+      <div>{ui.names.map((label, i) => {
+        const unlocked = i === 4 ? routes.true_ending : routes.endings.includes(endingIds[i])
+        return <span className={unlocked ? 'revealed' : ''} key={i}>
+          {unlocked ? <Check size={15}/> : <LockKeyhole size={15}/>}{unlocked ? label : ui.unknown}
+        </span>
+      })}</div>
+      <p>{routes.true_ending ? ui.medal + ' · ' + ui.trueLine : ui.collect}</p>
+    </section>
+    {noteDialog}
+  </div>
 }

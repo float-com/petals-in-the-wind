@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import albumstory, gardenwork, trips, v2progress
+from . import albumstory, gardenwork, letters, trips, v2progress
 from .chat import router as chat_router
 from .db import engine
 from .game import router as game_router
@@ -26,7 +26,7 @@ app.include_router(minigames_router)
 app.include_router(quests_router)
 app.include_router(story_router)
 app.include_router(shop_router)
-for feature in (albumstory, gardenwork, trips, v2progress):
+for feature in (albumstory, gardenwork, letters, trips, v2progress):
     app.include_router(feature.router)
 
 

@@ -22,7 +22,52 @@ router = APIRouter(prefix="/api/chat", tags=["chat"])
 logger = logging.getLogger(__name__)
 RECENT_REPLY_LIMIT = 10
 
+# Match named stories before places, then everyday intents. A question about
+# Big G playing on Wuwang Hill is about the friends, not the hill or a game.
 KEYWORDS = {
+    "friends": (
+        ("big g", "meng", "perfect send off", "yet the butterfly flutters away"),
+        ("狼哥", "老孟", "奈何蝶飞去", "引蝶之章"),
+    ),
+    "lions": (
+        (
+            "whiskers and mittens",
+            "mittens and whiskers",
+            "stone lions",
+            "stone lion",
+            "ministry of civil affairs",
+        ),
+        ("大咪", "二咪", "石狮子", "总务司门"),
+    ),
+    "hat": (
+        (
+            "harmony hexagram hat",
+            "your hat",
+            "hu tao s hat",
+            "grandfather s hat",
+            "grandpa s hat",
+        ),
+        ("乾坤泰卦帽", "你的帽子", "堂主的帽子", "爷爷的帽子", "帽檐"),
+    ),
+    "border": (
+        (
+            "wuwang hill",
+            "at the border",
+            "beyond the border",
+            "cross the border",
+            "your pyro vision",
+            "get your vision",
+        ),
+        ("无妄坡", "在边界", "去边界", "越过边界", "你的神之眼", "得到神之眼"),
+    ),
+    "poetry": (
+        ("fiddlesticks", "of common lives", "your poems", "your poetry"),
+        ("璃月闲话", "柴米油盐", "你的诗", "你写的诗", "胡桃的诗"),
+    ),
+    "director": (
+        ("77th director", "seventy seventh director", "wangsheng"),
+        ("往生堂", "七十七代堂主", "77代堂主", "第几代堂主"),
+    ),
     "goodnight": (
         ("goodnight", "good night", "sweet dreams", "nighty night", "sleep well"),
         ("晚安", "睡个好觉", "做个好梦"),
@@ -142,7 +187,22 @@ KEYWORDS = {
     ),
 }
 HAN = re.compile(r"[㐀-䶿一-鿿\U00020000-\U000323AF]")
-ENGLISH_WORD = re.compile(r"[a-z]+")
+ENGLISH_WORD = re.compile(r"[0-9]*[a-z]+")
+
+# These names also occur in ordinary conversation. Accept them on their own,
+# without treating every mention of a hat or a kitten's whiskers as a clue.
+STANDALONE_CLUES = {
+    "whiskers": "lions",
+    "mittens": "lions",
+    "总务司": "lions",
+    "神之眼": "border",
+    "pyro vision": "border",
+    "the border": "border",
+    "border": "border",
+    "边界": "border",
+    "帽子": "hat",
+    "诗集": "poetry",
+}
 
 
 class ChatInput(BaseModel):
@@ -198,6 +258,9 @@ def reply_locale(message: str, fallback: Locale) -> Locale:
 
 
 def categorize_message(message: str) -> str:
+    clue = message.casefold().strip(" \t\r\n.!?…。，！？‘’“”「」《》")
+    if clue in STANDALONE_CLUES:
+        return STANDALONE_CLUES[clue]
     english_words = " " + " ".join(ENGLISH_WORD.findall(message.casefold())) + " "
     for category, (english, chinese) in KEYWORDS.items():
         if any(f" {term} " in english_words for term in english) or any(

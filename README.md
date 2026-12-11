@@ -75,7 +75,9 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | Kitchen · `/kitchen` | Make plum cake with two blossoms and one sugar, plum tea with one blossom and hot water, or tanghulu with two hawthorns and one sugar. Sugar, water and hawthorn cost 5, 3 and 5 coins. All three recipes finish after ten seconds. Feed homemade treats from your bag to hear their special lines. |
 | Work · `/work` | Take one shift a day. Welcoming guests takes 30 minutes for 40 coins and 3 bond. Books take 15 minutes for 25 coins and 10 XP. Patrol takes 45 minutes for 60 coins and consumes 10 energy at settlement. Leave and return to claim pay after the server deadline. |
 | Album · `/album` | Use the camera in the room to take up to five photos a day. View, enlarge, delete and star up to three favorites. The browser stores the picture in localStorage. PostgreSQL stores its caption ID, date, outfit, weather, scene and favorite status. The first meeting and the dates you reached 50 and 80 bond each earn an anniversary greeting and 50 coins on their yearly return. |
-| Stories · `/story` | At 100 bond, read *Plum Blossoms*. Finish chapter 4 and reach a seven-day check-in streak for *Our Promise*. Revisit choices to collect four branch endings. Reading all four opens the true ending and the 100-coin *Every Secret* medal on the endings wall. |
+| Main story · `/story` | Read all five chapters line by line, look back or fast-forward. Chapters 1–3 open at 20, 50 and 80 bond. Each offers two responses. These choices last only for this reading and leave rewards unchanged. |
+| Endings · `/story` | At 100 bond, read *Plum Blossoms*. Finish chapter 4 and reach a seven-day check-in streak for *Our Promise*. Revisit choices to collect four branch endings. Reading all four opens the true ending and the 100-coin *Every Secret* medal on the endings wall. |
+| *The 77th Letter* · `/story` | Start this fan-written side story anytime, or tap Hu Tao three times in the room for a shortcut. Each of the three episodes has two paths. Your latest answer in each shapes the epilogue. Find the three glints in the illustrations for a postscript. |
 | Collection · `/collection` | Tap the meter above the room for 31 entries across outfits (12), food (6), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
 | Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall now has 12 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
 
@@ -143,6 +145,8 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET | `/api/quests/today` | Read today's three quests, progress, and reward status. |
 | POST | `/api/quests/claim` | Claim a completed quest by `code`, optionally including its `date`. |
 | GET | `/api/story` | List chapter metadata and unlocked dialogue. |
+| GET | `/api/story/letters` | Read unlocked episodes, paths visited, latest choices, hidden finds and epilogue progress. |
+| POST | `/api/story/letters` | Send `chapter` 6–8 with `action` set to `a`, `b` or `secret`. Use chapter 9 with `finish` to mark the epilogue read. |
 | POST | `/api/story/finish` | Collect the first-time reward by `chapter` number. |
 | GET | `/api/shop` | List products, effects, and quantities in your bag. |
 | POST | `/api/shop/buy` | Buy a product by `code`. |
@@ -162,7 +166,9 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST / GET | `/api/story/read` / `/api/story/endings` | Submit chapter 4 or 5 with branch `a` or `b`, or read the endings wall. |
 | GET | `/api/collection/status`, `/api/achievements/list` | Read the collection and all twelve achievements. |
 
-Chat picks from 162 lines per language using the message, Hu Tao’s stats and her recent replies. Ambiguous messages follow the interface language. After 300–800 ms, the response returns `text`, `id`, `created_at` and `character` together as JSON.
+Chat picks from 180 lines per language using the message, Hu Tao’s stats and her recent replies. Ambiguous messages follow the interface language. After 300–800 ms, the response returns `text`, `id`, `created_at` and `character` together as JSON.
+
+Nine new illustrations set the scene for the main story and *The 77th Letter*. Six Liyue topics add 18 replies per language. Try asking about Whiskers and Mittens or the plum blossoms on Hu Tao’s hat. The fan story draws on [Hu Tao’s character stories](https://wiki.biligame.com/ys/Hutao) and the [Papilio Charontis Chapter](https://wiki.biligame.com/ys/引蝶之章).
 
 </details>
 
@@ -252,7 +258,9 @@ npm run dev
 | 厨房 `/kitchen` | 两朵梅花和一份糖做梅花糕，一朵梅花和一份热水泡梅花茶，两份山楂和一份糖做糖葫芦。糖、热水、山楂价格分别为 5、3、5 金币。制作需 10 秒。成品进背包，自制食物有专属投喂台词。 |
 | 打工 `/work` | 每天接一单。接待客人 30 分钟得 40 金币、3 亲密度。整理账本 15 分钟得 25 金币、10 经验。夜里巡逻 45 分钟得 60 金币，结算消耗 10 精力。后端保存截止时间，回来后手动领钱。 |
 | 相册 `/album` | 房间右下角可拍照，每天 5 张。照片卡可放大、删除、最多收藏 3 张置顶。照片画面保存在拍摄时使用的浏览器，数据库保存日期、台词编号、场景、天气、服装和收藏状态。初见、亲密度首次到 50 和 80 的周年当天分别送台词和 50 金币。 |
+| 主线剧情 `/story` | 五章都能逐句读、回看或快进。前三章在亲密度 20、50、80 时依次解锁，每章各有一次二选一。重读时可以换个回答，这些选择不另存，也不影响奖励。 |
 | 分支剧情 `/story` | 亲密度 100 解锁第四章《梅花开了》。完成第四章且连续签到 7 天解锁第五章《我们的约定》。重读可改选另一个分支，四个小结局都读过可得真结局，并在结局墙获得「全都知道了」勋章和 100 金币。 |
+| 同人外传《第七十七封信》 · `/story` | 随时可读，也可以在房间点三下小胡桃，找到外传入口。三话各有两条分支，每一话最后一次的选择共同决定尾声。找齐画中的三处闪光，信末还会多出一段附言。 |
 | 图鉴 `/collection` | 从首页完成度进入。共 31 项，包括 12 套服装、6 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
 | 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 12 项，新增首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、任意四套服装和亲密度 100。 |
 
@@ -322,6 +330,8 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET | `/api/quests/today` | 查看今天的三项任务、进度和领奖状态。 |
 | POST | `/api/quests/claim` | 按 `code` 领取已完成任务的奖励，可附带 `date`。 |
 | GET | `/api/story` | 查看章节信息和已解锁对话。 |
+| GET | `/api/story/letters` | 读取外传解锁进度、已读分支、各话最新选择、彩蛋和尾声状态。 |
+| POST | `/api/story/letters` | `chapter` 为 6–8 时，`action` 可传 `a`、`b` 或 `secret`。传 9 和 `finish` 标记尾声已读。 |
 | POST | `/api/story/finish` | 按章节编号 `chapter` 领取首次读完奖励。 |
 | GET | `/api/shop` | 查看商品、效果与背包数量。 |
 | POST | `/api/shop/buy` | 按 `code` 购买商品。 |
@@ -341,7 +351,9 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST、GET | `/api/story/read`、`/api/story/endings` | 传入第 4 或 5 章和分支 `a` 或 `b`，或查看结局墙。 |
 | GET | `/api/collection/status`、`/api/achievements/list` | 读取图鉴和全部 12 项成就。 |
 
-聊天按消息语言、关键词、小胡桃的状态和近期回复选句，中英文各有 162 条。消息语言不明确时跟随界面语言。等待 300–800 毫秒后，一次返回含 `text`、`id`、`created_at` 和 `character` 的 JSON。
+聊天按消息语言、关键词、小胡桃的状态和近期回复选句，中英文各有 180 条。消息语言不明确时跟随界面语言。等待 300–800 毫秒后，一次返回含 `text`、`id`、`created_at` 和 `character` 的 JSON。
+
+主线与外传共新增九张场景插画。六组璃月话题带来中英文各 18 条新回复。想听点画外的事，试着问问小胡桃「大咪二咪」或「乾坤泰卦帽」。同人创作取材于[胡桃的角色故事](https://wiki.biligame.com/ys/Hutao)和[引蝶之章](https://wiki.biligame.com/ys/引蝶之章)。
 
 </details>
 

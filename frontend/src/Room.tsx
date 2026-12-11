@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Apple, Armchair, CalendarHeart, ChevronRight, Coins, Gift, Heart, Image, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
+import { Apple, Armchair, CalendarHeart, ChevronRight, Coins, Gift, Heart, Image, Mail, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
+import { roomLetter } from './letterBook'
 import { Link, useLocation } from 'react-router-dom'
 import type { Action, Character, DailyEvent } from './api'
 import type { GameControls } from './App'
@@ -36,7 +37,7 @@ const actions = [
 
 const motes = Array.from({ length: 9 }, (_, index) => <i key={index} />)
 
-type Dialogue = number | Action | 'levelUp' | { message: string; language: Language } | { furniture: FurnitureCode }
+type Dialogue = number | Action | 'levelUp' | 'letter' | { message: string; language: Language } | { furniture: FurnitureCode }
 type ReactionPose = Exclude<CharacterPose, 'idle'>
 const actionPoses: Record<Action, ReactionPose> = {
   feed: 'shy',
@@ -84,6 +85,7 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
     ? tapLines[dialogue] ?? tapLines[0]
     : typeof dialogue === 'object'
       ? 'furniture' in dialogue ? extra.reactions[dialogue.furniture] : dialogue.language === language ? dialogue.message : tapLines[0]
+      : dialogue === 'letter' ? roomLetter[language].line
       : dialogue === 'levelUp' ? room.levelUp : room.actions[dialogue].line
 
   useEffect(() => {
@@ -124,8 +126,9 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
 
   function tapCharacter() {
     walk.stop()
-    taps.current = (taps.current + 1) % tapLines.length
-    showReaction(taps.current, 'wave')
+    taps.current = (taps.current + 1) % (tapLines.length + 1)
+    const tap = taps.current
+    showReaction(tap === 3 ? 'letter' : tap > 3 ? tap - 1 : tap, 'wave')
   }
 
   async function interact(action: Action) {
@@ -222,6 +225,9 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
 
         <div className="room-action-zone">
           {decorating && <DecorationPanel layout={layout} />}
+          {!decorating && dialogue === 'letter' && <Link className="room-letter" to="/story?letter=6">
+            <Mail size={18} />{roomLetter[language].link}<ChevronRight size={16} />
+          </Link>}
           {character && !decorating && <PoseRibbon outfit={character.outfit} active={performance?.id} perform={perform} />}
 
           <section className="interaction-section" aria-labelledby="interaction-heading">

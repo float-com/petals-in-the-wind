@@ -18,29 +18,6 @@
   background: #f6e4e3;
   border-radius: 12px;
 }
-.story-card { display: grid; gap: 9px; align-content: start; justify-items: start; }
-.story-card button { margin-top: 6px; }
-.story-locked .feature-icon { color: #6d5860; background: #eee5e6; }
-.story-chapter-label { color: #81545e; font-size: 13px; font-weight: 750; }
-.story-back { margin-bottom: 13px; }
-.story-reader { display: grid; grid-template-columns: minmax(0, .96fr) minmax(0, 1fr); overflow: hidden; }
-.story-art { width: 100%; align-self: start; aspect-ratio: 1; object-fit: contain; background: #f4e0d2; }
-.story-content { min-width: 0; padding: clamp(15px, 3vw, 29px); }
-.story-content h2 { font-size: 25px; line-height: 1.18; font-weight: 850; margin: 3px 0 16px; }
-.story-lines { display: grid; gap: 9px; padding: 0; list-style: none; }
-.story-lines li {
-  justify-self: start;
-  max-width: 94%;
-  padding: 8px 12px;
-  border: 1px solid #f1dcd3;
-  border-radius: 5px 13px 13px;
-  background: #faeee6;
-  line-height: 1.5;
-  font-size: 14px;
-}
-.story-lines .story-line-your { justify-self: end; background: #efe8f3; border-color: #eae1ef; border-radius: 13px 5px 13px 13px; }
-.story-lines strong { display: block; margin-bottom: 1px; color: #81545e; font-size: 12px; }
-.story-end { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 15px; padding-top: 17px; color: #78501b; font-weight: 750; font-size: 13px; }
 .completed-tag { display: inline-flex; align-items: center; gap: 6px; color: #516b55; }
 
 .shop-section + .shop-section { margin-top: 24px; }
@@ -96,8 +73,6 @@
   .site-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .site-nav a { min-width: 0; padding-inline: 2px; }
   .feature-grid, .outfit-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .story-reader { grid-template-columns: 1fr; }
-  .story-art { width: 100%; max-height: 380px; }
 }
 @media (max-width: 490px) {
   .feature-card { padding: 12px; }

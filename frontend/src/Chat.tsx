@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { ArrowUp, MessageCircle, Sparkles } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 import { type ChatEntry, errorMessage, request, sendChat } from './api'
 import type { GameControls } from './App'
 import { CharacterArt } from './art/CharacterArt'
@@ -9,7 +10,8 @@ export default function Chat({ game }: { game: GameControls }) {
   const { copy, language, number, time } = useLanguage()
   const chat = copy.chat
   const [messages, setMessages] = useState<ChatEntry[]>([])
-  const [draft, setDraft] = useState('')
+  const { state } = useLocation()
+  const [draft, setDraft] = useState<string>(() => typeof state?.topic === 'string' ? state.topic : '')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<{ cause: unknown } | null>(null)
   const [loading, setLoading] = useState(true)

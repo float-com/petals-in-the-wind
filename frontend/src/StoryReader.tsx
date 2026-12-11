@@ -1,0 +1,176 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  ArrowLeft, ArrowRight, BookOpenText, Check, ChevronLeft, ChevronRight, ChevronsRight,
+  Flower2, MapPin, MessageCircle, RotateCcw, Sparkles, X,
+} from 'lucide-react'
+import { expansionCopy } from './expansionCopy'
+import { useLanguage } from './i18n'
+import type { Choice, Line, Note, Paths } from './letterBook'
+import { storyText } from './storyText'
+
+export interface StoryPage {
+  id: number
+  label: string
+  title: string
+  locked: string
+  finished: boolean
+  intro: Line[]
+  paths?: Paths
+  outro?: Line[]
+  seen?: Choice[]
+  note?: Note
+}
+
+function StoryDialog({ name, close, children, kind }: {
+  name: string; close: () => void; children: ReactNode; kind: 'log' | 'note'
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const { language } = useLanguage()
+  useEffect(() => {
+    const el = ref.current!
+    el.showModal()
+    return () => el.close()
+  }, [])
+  return <dialog ref={ref} className={'story-dialog story-' + kind} aria-label={name}
+    onCancel={close} onClick={event => { if (event.currentTarget === event.target) close() }}>
+    <div>
+      <div className="story-dialog-heading">
+        <h2><Flower2 size={19}/>{name}</h2>
+        <button className={'story-' + kind + '-close'} aria-label={storyText(language).close} onClick={close}><X size={19}/></button>
+      </div>
+      {children}
+    </div>
+  </dialog>
+}
+
+export function NoteDialog({ note, close }: { note: Note; close: () => void }) {
+  const { language } = useLanguage()
+  const text = storyText(language)
+  return <StoryDialog kind="note" name={text.note} close={close}>
+    <h3>{note.name}</h3>
+    <p>{note.lore}</p>
+    <Link to="/chat" state={{ topic: note.keyword }}><MessageCircle size={16}/>{text.chat(note.keyword)}<ArrowRight size={15}/></Link>
+  </StoryDialog>
+}
+
+interface ReaderProps {
+  page: StoryPage
+  next?: StoryPage
+  art: string
+  index: number
+  branch?: Choice
+  found: boolean
+  allNotes: boolean
+  busy: boolean
+  error: string
+  onOpen: (id?: number) => void
+  onStep: (index: number) => void
+  onChoose: (choice: Choice) => void
+  onInspect: () => void
+  onRechoose: () => void
+  onFinish: () => void
+}
+
+export default function StoryReader({
+  page, next, art, index, branch, found, allNotes, busy, error,
+  onOpen, onStep, onChoose, onInspect, onRechoose, onFinish,
+}: ReaderProps) {
+  const { copy, language, number } = useLanguage()
+  const story = expansionCopy[language].story
+  const words = storyText(language)
+  const [log, setLog] = useState(false)
+  const { id, paths, note } = page
+  const chosen = paths && branch ? paths[branch] : undefined
+  const lines: Line[] = chosen
+    ? [...page.intro, { speaker: 'you', text: chosen.label }, ...chosen.lines, ...(page.outro ?? [])]
+    : page.intro
+  const pos = Math.min(index, lines.length - 1)
+  const line = lines[pos]
+  const last = pos === lines.length - 1
+  const deciding = !!paths && !chosen
+  const claimable = !page.finished && (id <= 3 || id === 9)
+  const speaker = { hutao: copy.characterName, you: story.narrator, scene: words.scene }
+  const action = id === 9 ? words.finish : story.claim
+
+  useEffect(() => {
+    function navigate(event: KeyboardEvent) {
+      if (busy || event.altKey || event.metaKey || event.ctrlKey || document.querySelector('dialog[open], [aria-modal="true"]')) return
+      if (event.key === 'ArrowLeft' && pos > 0) onStep(pos - 1)
+      else if (event.key === 'ArrowRight' && !last) onStep(pos + 1)
+      else return
+      event.preventDefault()
+    }
+    window.addEventListener('keydown', navigate)
+    return () => window.removeEventListener('keydown', navigate)
+  }, [busy, last, onStep, pos])
+
+  return <div className="reader-wrap">
+    <div className="reader-tools">
+      <button className="story-back" disabled={busy} onClick={() => onOpen()}><ArrowLeft size={17}/>{story.back}</button>
+      <button className="story-transcript" onClick={() => setLog(true)}><BookOpenText size={16}/>{words.transcript}</button>
+      <button className="story-skip" disabled={last || busy} onClick={() => onStep(lines.length - 1)}>
+        <ChevronsRight size={17}/>{deciding ? words.skip : words.toEnd}
+      </button>
+    </div>
+    <article className="story-reader" aria-labelledby="chapter-title">
+      <div className="reader-picture">
+        <div className="reader-painting">
+          <img src={art} alt={page.title + ' · ' + words.art} width="1200" height="800" />
+          <span className="tale-label"><MapPin size={14}/>{words.places[id - 1]}</span>
+          {note && <button type="button" title={found ? note.name : words.inspect}
+            className={'story-hotspot' + (found ? ' found' : '')} style={{ left: note.x + '%', top: note.y + '%' }}
+            disabled={busy} onClick={onInspect} aria-label={found ? note.name : words.inspect}>
+            <Sparkles size={20} fill="currentColor" />
+          </button>}
+        </div>
+      </div>
+      <div className="reader-paper">
+        <div className="reader-caption">{id >= 6 ? words.featured : words.main}<i/>{page.label}</div>
+        <h1 id="chapter-title">{page.title}</h1>
+        <div className="reader-rule"><Flower2 size={16}/></div>
+        <div className="reader-speech" aria-live="polite" aria-atomic="true">
+          <div key={id + '-' + pos} className={'voice-' + line.speaker}>
+            <strong>{speaker[line.speaker]}</strong><p>{line.text}</p>
+          </div>
+        </div>
+        {last && paths && !chosen && <div className="reader-options" aria-label={words.choose}>
+          {(['a', 'b'] as const).map(key =>
+            <button className="story-branch" data-choice={key} key={key} onClick={() => onChoose(key)} disabled={busy}>
+              {page.seen?.includes(key) ? <Check size={16}/> : <Flower2 size={16}/>}
+              {paths[key].label}<ChevronRight size={17}/>
+            </button>
+          )}
+        </div>}
+        {last && !deciding && <div className="reader-result">
+          {claimable ? <>
+            {id <= 3 && <span>{story.reward(number(50), number(5))}</span>}
+            <button className="primary-button story-finish" disabled={busy} onClick={onFinish}>
+              <Check size={16}/>{action}
+            </button>
+          </> : <>
+            <span className="completed-tag"><Check size={16}/>{chosen?.ending ?? (id === 9 ? words.saved : story.finished)}</span>
+            <button className="primary-button" disabled={busy} onClick={() => onOpen(next?.id)}>
+              {next ? id >= 6 ? words.nextEpisode : words.nextChapter : story.back}<ArrowRight size={16}/>
+            </button>
+          </>}
+          {chosen && <button className="reader-again" disabled={busy} onClick={onRechoose}><RotateCcw size={14}/>{words.rechoose}</button>}
+        </div>}
+        {error && <div className="inline-error" role="alert">{error}</div>}
+        <div className="reader-nav">
+          <button className="story-prev" disabled={busy || !pos} onClick={() => onStep(pos - 1)}><ChevronLeft size={17}/>{words.previous}</button>
+          <span>{number(pos + 1)} / {number(lines.length)}</span>
+          <button className="story-next" disabled={busy || last} onClick={() => onStep(pos + 1)}>{words.next}<ChevronRight size={17}/></button>
+        </div>
+        <div className="reader-progress"><i style={{ width: ((pos + 1) / lines.length) * 100 + '%' }}/></div>
+      </div>
+    </article>
+    {(note || id === 9) && <p className="reader-tip">
+      <Sparkles size={15}/>{!note ? allNotes ? words.all : words.missing : !found ? words.tip : words.note + ' · ' + note.name}
+    </p>}
+    {log && <StoryDialog name={words.transcript} kind="log" close={() => setLog(false)}>
+      <ol>{lines.slice(0, pos + 1).map((item, i) =>
+        <li key={i} className={'voice-' + item.speaker}><strong>{speaker[item.speaker]}</strong>{item.text}</li>)}</ol>
+    </StoryDialog>}
+  </div>
+}

@@ -3,6 +3,90 @@ from .i18n import Locale
 # Each pair keeps both languages stocked with the same range of reactions.
 # The words are Little Hu Tao's, so the Chinese lines needn't be literal translations.
 LINE_PAIRS = {
+    "friends": (
+        (
+            "Big G came to check on Meng, his old playmate. Imagine going all that way for a friend and getting mistaken for a haunting!",
+            "狼哥是来看看小时候的玩伴老孟的。大老远来探个朋友，差点儿被当成闹鬼，你说冤不冤？",
+        ),
+        (
+            "A box of toys for Big G's send-off! Funny how a whole childhood fits in a little box. What would be in yours?",
+            "给狼哥送行的礼物里有一盒玩具。怪啦，这么小的盒子怎么装得下一整个童年？你的盒子里会有什么？",
+        ),
+        (
+            "I bet Meng could still pick out Big G's footsteps in a game of hide-and-seek. Whose footsteps would you know with your eyes shut?",
+            "要是再玩一回捉迷藏，我猜老孟光听脚步就能认出狼哥。换作你，闭着眼也能认出谁来？",
+        ),
+    ),
+    "lions": (
+        (
+            "Whiskers and Mittens guard the Ministry of Civil Affairs. Two very good kitties. Never shed a hair, absolutely ruin your lap.",
+            "总务司门口的大咪二咪可乖了，一根毛都不掉。就是吧，真让石狮子坐到腿上，那腿大概就不能要了。",
+        ),
+        (
+            "I used to give those stone lions baths. Have you ever tried to wash behind a lion's ears when it won't turn its head?",
+            "小时候我还给大咪二咪洗过澡呢。你说石狮子死活不肯扭头，耳朵后面该怎么洗？",
+        ),
+        (
+            "Fancy a staring contest with Whiskers and Mittens? Last time I blinked, the sun had set. They insist it was a fair match.",
+            "敢不敢跟大咪二咪比瞪眼？上回我眨了一下，太阳都下山了。两位选手对此一言不发，看来毫无愧意！",
+        ),
+    ),
+    "hat": (
+        (
+            "Grandpa was the 75th Director. His hat used to slip right over my eyes. Took me a whole day to sew my way back to daylight!",
+            "爷爷是第七十五代堂主。他那顶帽子往我头上一扣，天就黑啦！我自己缝改了一整天，才算重见天日。",
+        ),
+        (
+            "The plum blossoms on my Harmony Hexagram Hat grew on a tree I planted myself. Guess which takes longer, growing a tree or picking the perfect sprig?",
+            "乾坤泰卦帽上的梅花，是我亲手种的树开的。你猜，是等树开花久，还是我挑来挑去选中这一枝久？",
+        ),
+        (
+            "Rain! Quick, under the eaves! I dried these plum blossoms so carefully. Grandpa's hat can take a shower, but the flowers didn't sign up for one.",
+            "下雨就得赶紧钻屋檐！爷爷的帽子淋两滴没事，上面的梅花可是我好不容易才晾干的呀。",
+        ),
+    ),
+    "border": (
+        (
+            "I waited for Grandpa at the border on Wuwang Hill. He'd already gone on without regrets. Just like him to travel light.",
+            "我在无妄坡的边界等过爷爷。他没什么遗憾，早就过去了。两手空空，走得轻快，真像他。",
+        ),
+        (
+            "Coming home from Wuwang Hill, I opened my pack to air it out. Out rolled a Pyro Vision! And here I thought I'd eaten the last of my supplies.",
+            "从无妄坡回来，我打开背包想晾一晾，竟滚出一颗火系神之眼！明明干粮都吃光了，怎么还有东西呢？",
+        ),
+        (
+            "I went to the border hoping for one more talk with Grandpa. These days, when I miss him, I tell him about my day on the walk home. Walk with me?",
+            "那时去边界，我还想再跟爷爷说说话。现在想他了，我就在回家的路上把今天的事讲给他听。陪我走一段？",
+        ),
+    ),
+    "poetry": (
+        (
+            "My collection Fiddlesticks hasn't been published. That makes you a very exclusive audience. Front row or up in the plum tree?",
+            "我的《璃月闲话》还没出版呢。今天就你一位贵客，想坐头排，还是坐梅树上听？",
+        ),
+        (
+            "Of Common Lives is still unpublished. I'm collecting sounds for it. A pot lid rattling, a shop shutter opening… what woke you up today?",
+            "《柴米油盐》还没出版，我正给它攒声音呢。锅盖扑腾，铺子开门……今早叫醒你的是什么声音？",
+        ),
+        (
+            "A noodle seller sneezes and the whole lane smells of pepper. Does that go in Fiddlesticks or Of Common Lives? My editor gets the deciding vote. That's you!",
+            "面摊老板打个喷嚏，整条街都闻见了胡椒味。该写进《璃月闲话》还是《柴米油盐》？请大编审定夺。对，就是你！",
+        ),
+    ),
+    "director": (
+        (
+            "The 77th Director of Wangsheng Funeral Parlor, at your service! Two sevens, and somehow neither one's a day off.",
+            "往生堂第七十七代堂主，在此候教！你看，两个七凑在一起，愣是凑不出一个休息日。",
+        ),
+        (
+            "Yes, number seventy-seven. Want to know the first rule of running Wangsheng? When a family starts telling you stories, put down the pen and listen.",
+            "没错，第七十七代。想听我当堂主的第一条规矩吗？人家开始讲家里的往事，就先把笔放下，好好听。",
+        ),
+        (
+            "My favorite job at Wangsheng? Making sure a farewell feels like the person it's for. Even if that means hunting down one very particular kind of tea.",
+            "我在往生堂最喜欢做的事？让每一场送别都像那个人。哪怕得跑遍半座璃月港，去找他生前最爱喝的那一味茶。",
+        ),
+    ),
     "greeting": (
         (
             "Hey, you made it! I saved the squeaky cushion just for you.",

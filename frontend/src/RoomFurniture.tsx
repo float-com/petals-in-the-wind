@@ -1,25 +1,35 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { Armchair, Check, FlipHorizontal2, PackageOpen, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { errorMessage, post } from './api'
 import { furnitureImage, useLocalizedData, type Furniture, type FurnitureCode, type RoomLayout } from './expansion'
-import { nearFurniture } from './lifeScene'
+import { approach, furnitureOverlaps, obstacle } from './roomGeometry'
 import { expansionCopy } from './expansionCopy'
 import { useLanguage } from './i18n'
 import './room-furniture-art.css'
 
 const furnitureHeight: Record<FurnitureCode, number> = {
-  wooden_table: 70, red_lantern: 112, plum_bonsai: 103, bookshelf: 107, rug: 43,
+  wooden_table: 70, red_lantern: 112, plum_bonsai: 103, bookshelf: 107, rug: 43, bed: 42, chair: 111, tea_table: 50,
 }
 
-export function FurnitureArt({ code, flipped = false, savedCake = false }: {
-  code: FurnitureCode; flipped?: boolean; savedCake?: boolean
+export function FurnitureArt({ code, flipped = false, savedCake = false, active = false, foreground = false }: {
+  code: FurnitureCode; flipped?: boolean; savedCake?: boolean; active?: boolean; foreground?: boolean
 }) {
   const height = furnitureHeight[code]
+  const clip = useId()
+  // The quilt, arms and table tops belong in front of the seated sprite.
+  // Clip the same texture to keep each carved edge registered after flipping.
+  const rim = code === 'bed' ? 'M42 29Q43 13 51 12H100V42H0V30Z'
+    : code === 'chair' ? 'M0 40Q23 40 18 68L15 82H0Z M100 40Q77 40 82 68L85 82H100Z'
+    : 'M0 27Q48 40 100 27V75H0Z'
   const fit = code === 'rug' ? 'none' : 'xMidYMax meet'
   return <svg viewBox={`0 0 100 ${height}`} aria-hidden="true" preserveAspectRatio={fit}>
     <g transform={flipped ? 'translate(100 0) scale(-1 1)' : undefined}>
-      <image href={furnitureImage(code)} width="100" height={height} preserveAspectRatio={fit} />
+      {foreground && <defs><clipPath id={clip}><path d={rim}/></clipPath></defs>}
+      <image href={furnitureImage(code)} width="100" height={height} preserveAspectRatio={fit}
+        clipPath={foreground ? 'url(#' + clip + ')' : undefined}/>
+      {!foreground && active && code === 'tea_table' &&
+        <path className="furniture-steam" fill="none" stroke="#fff5db" strokeLinecap="round" d="M32 15q-4-4 0-8t0-6m33 13q4-4 0-8t0-6"/>}
       {savedCake && code === 'wooden_table' && <g transform="translate(20 24) rotate(4)" strokeLinejoin="round">
         <ellipse cy="3" rx="14" ry="4.5" fill="#452426" opacity=".6"/>
         <ellipse cy="1" rx="14" ry="5.3" fill="#fff1d3" stroke="#8f5037" strokeWidth=".85"/>
@@ -34,7 +44,7 @@ export function FurnitureArt({ code, flipped = false, savedCake = false }: {
   </svg>
 }
 
-const roomLimit = 5
+const roomLimit = 8
 
 type Point = Pick<Furniture, 'x' | 'y'>
 type Changes = Partial<Pick<Furniture, 'x' | 'y' | 'placed' | 'flipped'>>
@@ -79,6 +89,9 @@ const reactions = {
   red_lantern: { pose: 'wave', effect: '✦' },
   plum_bonsai: { pose: 'shy', effect: '❀' },
   bookshelf: { pose: 'wave', effect: '♪' },
+  bed: { pose: 'sleep', effect: 'z' },
+  chair: { pose: 'heart', effect: '♪' },
+  tea_table: { pose: 'heart', effect: '♨' },
   rug: { pose: 'sleep', effect: 'z' },
 } as const
 
@@ -86,6 +99,7 @@ interface FurnitureProps {
   layout: ReturnType<typeof useRoomFurniture>
   decorating: boolean
   savedCake?: boolean
+  activeCode?: FurnitureCode
   onReact: (code: FurnitureCode, pose: typeof reactions[FurnitureCode]['pose'], x: number, y: number) => void
 }
 
@@ -109,12 +123,17 @@ interface Drag {
   scene: DOMRect
 }
 
-export function RoomFurniture({ layout, decorating, savedCake, onReact }: FurnitureProps) {
+export function RoomFurniture({ layout, decorating, savedCake, activeCode, onReact }: FurnitureProps) {
   const { language } = useLanguage()
   const room = expansionCopy[language].room
   const drag = useRef<Drag>()
   const [preview, setPreview] = useState<Point>()
   const [effect, setEffect] = useState<{ code: FurnitureCode; id: number }>()
+
+  useEffect(() => {
+    if (activeCode && !decorating) setEffect({ code: activeCode, id: Date.now() })
+    else setEffect(undefined)
+  }, [activeCode, decorating])
 
   useEffect(() => {
     if (!effect) return
@@ -131,7 +150,7 @@ export function RoomFurniture({ layout, decorating, savedCake, onReact }: Furnit
     if (!decorating || layout.pending || !e.isPrimary || e.button !== 0 || drag.current) return
     e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
-    const scene = e.currentTarget.parentElement!.getBoundingClientRect()
+    const scene = e.currentTarget.closest('.room-scene')!.getBoundingClientRect()
     drag.current = { code: item.code, pointer: e.pointerId, left: e.clientX, top: e.clientY, scene }
     layout.select(item.code)
   }
@@ -157,21 +176,37 @@ export function RoomFurniture({ layout, decorating, savedCake, onReact }: Furnit
       layout.select(item.code)
       return
     }
-    setEffect({ code: item.code, id: Date.now() })
-    const { x, y } = nearFurniture(item)
+    const { x, y } = approach(item)
     onReact(item.code, reactions[item.code].pose, x, y)
   }
 
   // Paint the rug below the other pieces, both in the room and in album snapshots.
   const ordered = [...layout.placed].sort((a, b) => Number(b.code === 'rug') - Number(a.code === 'rug') || a.y - b.y)
+  const bounds = layout.active?.placement
   return <div className={'room-furniture' + (decorating ? ' is-editing' : '')}>
+    {decorating && bounds && <div className="furniture-placement-area" aria-hidden="true"
+      style={{ left: bounds.min_x + '%', top: bounds.min_y + '%',
+        width: bounds.max_x - bounds.min_x + '%', height: bounds.max_y - bounds.min_y + '%' }} />}
+    {decorating && ordered.filter(item => item.code !== layout.active?.code).map(item => {
+      const footprint = obstacle(item)
+      if (!footprint) return null
+      return <div key={item.code} className="furniture-occupied-area" aria-hidden="true"
+        style={{ left: footprint.left + '%', top: footprint.top + '%',
+          width: footprint.right - footprint.left + '%', height: footprint.bottom - footprint.top + '%' }} />
+    })}
     {ordered.map(item => {
       const point = drag.current?.code === item.code && preview ? preview : item
       const active = decorating && layout.active?.code === item.code
-      const playing = !decorating && effect?.code === item.code
-      return <button type="button" key={item.code}
-        className={'furniture-piece furniture-' + item.code + (active ? ' is-selected' : '') + (playing ? ' is-playing' : '')}
-        style={{ left: point.x + '%', top: point.y + '%' }}
+      const playing = !decorating && activeCode === item.code
+      const sparks = effect?.code === item.code
+      const overlap = decorating && preview && drag.current?.code === item.code &&
+        layout.placed.some(other => other.code !== item.code && furnitureOverlaps({ ...item, ...point }, other))
+      const layer = item.code === 'rug' ? 2 : Math.round(point.y * 10)
+      const style = { left: point.x + '%', top: point.y + '%', zIndex: layer }
+      return <div key={item.code} className="furniture-layer">
+      <button type="button"
+        className={'furniture-piece furniture-' + item.code + (active ? ' is-selected' : '') + (playing ? ' is-playing' : '') + (overlap ? ' has-overlap' : '')}
+        style={style}
         aria-label={decorating ? room.editPiece(item.name) : item.name}
         aria-pressed={decorating ? active : undefined}
         onPointerDown={e => start(e, item)}
@@ -190,11 +225,17 @@ export function RoomFurniture({ layout, decorating, savedCake, onReact }: Furnit
           void layout.save(item, constrain(item, item.x + dx, item.y + dy))
         }}
         onClick={e => { e.stopPropagation(); interact(item) }}>
-        <FurnitureArt code={item.code} flipped={item.flipped} savedCake={savedCake} />
-        {playing && <span key={effect.id} className="furniture-sparks" aria-hidden="true">
+        <FurnitureArt code={item.code} flipped={item.flipped} savedCake={savedCake} active={playing} />
+        {playing && sparks && <span key={effect.id} className="furniture-sparks" aria-hidden="true">
           {[0, 1, 2].map(index => <i key={index}>{reactions[item.code].effect}</i>)}
         </span>}
       </button>
+      {playing && (item.code === 'bed' || item.code === 'chair' || item.code === 'tea_table' || item.code === 'wooden_table') &&
+        <div className={'furniture-piece furniture-overlay furniture-' + item.code}
+          style={{ ...style, zIndex: layer + 20 }} aria-hidden="true">
+          <FurnitureArt code={item.code} flipped={item.flipped} active foreground />
+        </div>}
+      </div>
     })}
   </div>
 }

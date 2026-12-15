@@ -40,6 +40,7 @@ async function inlineLayer(svg: SVGSVGElement) {
     }
   })
   for (const image of clone.querySelectorAll('image')) {
+    if (image.getAttribute('opacity') === '0') { image.remove(); continue }
     const response = await fetch(image.href.baseVal)
     if (!response.ok) throw new Error()
     const blob = await response.blob()
@@ -85,7 +86,8 @@ async function photograph(scene: HTMLElement) {
   const h = bg.naturalHeight * cover
   const [x, y] = getComputedStyle(bg).objectPosition.split(' ').map(p => parseFloat(p) / 100)
   const paint = (image: HTMLImageElement | HTMLCanvasElement) =>
-    ctx.drawImage(image, (frame.width - w) * x, (frame.height - h) * y, w, h)
+    scene.classList.contains('cottage') ? ctx.drawImage(image, 0, 0, frame.width, frame.height)
+      : ctx.drawImage(image, (frame.width - w) * x, (frame.height - h) * y, w, h)
   paint(bg)
   scene.querySelectorAll<HTMLCanvasElement>('.weather-layer canvas').forEach(paint)
   ctx.save()

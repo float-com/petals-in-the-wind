@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { useRoomWalk } from './RoomMovement'
 import type { Arrival, LifeStatus, Reply } from './companion'
 import type { Language } from './copy'
-import { chooseActivity, greetingScript, replyCue, type Cue, type RoomContext } from './lifeScene'
+import { eligibleTales, scriptFor } from './cottageTales'
+import { activityScript, furnitureScript, type Furnishing, chooseActivity, greetingScript, replyCue, type Cue, type RoomContext } from './lifeScene'
 import { lifeLines } from './lifeLines'
 
 export const sceneCopy = {
@@ -50,6 +51,7 @@ function speech(frame: Frame, language: Language, status: LifeStatus, ghost: str
   const { cue, variant } = frame
   const copy = sceneCopy[language]
   const token = cue.group
+  if (cue.line) return cue.line[language === 'zh' ? 0 : 1].replaceAll('{ghost}', ghost || copy.ghost)
   if (!token) return ''
   let text: string
   if (token === 'time') {
@@ -69,14 +71,31 @@ function speech(frame: Frame, language: Language, status: LifeStatus, ghost: str
     key === 'nickname' ? nickname : key === 'ghost' ? ghost || copy.ghost : item?.label ?? memory?.label ?? '')
 }
 
+const logKey = 'hutao.cottage.tales'
+type Log = { day: string; seen: string[]; last: number }
+function readLog(day: string): Log {
+  try {
+    const value = JSON.parse(localStorage.getItem(logKey) ?? 'null')
+    if (value && Array.isArray(value.seen) && Number.isFinite(value.last)) {
+      return { day, seen: value.day === day ? value.seen : [], last: value.last }
+    }
+  } catch { /* Storage may be unavailable in a private browser. */ }
+  return { day, seen: [], last: 0 }
+}
+
+const storyDelay = () => 30_000 + Math.random() * 16_000
+
 export function useRoomLife(options: Options) {
   const live = useRef(options)
   live.current = options
   const [frame, setFrame] = useState<Frame>()
+  const frameRef = useRef<Cue>()
   const [ended, setEnded] = useState(false)
   const [answerState, setAnswerState] = useState<AnswerState>()
   const program = useRef({
-    steps: [] as Cue[], serial: 0, last: '', deadline: Date.now() + 20_000,
+    steps: [] as Cue[], serial: 0, recent: [] as string[], deadline: Date.now() + 3000 + Math.random() * 5000,
+    storyAt: 0, tale: '', log: undefined as Log | undefined, away: 0,
+    source: '' as '' | 'greeting' | 'routine' | 'manual' | 'tale',
     active: false, replying: false, consumed: '', camera: false, pendingAt: 0,
     previous: new Map<string, number>(),
   })
@@ -93,16 +112,32 @@ export function useRoomLife(options: Options) {
     }
     state.active = false
     state.steps = []
-    state.deadline = Date.now() + 20_000
+    frameRef.current = undefined
+    state.source = ''
+    if (state.tale) state.storyAt = Date.now() + storyDelay()
+    state.tale = ''
+    state.pendingAt = 0
+    state.deadline = Date.now() + 10_000
   }
 
   function next(now = Date.now()) {
     const cue = state.steps.shift()
     if (!cue) {
       state.active = false
+      frameRef.current = undefined
       if (live.current.preview) setEnded(true)
       else setFrame(undefined)
-      state.deadline = now + 20_000 + Math.random() * 40_000
+      if (state.source === 'greeting') state.storyAt = now + storyDelay()
+      if (state.tale && state.log) {
+        const log = state.log
+        log.last = now
+        log.seen.push(state.tale)
+        try { localStorage.setItem(logKey, JSON.stringify(log)) } catch { /* In-memory for this visit. */ }
+        state.tale = ''
+        state.storyAt = now + 180_000
+      }
+      state.deadline = now + (state.source === 'manual' ? 10_000 : 2000 + Math.random() * 4000)
+      state.source = ''
       return
     }
     let variant = 0
@@ -112,16 +147,30 @@ export function useRoomLife(options: Options) {
       if (variant === state.previous.get(cue.group)) variant = (variant + 1) % count
       state.previous.set(cue.group, variant)
     }
-    const duration = cue.point ? live.current.walk.walkTo(cue.point.x, cue.point.y, undefined, cue.initial ? 'initial' : 'auto') : 0
+    // Steps at the same station share the approach point. Re-routing from the
+    // visually docked seat would turn a seated reader back into a walker.
+    const atStation = cue.furniture && frameRef.current?.furniture === cue.furniture
+    frameRef.current = cue
+    const duration = !atStation && cue.point ? live.current.walk.walkTo(cue.point.x, cue.point.y, undefined, cue.initial ? 'initial' : 'auto') : 0
     state.deadline = now + duration + cue.ms
     state.active = true
     setFrame({ cue, variant, serial: ++state.serial })
   }
 
-  function start(steps: Cue[]) {
+  function start(steps: Cue[], source: typeof state.source = 'greeting') {
+    state.source = source
     state.steps = steps
     setEnded(false)
     next()
+  }
+
+  function interactWith(item: Furnishing) {
+    const ctx = live.current.context
+    if (!ctx) return
+    interrupt()
+    live.current.walk.stop()
+    const script = furnitureScript(item, ctx, true)
+    start(script, 'manual')
   }
 
   async function answer(choice: Reply) {
@@ -168,6 +217,7 @@ export function useRoomLife(options: Options) {
       }
       if (state.pendingAt) {
         state.deadline += now - state.pendingAt
+        if (state.storyAt) state.storyAt += now - state.pendingAt
         state.pendingAt = 0
       }
       if (!ctx) return
@@ -177,14 +227,34 @@ export function useRoomLife(options: Options) {
       }
       if (!preview && arrival && state.consumed !== arrival.visit) {
         state.consumed = arrival.visit
+        state.away = arrival.greeting.minutes_away ?? 0
         if (ctx.status.greetings) return start(greetingScript(ctx, arrival.greeting))
       }
-      if (now < state.deadline) return
+      if (!preview && !state.storyAt) state.storyAt = now + storyDelay()
+      if (!ctx.status.autonomy && ['routine', 'tale'].includes(state.source)) return interrupt()
+      if (now < state.deadline || live.current.walk.walking) return
       if (state.active) return next(now)
       if (preview || !ctx.status.autonomy) return
-      const activity = chooseActivity(ctx, state.last)
-      state.last = activity.name
-      start([activity.cue])
+      if (state.log?.day !== ctx.atmosphere.day) state.log = readLog(ctx.atmosphere.day)
+      // Completed tales are local to this browser and follow the in-game day.
+      if (now >= state.storyAt && now - state.log.last >= 180_000) {
+        const pool = eligibleTales(ctx, state.away, state.log.seen)
+        if (pool.length) {
+          const tale = pool[Math.floor(Math.random() * pool.length)]
+          state.tale = tale.id
+          start(scriptFor(tale, ctx), 'tale')
+          return
+        }
+        state.storyAt = now + storyDelay()
+      }
+      const activity = chooseActivity(ctx, state.recent)
+      state.recent = [activity.name, ...state.recent.slice(0, 2)]
+      const steps = activityScript(ctx, activity)
+      const untilStory = state.storyAt - now
+      if (untilStory > 0 && untilStory < steps.reduce((t, c) => t + c.ms, 0) - 6000 &&
+          state.storyAt - state.log.last >= 180_000 && eligibleTales(ctx, state.away, state.log.seen).length) {
+        start([{ ms: Math.max(1100, Math.min(4200, untilStory)), action: 'glance', wisp: 'follow' }], 'routine')
+      } else start(steps, 'routine')
     }
     const timer = window.setInterval(tick, 150)
     window.addEventListener('hutao:camera', onPhoto)
@@ -197,7 +267,7 @@ export function useRoomLife(options: Options) {
   }, [])
 
   return {
-    frame, ended, answer, answerState, interrupt, replay, next: () => next(),
+    frame, ended, answer, answerState, interrupt, replay, interactWith, source: state.source, next: () => next(),
     text: (lang: Language, ghost: string) => frame && options.context
       ? speech(frame, lang, options.context.status, ghost) : '',
   }

@@ -63,7 +63,7 @@ export function RainPreview() {
         <Link to="/" replace title={words.close} aria-label={words.close}><X size={21}/></Link>
       </header>
       <section className="room-scene stage-hall" data-scene="hall" data-life={cue?.action ?? 'listening'}>
-        <img className="scene-art" src={backgrounds.hall} alt="" draggable={false} fetchPriority="high"/>
+        <img className="scene-art" src={backgrounds.hall} alt="" draggable={false}/>
         <div className="scene-shading" />
         <WeatherLayer a={context.atmosphere} scene="hall" />
         <WalkFloor walk={walk} disabled />

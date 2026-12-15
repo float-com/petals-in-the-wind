@@ -2,7 +2,7 @@ import { useEffect, useId } from 'react'
 import type { OutfitId } from '../api'
 import { useLanguage } from '../i18n'
 import { outfitArt, storyArt } from '../expansion'
-import { dressedReactions, getRoomActions, lifePoses, roomPoseImage, type RoomAction } from '../roomActions'
+import { dressedReactions, getRoomActions, stride, lifePoses, roomPoseImage, type RoomAction } from '../roomActions'
 import { characterClip } from './portraitClip'
 import { reactionClips } from './reactionClips'
 import './character-art.css'
@@ -43,6 +43,7 @@ interface CharacterArtProps {
   pose?: CharacterPose
   action?: RoomAction
   walking?: boolean
+  carryingBook?: boolean
 }
 
 function PoseAccents({ outfit, pose }: { outfit: OutfitId; pose: RoomAction }) {
@@ -71,6 +72,7 @@ export function CharacterArt({
   pose = 'idle',
   action,
   walking,
+  carryingBook,
 }: CharacterArtProps) {
   const id = useId()
   const { copy } = useLanguage()
@@ -79,7 +81,9 @@ export function CharacterArt({
   useEffect(() => {
     if (!inRoom || warmedOutfits.has(outfit)) return
     warmedOutfits.add(outfit)
-    const urls = [roomPoseImage(outfit, 'walk'), roomPoseImage(outfit, 'walk-pass'), ...getRoomActions(outfit, 'en').map(entry => entry.src)]
+    const urls = [...stride.map(frame => roomPoseImage(outfit, frame)),
+      ...(['sit', 'lie', 'sip'] as const).map(frame => roomPoseImage(outfit, frame)),
+      ...getRoomActions(outfit, 'en').map(entry => entry.src)]
     if (outfit !== 'default' && dressedReactions[outfit].sleep) urls.push(roomPoseImage(outfit, 'sleep'))
     urls.push(...lifePoses.map(pose => roomPoseImage(outfit, pose)))
     for (const url of urls) {
@@ -91,13 +95,47 @@ export function CharacterArt({
 
   const reaction = outfit !== 'default' && pose !== 'idle'
     ? dressedReactions[outfit][pose] : undefined
-  const illustratedPose = walking ? 'walk' : action ?? reaction
+  if (walking) return <svg viewBox="0 0 320 350" role="img" aria-label={copy.characterName} className={classes} data-pose="walk">
+    <g className="stride">
+      {stride.map((name, i) => <image key={name} className="stride-frame" style={{ animationDelay: '-' + (6 - i) * 110 + 'ms' }}
+        href={roomPoseImage(outfit, name)} width="320" height="320" y="8" />)}
+      {carryingBook && <g transform="translate(222 190) rotate(12)" stroke="#543039" strokeWidth="3">
+        <rect width="58" height="46" rx="5" fill="#f8ddb6"/><rect width="55" height="40" rx="4" y="-3" fill="#547379"/>
+        <path d="M8 -2V36 M22 7H43" stroke="#ffe3ab"/><circle cx="0" cy="29" r="8" fill="#ffecdd"/>
+      </g>}
+    </g>
+  </svg>
+  const illustratedPose = action ?? reaction
   if (illustratedPose) {
+    const sprite = illustratedPose === 'swing' ? 'sit' :
+      illustratedPose === 'glance' ? 'window' : illustratedPose === 'rise' ? 'wake' :
+      illustratedPose === 'tiptoe' || illustratedPose === 'reach' ? 'welcome' :
+      illustratedPose === 'water' ? 'window' : illustratedPose
     return <svg viewBox="0 0 320 350" role="img" aria-label={copy.characterName} className={classes} data-pose={illustratedPose}>
       <ellipse cx="160" cy="325" rx="51" ry="7" fill="#50303a" opacity=".18" />
-      <image className="hutao-action-sprite" href={roomPoseImage(outfit, illustratedPose)} x="0" y="8" width="320" height="320" />
-      {walking && <image className="hutao-passing-step" href={roomPoseImage(outfit, 'walk-pass')} x="0" y="8" width="320" height="320" />}
-      {illustratedPose !== 'walk' && <PoseAccents outfit={outfit} pose={illustratedPose}/>}
+      {illustratedPose === 'swing' ? <>
+        <defs>
+          <clipPath id={id + '-torso'}><rect width={320} height={264}/></clipPath>
+          <clipPath id={id + '-shoes'}><rect width={320} y={260} height={69}/></clipPath>
+        </defs>
+        <image href={roomPoseImage(outfit, sprite)} y="8" width="320" height="320" clipPath={'url(#' + id + '-torso)'}/>
+        <g className="swing-legs">
+          <image href={roomPoseImage(outfit, sprite)} y="8" width="320" height="320" clipPath={'url(#' + id + '-shoes)'}/>
+        </g>
+      </> : <image className="hutao-action-sprite" href={roomPoseImage(outfit, sprite)} x="0" y="8" width="320" height="320" />}
+      {illustratedPose === 'water' && <g transform="translate(131 179) scale(-.93 .93) rotate(13)">
+        <g stroke="#49343e" strokeWidth="4" strokeLinejoin="round">
+          <path d="M10 4C-12-21-27 15 8 26" fill="none"/>
+          <path d="M3 0H50L48 14L82-11L89-2L48 35H1Z" fill="#72b8ae"/>
+          <path d="M74-13L89 3L93-20Z" fill="#ffd27d"/>
+        </g>
+        <g className="water-drops" fill="#9ee0ff" stroke="#4488b2" strokeWidth="1.6">
+          <path d="M99-5q-10 14 1 14t-1-14M109 8q-10 14 1 14t-1-14M122-4q-10 14 1 14t-1-14"/>
+        </g>
+      </g>}
+      {illustratedPose === 'sip' && <path className="cup-steam" d="M153 178q-10-12 0-22t0-22m13 41q9-10 0-22" fill="none" stroke="#fff6df" strokeWidth="4" strokeLinecap="round"/>}
+      {!['sit', 'sip', 'water', 'glance', 'swing', 'tiptoe', 'reach', 'rise'].includes(illustratedPose) &&
+        <PoseAccents outfit={outfit} pose={illustratedPose === 'lie' ? 'doze' : illustratedPose}/>}
     </svg>
   }
   if (outfit !== 'default') {

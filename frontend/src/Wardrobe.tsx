@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, Coins, Image, LockKeyhole, Play, Shirt, X } from 'lucide-react'
 import { type Background, type Outfit, errorMessage, request } from './api'
 import type { GameControls } from './App'
-import { backgrounds, CharacterArt } from './art/CharacterArt'
+import { CharacterArt } from './art/CharacterArt'
 import { PoseRibbon } from './RoomMovement'
 import type { RoomAction } from './roomActions'
 import { outfitArt, outfitCollages } from './expansion'
@@ -98,7 +98,7 @@ export default function Wardrobe({ game }: { game: GameControls }) {
               const selected = character?.background === background.id
               return (
                 <article className="surface background-card" key={background.id}>
-                  <img src={backgrounds[background.id]} alt="" />
+                  <img src={'/art/cottage/' + background.id + '.webp'} alt="" />
                   <div className="catalog-content">
                     <h3>{background.name}</h3>
                     <p>{background.description}</p>

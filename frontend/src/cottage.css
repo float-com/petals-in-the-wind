@@ -1,0 +1,116 @@
+/* All coordinates are measured from the inside of the visible stage. */
+.room-page .room-grid > .room-scene.cottage {
+  min-height: 0;
+  aspect-ratio: 1.75;
+  width: 100%;
+  height: auto;
+  align-self: start;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.room-page .room-scene.cottage::after { z-index: 1090; }
+.room-scene.cottage :is(.scene-chrome, .life-answers) { z-index: 1100; }
+.room-scene.cottage :is(.camera-shutter, .camera-error) { z-index: 1110; }
+.cottage .actor-plane {
+  --edge: 6cqw;
+  transition: z-index var(--walk-time) linear;
+}
+.room-page .cottage .actor-plane .character-button {
+  width: 34cqh;
+  transition: left var(--walk-time) linear, top var(--walk-time) linear, transform var(--walk-time) ease-out;
+}
+.room-page .cottage .room-character {
+  filter: drop-shadow(0 3px 3px #2d152c40) drop-shadow(0 1px 1px #31162d66);
+}
+.cottage .actor-facing { transition: transform .14s ease-in-out; }
+.cottage .actor-plane .scene-contact-shadow { width: 51%; opacity: .62; }
+.room-page .cottage .actor-plane .character-dialogue {
+  top: auto;
+  bottom: calc(100% - var(--walk-y) + 36cqh);
+  max-width: min(66%, 325px);
+  padding: 8px 13px;
+  text-wrap: pretty;
+  pointer-events: none;
+}
+.cottage .walk-destination {
+  top: var(--target-y);
+  left: var(--target-x);
+  width: 5cqw;
+  height: 1.8cqw;
+}
+.cottage .wisp-corner {
+  position: absolute;
+  translate: -50% -50%;
+  right: auto;
+  max-width: 7.5cqw;
+  transition: left 1.65s ease-in-out, top 1.35s ease-in-out;
+  animation: 4s ease-in-out infinite;
+}
+.cottage .wisp-corner span { display: none; }
+.cottage .wisp-corner:is(:hover, :focus-visible) span,
+.cottage:is(.is-hugging, [data-portrait-wisp]) .wisp-corner span { display: block; }
+.cottage:is(.is-hugging, [data-portrait-wisp]) .wisp-corner {
+  left: 92% !important;
+  top: 44% !important;
+  animation: none !important;
+  min-width: 49px;
+  z-index: 1000 !important;
+}
+@keyframes wisp-circle {
+  0%,100% { transform: translate(-9cqw, 0) rotate(-10deg); }
+  25% { transform: translateY(-8cqw) rotate(10deg); }
+  50% { transform: translate(9cqw, 0) rotate(14deg); }
+  75% { transform: translateY(4cqw) rotate(-14deg); }
+}
+.cottage .tale-caption {
+  position: absolute;
+  z-index: 1101;
+  top: 4.2%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transform: translateX(-50%);
+  padding: 5px 14px;
+  background: linear-gradient(90deg, #682f4700, #522638d9 12%, #522638d9 88%, #682f4700);
+  color: #ffecd0;
+  font-size: clamp(11px, 1.75cqw, 15px);
+  text-shadow: 0 1px 3px #442132;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.cottage[data-using="bed"] .scene-contact-shadow,
+.cottage[data-using="chair"] .scene-contact-shadow { display: none; }
+.cottage[data-using="bed"] .room-character { translate: 0 -18%; }
+.cottage[data-using="bed"] .room-character[data-pose="lie"] { translate: 10% -17%; }
+.cottage[data-using="chair"] .room-character[data-pose="read"] { translate: 0 -13%; }
+.cottage[data-using="red_lantern"] .is-playing svg { transform-origin: 50% 8%; animation: nudge-lamp 1.7s ease-in-out infinite alternate; }
+@keyframes nudge-lamp { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@media (max-width: 780px) {
+  .room-page .room-grid > .room-scene.cottage { aspect-ratio: 1.64; }
+  .room-page .cottage .actor-plane .character-dialogue {
+    font-size: clamp(10px, 2.8cqw, 13px);
+    max-width: 72%;
+    padding: 4px 8px;
+    border-radius: 9px;
+    line-height: 1.23;
+    bottom: min(62%, calc(100% - var(--walk-y) + 34cqh));
+  }
+  .room-page .cottage .scene-chrome { inset: 7px 8px auto; }
+  .room-page .cottage .scene-chrome-bottom { inset: auto 8px 7px; }
+  .room-page .cottage .scene-chrome > * { padding: 4px 6px; font-size: 10px; }
+  .room-page .cottage .camera-shutter { right: 8px; bottom: 7px; height: 26px; width: 26px; }
+  .room-page .cottage .scene-wardrobe { margin-right: 32px; }
+  .room-page .cottage .scene-wardrobe span, .room-page .cottage .tale-caption svg { display: none; }
+  .cottage[data-tale] .scene-label { visibility: hidden; }
+  .cottage .tale-caption { top: 3%; }
+  .cottage .wisp-corner { max-width: 9cqw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cottage .wisp-corner, .cottage .actor-facing, .cottage .furniture-piece svg {
+    animation: none !important;
+    transition: none;
+  }
+}

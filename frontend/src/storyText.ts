@@ -22,6 +22,7 @@ export function storyText(language: Language) {
     nextChapter: t('下一章', 'Next chapter'), nextEpisode: t('下一话', 'Next part'),
     choose: t('你会怎么做？', 'What will you do?'), rechoose: t('换个选择', 'Try another path'),
     skip: t('跳到选择', 'To choices'), toEnd: t('跳到结尾', 'To the end'), transcript: t('回顾', 'Read back'),
+    autoPlay: t('自动播放', 'Auto-play'), pause: t('暂停', 'Pause'), speed: t('播放速度', 'Playback speed'),
     scene: t('旁白', 'Narrator'), inspect: t('查看画中线索', 'Inspect the glimmer'),
     note: t('璃月见闻', 'Notes from Liyue'), close: t('合上', 'Close'),
     chat: (word: string) => t('问问小胡桃「' + word + '」', 'Ask Hu Tao about ' + word),

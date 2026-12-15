@@ -31,6 +31,18 @@ The prettier cup is yours. For Wisp, Hu Tao slips into her starry dress and ligh
 
 ![In-game footage of Hu Tao walking to the tea table, making a heart with her hands, changing into her Magical Girl dress and lighting the red lantern with her wand.](docs/screenshots/a-light-for-wisp.gif)
 
+## 3.1 · Under One Roof
+
+![Hu Tao reading with Wisp in the new parlor, captured in-game](docs/screenshots/cottage-reading-zh.png)
+
+Pull back to see the whole cottage. Hu Tao can fetch a book, settle into her chair, or leave the tea to cool while she watches the window. Wisp follows along, and twelve little scenes can play out in the room as the weather, time, or furnishings change.
+
+Leave the [room](http://localhost:5173/) open after the welcome. With the tea table out, the first little scene can start in about a minute. Take over at any time. After ten quiet seconds, she’ll go back to her own plans.
+
+- All twelve outfits have six transparent walking frames and three new poses for sitting, lying down and sipping tea. Tap the floor to guide her around the furniture.
+- The Plum Quilt Bed, Cushioned Chair and Round Tea Table come free with every save. The game places them where there is room, and you can move or store them in **Decorate**. Up to eight pieces share a layout across all three themes.
+- Main chapters and *The 77th Letter* play automatically at 1×, 1.5× or 2×. Choose the replies yourself. The reader saves the ending or claims the first-time reward, then opens the next unlocked chapter in the same series.
+
 ## 3.0 · A life of her own
 
 Rain taps the lattice. Hu Tao stirs on the rug, still holding Wisp. She hears your footsteps and comes over to tell you she saved you a plum cake. The tiny bite out of it, she insists, was Wisp’s.
@@ -62,6 +74,8 @@ The backend runs migrations on startup. All devices connected to it share one sa
 
 ## Developer notes
 
+[Development progress and handoff notes (Chinese)](开发进度.md) · [Feature catalog (Chinese)](功能清单.md)
+
 React 18 · TypeScript · Vite · Tailwind CSS · React Router<br>
 Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 
@@ -73,7 +87,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 - Feed, pet, play, chat or rest. Mood, fullness, energy and bond range from 0 to 100. The first three drop each hour. Bond falls by one for every six hours without interaction. The game accounts for time away.
 - Check in for 100 coins. Each extra consecutive day adds 10, up to a 50-coin bonus. Each 100 XP earns a level and unlocks more dialogue.
 - In **Wardrobe**, tap a portrait to try its five poses for free. Your current outfit stays on. Christmas Reindeer costs 100 coins at level 1. The red Christmas Outfit has its own poses and costs 260 coins at level 3. [See all twelve outfits](docs/screenshots/wardrobe-twelve.jpg).
-- Walk by tapping the floor or using the arrow keys or WASD. Tap Hu Tao for a reaction. In **Decorate**, drag or nudge furniture, flip it, reset it or put it away. All five pieces keep their positions across three backgrounds.
+- Walk by tapping the floor or using the arrow keys or WASD. Tap Hu Tao for a reaction. In **Decorate**, drag or nudge furniture, flip it, reset it or put it away. Up to eight pieces keep their positions across three themes.
 - Buy food, gifts, ingredients and furniture in **Shop**. Choose a snack when feeding her or give a gift in the shop. Pick an outcome in each day’s event. The journal fills in missed dates when you return.
 - Catch ghosts or collect plum blossoms in 30-second rounds, or play Rock, Paper, Scissors. The daily limits are 5, 5 and 10 rounds respectively. Ghost Catch has a one-hour cooldown. Three quests arrive at midnight. Claim 20–50 coins for each one you finish.
 - Reach 20, 50 and 80 bond to open the first three chapters. Each awards 50 coins and 5 XP on the first read. Reread unlocked chapters at any time.
@@ -91,7 +105,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | Kitchen · `/kitchen` | Make plum cake with two blossoms and one sugar, plum tea with one blossom and hot water, or tanghulu with two hawthorns and one sugar. Sugar, water and hawthorn cost 5, 3 and 5 coins. All three recipes finish after ten seconds. Feed homemade treats from your bag to hear their special lines. |
 | Work · `/work` | Take one shift a day. Welcoming guests takes 30 minutes for 40 coins and 3 bond. Books take 15 minutes for 25 coins and 10 XP. Patrol takes 45 minutes for 60 coins and consumes 10 energy at settlement. Leave and return to claim pay after the server deadline. |
 | Album · `/album` | Use the camera in the room to take up to five photos a day. View, enlarge, delete and star up to three favorites. The browser stores the picture in localStorage. PostgreSQL stores its caption ID, date, outfit, weather, scene and favorite status. The first meeting and the dates you reached 50 and 80 bond each earn an anniversary greeting and 50 coins on their yearly return. |
-| Main story · `/story` | Read all five chapters line by line, look back or fast-forward. Chapters 1–3 open at 20, 50 and 80 bond. Each offers two responses. These choices last only for this reading and leave rewards unchanged. |
+| Main story · `/story` | Auto-play, pause, look back or fast-forward. Chapters 1–3 open at 20, 50 and 80 bond. Each offers two responses. These choices last only for this reading and leave rewards unchanged. |
 | Endings · `/story` | At 100 bond, read *Plum Blossoms*. Finish chapter 4 and reach a seven-day check-in streak for *Our Promise*. Revisit choices to collect four branch endings. Reading all four opens the true ending and the 100-coin *Every Secret* medal on the endings wall. |
 | *The 77th Letter* · `/story` | Start this fan-written side story anytime, or tap Hu Tao three times in the room for a shortcut. Each of the three episodes has two paths. Your latest answer in each shapes the epilogue. Find the three glints in the illustrations for a postscript. |
 | Collection · `/collection` | Tap the meter above the room for 31 entries across outfits (12), food (6), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
@@ -167,7 +181,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET | `/api/shop` | List products, effects, and quantities in your bag. |
 | POST | `/api/shop/buy` | Buy a product by `code`. |
 | POST | `/api/shop/use` | Feed a purchased snack or give a gift by `code`. |
-| GET | `/api/room/layout` | Read owned furniture and saved positions. |
+| GET | `/api/room/layout` | Read owned furniture and saved positions. On first use, grant any missing starter pieces and place them where space allows. |
 | POST | `/api/room/layout` | Place or store owned furniture with `code` and `placed`. Optionally send `x` and `y` together as integer percentages, or set `flipped`. GET reports the allowed bounds for each item. |
 | GET, POST | `/api/preferences` | Read or save the default language for the shared save. POST accepts `{"language":"en"}` or `{"language":"zh"}`. |
 | POST | `/api/calendar/season` | Acknowledge a season card. `GET /api/character` includes the current atmosphere, anniversary notices and collection total. |
@@ -196,7 +210,7 @@ Nine new illustrations set the scene for the main story and *The 77th Letter*. S
 <details>
 <summary><strong>Development</strong> · Artwork, dialogue files and tests</summary>
 
-The illustrated room backgrounds are WebP files in [frontend/public/art/rooms](frontend/public/art/rooms). Character art is in [frontend/public/assets/hutao](frontend/public/assets/hutao). Story pages use full illustrations, wardrobe cards use single portraits, and the original collages appear on the art wall. If you change the composition of a default interactive pose, update its silhouette in [frontend/src/art](frontend/src/art).
+The 3.1 cottage and wardrobe previews use WebP backgrounds in [frontend/public/art/cottage](frontend/public/art/cottage). Mini-games still use [frontend/public/art/rooms](frontend/public/art/rooms). Character art is in [frontend/public/assets/hutao](frontend/public/assets/hutao). Story pages use full illustrations, wardrobe cards use single portraits, and the original collages appear on the art wall. If you change the composition of a default interactive pose, update its silhouette in [frontend/src/art](frontend/src/art).
 
 The shared [everyday dialogue library](backend/app/data/hutao_lines_2.json) contains 225 lines per language, along with interface text, choices and captions. [Homecomings and room activities](frontend/src/lifeLines.ts) add 246 bilingual lines in 41 groups. Run these checks from the project root with Node.js 22.6+ and the Python 3.12 environment active.
 
@@ -242,6 +256,18 @@ python -m unittest discover -s tests -v
 
 </details>
 
+## 3.1 · 屋檐下的日常
+
+![小胡桃和阿飘一起看书 · 3.1 实机画面](docs/screenshots/cottage-reading-zh.png)
+
+镜头拉远，整间屋子都看得见。小胡桃取了书，找张椅子坐下。茶还热着，她已经走到窗边去看雨了。阿飘也跟过去，屋里的十二段小剧场会随着天气、时段和家具慢慢上演。
+
+[回到房间](http://localhost:5173/)，摆好茶几。迎接结束后等半分钟到一分钟，就有机会遇上第一场小剧场。随时可以接管角色，闲下来十秒钟，她又会自己找点事做。
+
+- 十二套衣服各有六帧透明走路动作，以及坐下、躺下、喝茶三个新姿势。点一下地面，她会绕过挡路的家具走过去。
+- 梅纹小床、软垫椅和圆茶几随存档免费赠送，有空位就自动摆好。在「装饰」里可以移动或收回，三个场景共用同一份布局，最多摆八件。
+- 主线和《第七十七封信》默认自动播放，可选 1×、1.5× 或 2×，遇到分支等你选。读完自动保存或领取首次奖励，再续播同系列已解锁的下一章。
+
 ## 3.0 · 她也有自己的生活
 
 窗外的雨敲着木格窗。地毯上，小胡桃抱着阿飘打了个盹。听见你的脚步声，她揉揉眼睛，跑过来告诉你，桌上还留着一块梅花糕。
@@ -275,6 +301,8 @@ npm run dev
 
 ## 往生堂的日常 · 3.0
 
+[开发进度与交接说明](开发进度.md) · [完整功能清单](功能清单.md)
+
 **相伴日**按游戏日期计算。每天一起玩一次，或让房间在前台保持一分钟，即可记一天。照顾、聊天、送礼、料理、散步、剧情、拍照共七类经历。八个羁绊阶段同时看相伴天数和经历种类，最后一阶段需要累计 30 天、4 类经历。中途可以休息，亲密度下降也不会让已点亮的花熄灭。
 
 <details>
@@ -284,7 +312,7 @@ npm run dev
 
 - 投喂、摸头、玩耍、聊天或休息。心情、饱食度、精力和亲密度都在 0–100 之间。前三项每小时自然下降，亲密度每连续 6 小时未互动下降 1 点。回来时会补算离线变化。
 - 每日签到给 100 金币，连续签到每天多送 10 金币，额外奖励上限为 50 金币。每满 100 经验升一级，升级也会解锁新台词。圣诞小鹿从 1 级起可用 100 金币购买，红色圣诞装从 3 级起可用 260 金币购买。全部服装的等级和价格见[换装与场景](功能清单.md#8-换装与场景)。
-- 点地面或用方向键、WASD 走动，点角色听她说话。十二套衣服各有五个专属动作。打开「装饰」可以拖动家具、用方向键微调、翻转、还原或收回。五件家具的位置和朝向会在三个场景间保留。
+- 点地面或用方向键、WASD 走动，点角色听她说话。十二套衣服各有五个专属动作。打开「装饰」可以拖动家具、用方向键微调、翻转、还原或收回。最多八件家具的位置和朝向会在三个场景间保留。
 - 去商店买食材、食物、礼物和家具。投喂时可选背包里的点心，礼物在商店送出。每天首次进入会遇到一件小插曲，选定后当天可回看结果，成长日记会补记错过的日期。
 - 抓小幽灵、梅花收集每局 30 秒，每天各 5 局，抓小幽灵另有 1 小时冷却。猜拳每天 10 局。每项每日任务完成后可领取 20–50 金币。
 - 亲密度达到 20、50、80 时分别解锁前三章。首次读完每章可领 50 金币和 5 经验，已解锁的章节可以随时重读。
@@ -298,7 +326,7 @@ npm run dev
 | 厨房 `/kitchen` | 两朵梅花和一份糖做梅花糕，一朵梅花和一份热水泡梅花茶，两份山楂和一份糖做糖葫芦。糖、热水、山楂价格分别为 5、3、5 金币。制作需 10 秒。成品进背包，自制食物有专属投喂台词。 |
 | 打工 `/work` | 每天接一单。接待客人 30 分钟得 40 金币、3 亲密度。整理账本 15 分钟得 25 金币、10 经验。夜里巡逻 45 分钟得 60 金币，结算消耗 10 精力。后端保存截止时间，回来后手动领钱。 |
 | 相册 `/album` | 房间右下角可拍照，每天 5 张。照片卡可放大、删除、最多收藏 3 张置顶。照片画面保存在拍摄时使用的浏览器，数据库保存日期、台词编号、场景、天气、服装和收藏状态。初见、亲密度首次到 50 和 80 的周年当天分别送台词和 50 金币。 |
-| 主线剧情 `/story` | 五章都能逐句读、回看或快进。前三章在亲密度 20、50、80 时依次解锁，每章各有一次二选一。重读时可以换个回答，这些选择不另存，也不影响奖励。 |
+| 主线剧情 `/story` | 支持自动播放、暂停、回看和快进。前三章在亲密度 20、50、80 时依次解锁，每章各有一次二选一。重读时可以换个回答，这些选择不另存，也不影响奖励。 |
 | 分支剧情 `/story` | 亲密度 100 解锁第四章《梅花开了》。完成第四章且连续签到 7 天解锁第五章《我们的约定》。重读可改选另一个分支，四个小结局都读过可得真结局，并在结局墙获得「全都知道了」勋章和 100 金币。 |
 | 同人外传《第七十七封信》 · `/story` | 随时可读，也可以在房间点三下小胡桃，找到外传入口。三话各有两条分支，每一话最后一次的选择共同决定尾声。找齐画中的三处闪光，信末还会多出一段附言。 |
 | 图鉴 `/collection` | 从首页完成度进入。共 31 项，包括 12 套服装、6 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
@@ -376,7 +404,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET | `/api/shop` | 查看商品、效果与背包数量。 |
 | POST | `/api/shop/buy` | 按 `code` 购买商品。 |
 | POST | `/api/shop/use` | 按 `code` 投喂背包食物或送出礼物。 |
-| GET | `/api/room/layout` | 读取已拥有家具和保存的摆放状态。 |
+| GET | `/api/room/layout` | 读取已拥有家具和保存的摆放状态。首次使用会发放缺少的起始家具，有空位时自动摆放。 |
 | POST | `/api/room/layout` | 传入 `code` 与 `placed` 摆放或收回家具。可选参数包括成对提交的整数百分比坐标 `x`、`y`，以及翻转开关 `flipped`。GET 返回每件家具可摆放的范围。 |
 | GET、POST | `/api/preferences` | 读取或保存存档语言，提交 `{"language":"zh"}` 或 `{"language":"en"}`。 |
 | POST | `/api/calendar/season` | 确认季节卡。原 `GET /api/character` 增加时段、天气、纪念日和图鉴进度。 |
@@ -405,7 +433,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 <details>
 <summary><strong>开发与测试</strong> · 插画、台词和检查命令</summary>
 
-房间插画以 WebP 格式保存在 [frontend/public/art/rooms](frontend/public/art/rooms)，角色素材在 [frontend/public/assets/hutao](frontend/public/assets/hutao)。剧情插画展示整张图，换装卡使用单角色图，原始拼图放在展示墙。替换默认互动姿势时，如果构图变化，请同步调整 [frontend/src/art](frontend/src/art) 里的轮廓。
+3.1 小屋和换装页预览使用 [frontend/public/art/cottage](frontend/public/art/cottage) 里的 WebP 背景，小游戏仍使用 [frontend/public/art/rooms](frontend/public/art/rooms)。角色素材在 [frontend/public/assets/hutao](frontend/public/assets/hutao)。剧情插画展示整张图，换装卡使用单角色图，原始拼图放在展示墙。替换默认互动姿势时，如果构图变化，请同步调整 [frontend/src/art](frontend/src/art) 里的轮廓。
 
 前后端共用的[生活台词包](backend/app/data/hutao_lines_2.json)包含中英文各 225 条配对台词，以及界面文案、事件选项和照片配文。[回家迎接与房间日常](frontend/src/lifeLines.ts)另有 41 组、246 对中英台词。使用 Node.js 22.6 或更高版本并激活后端的 Python 3.12 环境后，在项目根目录运行以下检查。
 

@@ -2,12 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft, ArrowRight, BookOpenText, Check, ChevronLeft, ChevronRight, ChevronsRight,
-  Flower2, MapPin, MessageCircle, RotateCcw, Sparkles, X,
+  Flower2, MapPin, MessageCircle, Pause, Play, RotateCcw, Sparkles, X,
 } from 'lucide-react'
 import { expansionCopy } from './expansionCopy'
 import { useLanguage } from './i18n'
 import type { Choice, Line, Note, Paths } from './letterBook'
 import { storyText } from './storyText'
+import { storyLineDelay, storyPlaybackAction } from './storyPlayback'
+
+const autoKey = 'hutao.story.autoplay'
+const speedKey = 'hutao.story.speed'
+const modalSelector = 'dialog[open], [aria-modal="true"]'
 
 export interface StoryPage {
   id: number
@@ -64,6 +69,7 @@ interface ReaderProps {
   allNotes: boolean
   busy: boolean
   error: string
+  noteOpen: boolean
   onOpen: (id?: number) => void
   onStep: (index: number) => void
   onChoose: (choice: Choice) => void
@@ -73,13 +79,21 @@ interface ReaderProps {
 }
 
 export default function StoryReader({
-  page, next, art, index, branch, found, allNotes, busy, error,
+  page, next, art, index, branch, found, allNotes, busy, error, noteOpen,
   onOpen, onStep, onChoose, onInspect, onRechoose, onFinish,
 }: ReaderProps) {
   const { copy, language, number } = useLanguage()
   const story = expansionCopy[language].story
   const words = storyText(language)
   const [log, setLog] = useState(false)
+  const [auto, setAuto] = useState(() => localStorage.getItem(autoKey) !== 'off')
+  const [speed, setSpeed] = useState(() => {
+    const stored = Number(localStorage.getItem(speedKey))
+    return [1, 1.5, 2].includes(stored) ? stored : 1
+  })
+  const [hidden, setHidden] = useState(() => document.hidden)
+  const [awardOpen, setAwardOpen] = useState(() => !!document.querySelector('.award-backdrop'))
+  const finishRequested = useRef(false)
   const { id, paths, note } = page
   const chosen = paths && branch ? paths[branch] : undefined
   const lines: Line[] = chosen
@@ -93,9 +107,58 @@ export default function StoryReader({
   const speaker = { hutao: copy.characterName, you: story.narrator, scene: words.scene }
   const action = id === 9 ? words.finish : story.claim
 
+  function toggleAuto() {
+    localStorage.setItem(autoKey, auto ? 'off' : 'on')
+    setAuto(!auto)
+  }
+
+  function finish() {
+    finishRequested.current = true
+    onFinish()
+  }
+
+  const callbacks = useRef({ onStep, onOpen, onFinish })
+  useEffect(() => {
+    callbacks.current = { onStep, onOpen, onFinish }
+  }, [onStep, onOpen, onFinish])
+
+  useEffect(() => {
+    function updateVisibility() { setHidden(document.hidden) }
+    document.addEventListener('visibilitychange', updateVisibility)
+    return () => document.removeEventListener('visibilitychange', updateVisibility)
+  }, [])
+
+  useEffect(() => {
+    // The app renders achievements outside the reader, including on chapter five.
+    const observer = new MutationObserver(() => {
+      setAwardOpen(!!document.querySelector('.award-backdrop'))
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [])
+
+  const automatic = storyPlaybackAction({
+    enabled: auto, blocked: busy || !!error || noteOpen || log || hidden || awardOpen,
+    last, deciding, claimable, finishRequested: finishRequested.current, hasNext: !!next,
+  })
+  const nextId = next?.id
+  const lineText = line.text
+  useEffect(() => {
+    if (!automatic) return
+    const timer = window.setTimeout(() => {
+      if (document.hidden || document.querySelector(modalSelector)) return
+      if (automatic === 'step') callbacks.current.onStep(pos + 1)
+      else if (automatic === 'finish' && !finishRequested.current) {
+        finishRequested.current = true
+        callbacks.current.onFinish()
+      } else if (automatic === 'next') callbacks.current.onOpen(nextId)
+    }, automatic === 'next' ? 2300 : storyLineDelay(lineText, language, speed))
+    return () => window.clearTimeout(timer)
+  }, [automatic, pos, branch, nextId, lineText, language, speed])
+
   useEffect(() => {
     function navigate(event: KeyboardEvent) {
-      if (busy || event.altKey || event.metaKey || event.ctrlKey || document.querySelector('dialog[open], [aria-modal="true"]')) return
+      if (busy || event.altKey || event.metaKey || event.ctrlKey || document.querySelector(modalSelector)) return
       if (event.key === 'ArrowLeft' && pos > 0) onStep(pos - 1)
       else if (event.key === 'ArrowRight' && !last) onStep(pos + 1)
       else return
@@ -108,6 +171,15 @@ export default function StoryReader({
   return <div className="reader-wrap">
     <div className="reader-tools">
       <button className="story-back" disabled={busy} onClick={() => onOpen()}><ArrowLeft size={17}/>{story.back}</button>
+      <button className="story-auto" type="button" aria-label={words.autoPlay} aria-pressed={auto} onClick={toggleAuto}>
+        {auto ? <Pause size={16}/> : <Play size={16}/>} {auto ? words.pause : words.autoPlay}
+      </button>
+      <select className="story-speed" aria-label={words.speed} value={speed} onChange={event => {
+        localStorage.setItem(speedKey, event.target.value)
+        setSpeed(Number(event.target.value))
+      }}>
+        {[1, 1.5, 2].map(rate => <option key={rate} value={rate}>{number(rate)}×</option>)}
+      </select>
       <button className="story-transcript" onClick={() => setLog(true)}><BookOpenText size={16}/>{words.transcript}</button>
       <button className="story-skip" disabled={last || busy} onClick={() => onStep(lines.length - 1)}>
         <ChevronsRight size={17}/>{deciding ? words.skip : words.toEnd}
@@ -145,7 +217,7 @@ export default function StoryReader({
         {last && !deciding && <div className="reader-result">
           {claimable ? <>
             {id <= 3 && <span>{story.reward(number(50), number(5))}</span>}
-            <button className="primary-button story-finish" disabled={busy} onClick={onFinish}>
+            <button className="primary-button story-finish" disabled={busy || (finishRequested.current && !error)} onClick={finish}>
               <Check size={16}/>{action}
             </button>
           </> : <>

@@ -37,6 +37,7 @@ export default function Story({ game }: { game: GameControls }) {
   const [reading, setReading] = useState(() => beginReading(params.get('letter') === '6' ? 6 : 0))
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<unknown>()
+  const [finishFailed, setFinishFailed] = useState(false)
   const [noteId, setNoteId] = useState<number>()
   const { id, index, branch, replay } = reading
   const busy = saving || !!game.pending
@@ -48,6 +49,7 @@ export default function Story({ game }: { game: GameControls }) {
   function open(chapter = 0) {
     if (params.has('letter')) setParams({}, { replace: true })
     setFailure(undefined)
+    setFinishFailed(false)
     setReading(beginReading(chapter, endings.data?.endings.some(key => key.startsWith(String(chapter)))))
   }
 
@@ -70,12 +72,14 @@ export default function Story({ game }: { game: GameControls }) {
 
   async function finish() {
     if (busy) return
+    setFinishFailed(false)
     if (id === 9) {
       await saveLetter('finish')
       return
     }
     const result = await game.mutateWithResult<RewardResult>('/story/finish', { chapter: id })
     if (result) main.refresh()
+    else setFinishFailed(true)
   }
 
   const loadingError = [main, endings, letters].find(resource => resource.error)
@@ -146,10 +150,10 @@ export default function Story({ game }: { game: GameControls }) {
   }
 
   if (page) return <>
-    <StoryReader
+    <StoryReader key={page.id}
       page={page} art={art(id)} next={next} index={index} branch={branch} busy={busy}
-      found={state.secrets.includes(id)} allNotes={allNotes}
-      error={failure ? errorMessage(failure, language) : ''}
+      found={state.secrets.includes(id)} allNotes={allNotes} noteOpen={!!noteDialog}
+      error={failure || finishFailed ? errorMessage(failure, language) : ''}
       onOpen={open} onFinish={finish} onInspect={inspect}
       onChoose={value => choose(value, page.intro.length)}
       onStep={i => setReading(current => ({ ...current, index: i }))}

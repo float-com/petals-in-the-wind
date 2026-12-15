@@ -18,7 +18,7 @@ from .story import router as story_router
 app = FastAPI(
     title="Little Hu Tao / 小胡桃养成所",
     description="A cozy single-player virtual pet game. / 本地单人养成游戏。",
-    version="3.0.0",
+    version="3.1.0",
 )
 app.include_router(game_router)
 app.include_router(chat_router)

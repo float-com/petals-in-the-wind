@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { Feather, Footprints, Shirt } from 'lucide-react'
 import type { OutfitId } from './api'
 import { useLanguage } from './i18n'
 import { getRoomActions, lifePoses, movementCopy, roomPoseImage, type RoomAction } from './roomActions'
+import type { Furnishing } from './lifeScene'
+import { floorMap, type Point } from './floorPath'
 import './room-movement.css'
 
 const directions: Record<string, [number, number]> = {
@@ -13,11 +15,17 @@ const directions: Record<string, [number, number]> = {
 const initialPlace = { x: 50, y: 86, duration: 0, left: false }
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
 
-export function useRoomWalk(disabled: boolean, onStart: () => void, keyboard = true) {
+export function useRoomWalk(disabled: boolean, onStart: () => void, keyboard = true, furniture?: Furnishing[]) {
   const floor = useRef<HTMLButtonElement>(null)
   const feet = useRef<HTMLSpanElement>(null)
   const timer = useRef<number>()
   const [place, setPlace] = useState(initialPlace)
+
+  // Avoid rebuilding the navigation grid on every game clock update.
+  const key = JSON.stringify(furniture?.map(({ code, x, y }) => ({ code, x, y })) ?? [])
+  const map = useMemo(() => floorMap(JSON.parse(key)), [key])
+  const [destination, setDestination] = useState<Point>()
+  const [frozen, setFrozen] = useState(false)
 
   // Read the rendered feet so a second tap can redirect a walk in progress.
   function position() {
@@ -35,7 +43,8 @@ export function useRoomWalk(disabled: boolean, onStart: () => void, keyboard = t
     window.clearTimeout(timer.current)
     timer.current = undefined
     const { x, y } = position()
-    setPlace({ x, y, duration: 0, left: false })
+    setDestination(undefined)
+    setPlace({ x, y, duration: 0, left: place.left })
   }
 
   function walkTo(targetX: number, targetY: number, arrive?: () => void, mode: 'manual' | 'auto' | 'initial' = 'manual') {
@@ -43,24 +52,41 @@ export function useRoomWalk(disabled: boolean, onStart: () => void, keyboard = t
     window.clearTimeout(timer.current)
     timer.current = undefined
     const current = position()
+    // The rendered seat is inside the footprint. Walk out from the logical
+    // approach point, including when the player interrupts mid-performance.
+    if (!place.duration && furniture) Object.assign(current, { x: place.x, y: place.y })
     const { width, height } = current.frame
     const margin = Math.min(28, 30 * height / width, 15200 / width)
-    const x = clamp(targetX, margin, 100 - margin)
-    const y = clamp(targetY, 70, 92)
-    const pixels = Math.hypot((current.x - x) * width, (current.y - y) * height) / 100
-    const instant = mode === 'initial' || pixels < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const duration = instant ? 0 : Math.round(pixels / clamp(width * .48, 200, 420) * 1000)
+    // The rainy-night preview keeps the original large portrait and camera.
+    const path = furniture ? map.route(current, { x: targetX, y: targetY }) :
+      [{ x: clamp(targetX, margin, 100 - margin), y: clamp(targetY, 70, 92) }]
+    if (!path.length) return 0
     if (mode === 'manual') onStart()
-    setPlace({ x, y, duration, left: x < current.x })
-    if (!duration) {
-      arrive?.()
-      return 0
+    const target = path[path.length - 1]
+    const instant = mode === 'initial' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const runs = path.map(({ x, y }, i) => {
+      const prev = path[i - 1] ?? current
+      const pixels = Math.hypot((prev.x - x) * width, (prev.y - y) * height) / 100
+      const duration = instant || pixels < 2 ? 0 : Math.round(pixels / (furniture ? width * .235 : clamp(width * .48, 200, 420)) * 1000)
+      return { x, y, duration, left: x < prev.x }
+    })
+    const duration = runs.reduce((sum, run) => sum + run.duration, 0)
+    setDestination(duration ? target : undefined)
+    let index = 0
+    function advance() {
+      const run = runs[index++]
+      if (!run) {
+        timer.current = undefined
+        setPlace({ ...target, duration: 0, left: false })
+        setDestination(undefined)
+        arrive?.()
+        return
+      }
+      setPlace(run)
+      if (run.duration) timer.current = window.setTimeout(advance, run.duration)
+      else advance()
     }
-    timer.current = window.setTimeout(() => {
-      timer.current = undefined
-      setPlace({ x, y, duration: 0, left: false })
-      arrive?.()
-    }, duration)
+    advance()
     return duration
   }
 
@@ -71,18 +97,33 @@ export function useRoomWalk(disabled: boolean, onStart: () => void, keyboard = t
   }
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(() => {
+    if (!furniture) return
+    stop()
+    setPlace(current => {
+      const free = map.nearest(current)
+      return free ? { ...current, ...free, duration: 0 } : current
+    })
+  }, [map])
+
+  useEffect(() => {
+    function camera(e: Event) { setFrozen((e as CustomEvent<boolean>).detail) }
+    window.addEventListener('hutao:camera', camera)
+    return () => window.removeEventListener('hutao:camera', camera)
+  }, [])
 
   useEffect(() => {
     if (disabled) {
       stop()
       return
     }
-    if (!keyboard) return
+    if (!keyboard || frozen) return
     function move(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return
       const direction = directions[event.key.toLowerCase()]
-      if (!direction || !floor.current) return
-      if (event.target !== document.body && event.target !== floor.current && event.target !== feet.current?.parentElement) return
+      if (!direction || !floor.current || document.querySelector('dialog[open], [aria-modal="true"]')) return
+      const atFurniture = event.target instanceof Element && event.target.matches('button.furniture-piece')
+      if (!atFurniture && event.target !== document.body && event.target !== floor.current && event.target !== feet.current?.parentElement) return
       const { frame, x, y } = position()
       if (frame.bottom < 80 || frame.top > window.innerHeight - 80) return
       event.preventDefault()
@@ -95,10 +136,13 @@ export function useRoomWalk(disabled: boolean, onStart: () => void, keyboard = t
   const style = {
     '--walk-x': place.x + 'cqw',
     '--walk-y': place.y + '%',
-    '--walk-scale': 1 + (place.y - 86) * .014,
+    '--walk-scale': 1 + (place.y - 86) * (furniture ? .004 : .014),
+    '--target-x': (destination?.x ?? place.x) + 'cqw',
+    '--target-y': (destination?.y ?? place.y) + '%',
+    ...(furniture && { zIndex: Math.round(place.y * 10) + 10 }),
     '--walk-time': place.duration + 'ms',
   } as CSSProperties
-  return { floor, feet, clickFloor, walkTo, stop, style, walking: !!place.duration, facing: place.duration && place.left ? 'left' : 'right' }
+  return { floor, feet, place, map, clickFloor, walkTo, stop, style, walking: !!place.duration, facing: place.duration && place.left ? 'left' : 'right' }
 }
 
 export function WalkHint() {

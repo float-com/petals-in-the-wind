@@ -1,0 +1,4 @@
+.cottage > .scene-art,
+.weather-layer[data-cottage] canvas {
+  object-fit: fill;
+}

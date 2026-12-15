@@ -35,7 +35,7 @@ export const outfitCollages: Partial<Record<OutfitId, string>> = {
 
 export type ItemType = 'food' | 'gift' | 'furniture' | 'ingredient'
 export type Effect = 'hunger' | 'mood' | 'intimacy'
-export type FurnitureCode = 'wooden_table' | 'red_lantern' | 'plum_bonsai' | 'bookshelf' | 'rug'
+export type FurnitureCode = 'wooden_table' | 'red_lantern' | 'plum_bonsai' | 'bookshelf' | 'rug' | 'bed' | 'chair' | 'tea_table'
 
 export function furnitureImage(code: string) {
   return '/assets/furniture/' + code + '.webp'

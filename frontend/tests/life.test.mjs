@@ -97,7 +97,7 @@ test('a rainy homecoming requires late hours, rain and at least three hours away
   const ctx = room({ atmosphere: rain, furniture: [rug] })
   const script = visit(ctx)
   assert.deepEqual(script.slice(0, 3).map(c => c.action), ['doze', 'wake', 'welcome'])
-  assert.deepEqual(script[0].point, { x: 48, y: 86 })
+  assert.deepEqual(script[0].point, { x: 48, y: 85 })
   assert.equal(script[0].initial, true)
   assert.deepEqual(groups(script), ['rainWelcome', 'rainListen', 'rainChair'])
   assert.equal(script.filter(c => c.ask).length, 1)
@@ -133,7 +133,7 @@ test('activities use placed furniture, avoid repeating, and respect energy and t
     assert.ok(!empty.has(name))
     assert.deepEqual(all.get(name)?.point, nearFurniture(furniture[index]))
   }
-  assert.deepEqual(visit(ctx)[0].point, { x: 25, y: 80 })
+  assert.deepEqual(visit(ctx)[0].point, { x: 10, y: 82 })
   for (const previous of all.keys()) activities(ctx, previous)
   const tired = activities(room({ stats: { energy: 29, mood: 34, hunger: 34 } }))
   assert.equal(tired.get('nap').group, 'tired')

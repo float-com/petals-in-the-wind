@@ -3,8 +3,10 @@ import type { Greeting, LifeStatus, Memory, Reply } from './companion'
 import type { FurnitureCode } from './expansion'
 import type { RoomAction } from './roomActions'
 
+import { approach } from './roomGeometry.ts'
+
 type Place = { x: number; y: number }
-export type Furnishing = Place & { code: FurnitureCode }
+export type Furnishing = Place & { code: FurnitureCode; flipped?: boolean }
 export type Cue = {
   ms: number
   action?: RoomAction
@@ -16,32 +18,31 @@ export type Cue = {
   ask?: boolean
   flipped?: boolean
   savedCake?: boolean
+  furniture?: FurnitureCode
+  line?: [string, string]
+  title?: [string, string]
+  wisp?: 'follow' | 'peek' | 'orbit' | 'hide' | 'table'
+  carry?: boolean
 }
 export type RoomContext = {
   outfit: OutfitId
   scene: BackgroundId
   atmosphere: Character['atmosphere']
-  stats: Pick<Character, 'hunger' | 'mood' | 'energy'>
+  stats: Pick<Character, 'hunger' | 'mood' | 'energy'> & { intimacy?: number }
   furniture: Furnishing[]
   status: LifeStatus
   poses: RoomAction[]
 }
 
-const windows = {
-  hall: { x: 61, y: 73 }, cyber: { x: 64, y: 73 }, greenhouse: { x: 38, y: 74 },
-}
 const focus = { x: 50, y: 91 }
-export function nearFurniture(item: Furnishing): Place {
-  if (item.code === 'rug') return { x: item.x, y: item.y - 5 }
-  return { x: item.x + (item.x > 50 ? -15 : 15), y: Math.max(80, item.y) }
-}
+export const nearFurniture = approach
 function bed(ctx: RoomContext): Place {
   const rug = ctx.furniture.find(f => f.code === 'rug')
   return rug ? nearFurniture(rug) : { x: 36, y: 86 }
 }
 
 function windowCue(ctx: RoomContext, group?: string): Cue {
-  return { action: 'window', point: windows[ctx.scene], flipped: ctx.scene === 'greenhouse', group, ms: 12500 }
+  return { action: 'window', point: { x: 50, y: 65 }, flipped: ctx.scene === 'greenhouse', group, ms: 12500 }
 }
 
 function memoryCue(status: LifeStatus, roll: number): Pick<Cue, 'group' | 'memory'> | undefined {
@@ -65,7 +66,7 @@ export function greetingScript(ctx: RoomContext, greeting: Greeting, random = Ma
   } else if (full) {
     const desk = ctx.furniture.find(f => f.code === 'wooden_table')
     cues.push(desk
-      ? { action: 'write', point: nearFurniture(desk), initial: true, ms: 1800 }
+      ? { action: 'write', furniture: desk.code, point: nearFurniture(desk), initial: true, ms: 1800 }
       : { ...windowCue(ctx), initial: true, ms: 1800 })
   }
   cues.push({ action: 'welcome', point: focus, group: rainy ? 'rainWelcome' : kind, ms: 3550 })
@@ -95,16 +96,17 @@ export function replyCue(choice: Reply): Cue {
   return { group: choice, ms: 4000, action: choice === 'home' ? 'welcome' : undefined }
 }
 
-export function chooseActivity(ctx: RoomContext, previous: string, random = Math.random) {
+export function chooseActivity(ctx: RoomContext, previous: string | string[], random = Math.random) {
   const { stats, furniture, atmosphere, poses, status } = ctx
   const candidates: { name: string; weight: number; cue: Cue }[] = []
   function add(name: string, weight: number, cue: Cue) {
-    if (name !== previous) candidates.push({ name, weight, cue })
+    const recent = typeof previous === 'string' ? [previous] : previous
+    if (name !== recent[0]) candidates.push({ name, weight: recent.includes(name) ? weight * .08 : weight, cue })
   }
   const { weather, period } = atmosphere
   const night = period === 'late'
-  const location = { x: 20 + random() * 60, y: 76 + random() * 15 }
-  if (stats.energy < 30 || night) add('nap', 10, { action: 'doze', group: stats.energy < 30 ? 'tired' : 'nap', ms: 15000, point: bed(ctx) })
+  const location = { x: 10 + random() * 80, y: 64 + random() * 29 }
+  if ((stats.energy < 30 || night) && !furniture.some(f => f.code === 'bed' || f.code === 'rug')) add('nap', 10, { action: 'doze', group: stats.energy < 30 ? 'tired' : 'nap', ms: 15000, point: bed(ctx) })
   if (stats.hunger < 35) add('hungry', 15, { group: 'hungry', ms: 6200, point: focus })
   if (stats.mood < 35) add('quiet', 10, { group: 'quiet', action: 'window', ms: 8200 })
   if (stats.mood > 80 && !night) add('happy', 4, { group: 'happy', action: 'welcome', ms: 5000, point: focus })
@@ -120,10 +122,74 @@ export function chooseActivity(ctx: RoomContext, previous: string, random = Math
       case 'bookshelf': add('read', 5, { action: 'read', group: 'read', point, ms: 14000 }); break
       case 'wooden_table': add('write', period === 'evening' ? 8 : 5, { action: 'write', group: 'write', point, ms: 13000 }); break
       case 'plum_bonsai': add('plum', period === 'morning' ? 8 : 4, { group: 'plum', action: 'window', point, flipped: item.x > point.x, ms: 8000 }); break
-      case 'red_lantern': add('lamp', night ? 6 : 3, { group: 'lamp', action: 'window', point, flipped: item.x > point.x, ms: 7800 }); break
-      case 'rug': if (!night && stats.energy >= 30) add('nap', 4, { group: 'nap', action: 'doze', point, ms: 13000 }); break
+      case 'red_lantern': add('lamp', period === 'evening' ? 9 : night ? 6 : 3, { group: 'lamp', action: 'window', point, flipped: item.x > point.x, ms: 7800 }); break
+      case 'rug': add('nap', stats.energy < 30 ? 14 : period === 'afternoon' ? 7 : 4,
+        { group: stats.energy < 30 ? 'tired' : 'nap', action: 'doze', point, ms: 12500 }); break
+      case 'bed': add('sleep', stats.energy < 30 ? 30 : night ? 18 : 2,
+        { group: stats.energy < 30 ? 'tired' : night ? 'late' : 'nap', action: 'lie', point, ms: 18000 }); break
+      case 'chair': add('sit', 6, { group: 'quiet', action: 'sit', point, ms: 3900 }); break
+      case 'tea_table': add('tea', period === 'afternoon' ? 10 : 4,
+        { group: period, action: 'sip', point, ms: 4200 }); break
     }
   }
   let pick = random() * candidates.reduce((sum, item) => sum + item.weight, 0)
   return candidates.find(item => (pick -= item.weight) < 0) ?? candidates[0]
+}
+
+export function furnitureScript(item: Furnishing, ctx: RoomContext, manual = false): Cue[] {
+  function at(target: Furnishing, action: RoomAction, ms: number, wisp?: Cue['wisp']): Cue {
+    return { action, ms, point: approach(target), furniture: target.code, flipped: target.flipped, wisp }
+  }
+  const use = (action: RoomAction, ms: number, wisp?: Cue['wisp']) => at(item, action, ms, wisp)
+  const chair = ctx.furniture.find(f => f.code === 'chair')
+  const leave = { action: 'rise', ms: 1050 } as const
+  switch (item.code) {
+    case 'bookshelf': return [
+      use('reach', 1550, 'hide'),
+      { ...at(chair ?? item, 'read', manual ? 4100 : 10500, 'peek'), carry: !!chair },
+      { ...use('reach', 1500, 'follow'), carry: !!chair }, leave,
+    ]
+    case 'wooden_table': return [use('sit', 1350), use('write', manual ? 3600 : 8100, 'table'),
+      { ...use('glance', 2400, 'peek'), savedCake: ctx.status.memories.some(m =>
+        ['food', 'cook'].includes(m.kind) && m.key.endsWith('plum_cake')) },
+      ...(ctx.atmosphere.period === 'afternoon' ? [use('lie', 4500, 'follow')] : []), leave]
+    case 'red_lantern': return [use('tiptoe', 2050), use('window', 3400, 'orbit'), use('reach', 1800), leave]
+    case 'plum_bonsai': return [use('water', 3400, 'follow'), use('glance', 2500, 'peek'), use('tiptoe', 1500), leave]
+    case 'rug': return [use('sit', 2700, 'orbit'), use('doze', manual ? 5000 : 12500), use('wake', 1900), leave]
+    case 'bed': return [use('sit', 1500, 'follow'), use('lie', manual ? 5600 : 18000), use('wake', 2300), leave]
+    case 'chair': return [use('sit', 2000, 'follow'), use('swing', 3900, 'orbit'), use('glance', 2100), leave]
+    case 'tea_table': return [use('reach', 1700, 'table'), use('sip', 4200, 'peek'), use('sit', 2400, 'table'), leave]
+  }
+}
+
+export function activityScript(ctx: RoomContext, activity: ReturnType<typeof chooseActivity>): Cue[] {
+  const { name, cue } = activity
+  const station: Record<string, FurnitureCode> = {
+    nap: 'rug', sleep: 'bed', read: 'bookshelf', write: 'wooden_table',
+    lamp: 'red_lantern', plum: 'plum_bonsai', sit: 'chair', tea: 'tea_table',
+  }
+  const item = ctx.furniture.find(f => f.code === station[name])
+  if (item) {
+    const steps = furnitureScript(item, ctx)
+    if (name === 'tea' || name === 'sit') {
+      steps[1].line = name === 'tea' ? ['吹一吹，小心烫。', 'Give it a little puff. It’s hot!'] :
+        ['脚尖离地，烦恼也离地。', 'Feet off the floor, worries out the door.']
+    } else steps[1].group = cue.group
+    return steps
+  }
+  const glance: Cue = { action: 'glance', ms: 1700, wisp: 'follow' }
+  switch (name) {
+    case 'clock': {
+      const bed = ctx.furniture.find(f => f.code === 'bed')
+      if (ctx.atmosphere.period !== 'morning') return [glance, cue]
+      return [{ ...cue, point: bed && approach(bed), furniture: bed?.code, action: 'wake' },
+        { action: 'reach', furniture: bed?.code, ms: 1800 }, windowCue(ctx)]
+    }
+    case 'window': return [cue, { action: 'tiptoe', ms: 2400, wisp: 'peek' }, glance]
+    case 'quiet': return [{ ...cue, action: 'sit', point: { x: 84, y: 89 }, wisp: 'peek' }, glance]
+    case 'hungry': return [{ ...glance, point: { x: 22, y: 80 }, wisp: 'hide' }, { ...cue, action: 'welcome' }]
+    case 'nap': return [cue, { action: 'wake', ms: 2100 }]
+    case 'walk': return [{ ...cue, action: 'glance', wisp: 'orbit' }, { action: 'tiptoe', ms: 1900 }]
+    default: return [glance, { ...cue, wisp: 'follow' }]
+  }
 }

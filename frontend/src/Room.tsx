@@ -9,10 +9,10 @@ import { sceneCopy, useRoomLife } from './useRoomLife'
 import { LifeAnswers } from './RainPreview'
 import type { Action, Character, DailyEvent } from './api'
 import type { GameControls } from './App'
-import { backgrounds, CharacterArt, preloadCharacterPoses, type CharacterPose } from './art/CharacterArt'
+import { CharacterArt, preloadCharacterPoses, type CharacterPose } from './art/CharacterArt'
 import { useLanguage } from './i18n'
 import type { Language } from './copy'
-import { useLocalizedData, type FurnitureCode, type ShopCatalog } from './expansion'
+import { useLocalizedData, type ShopCatalog } from './expansion'
 import { expansionCopy } from './expansionCopy'
 import { DecorationPanel, RoomFurniture, useRoomFurniture } from './RoomFurniture'
 import { QuestSummary } from './Quests'
@@ -24,6 +24,10 @@ import { GhostCorner } from './Trips'
 import { CameraButton } from './Album'
 import { PoseRibbon, useRoomWalk, WalkFloor, WalkHint } from './RoomMovement'
 import { getRoomActions, type RoomAction } from './roomActions'
+import { dock } from './roomGeometry'
+import { CottageBackdrop } from './RoomAtmosphere'
+import { useWispFlight } from './useWispFlight'
+import './cottage.css'
 
 const stats = [
   { id: 'mood', Icon: Smile, tone: 'rose' },
@@ -42,7 +46,7 @@ const actions = [
 
 const motes = Array.from({ length: 9 }, (_, index) => <i key={index} />)
 
-type Dialogue = number | Action | 'levelUp' | 'letter' | { message: string; language: Language } | { furniture: FurnitureCode }
+type Dialogue = number | Action | 'levelUp' | 'letter' | { message: string; language: Language }
 type ReactionPose = Exclude<CharacterPose, 'idle'>
 const actionPoses: Record<Action, ReactionPose> = {
   feed: 'shy',
@@ -73,6 +77,7 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   const [decorating, setDecorating] = useState(hash === '#decorate')
   const [choosingFood, setChoosingFood] = useState(hash === '#snacks')
   const [dialogue, setDialogue] = useState<Dialogue>(0)
+  const [speaking, setSpeaking] = useState(false)
   const [reaction, setReaction] = useState<{ pose: CharacterPose; sequence: number }>({ pose: 'idle', sequence: 0 })
   const [performance, setPerformance] = useState<{ id: RoomAction }>()
   const manual = useRef(() => {})
@@ -80,7 +85,7 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
     manual.current()
     setPerformance(undefined)
     setReaction(current => current.pose === 'idle' ? current : { ...current, pose: 'idle' })
-  })
+  }, true, layout.placed)
   const [choosing, setChoosing] = useState(false)
   const taps = useRef(0)
   const eventCard = useRef<HTMLElement>(null)
@@ -98,6 +103,14 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   manual.current = life.interrupt
   const cue = life.frame?.cue
   const sceneAction = performance?.id ?? cue?.action
+  const station = !walk.walking && cue?.furniture ? layout.placed.find(item => item.code === cue.furniture) : undefined
+  const mounted = station && ['bed', 'chair', 'wooden_table', 'tea_table'].includes(station.code)
+  const anchor = mounted ? dock(station) : walk.place
+  const flight = useWispFlight(anchor, layout.placed, !!companion.status?.autonomy && !decorating, cue)
+  const actorStyle = mounted ? {
+    ...walk.style, '--walk-x': anchor.x + 'cqw', '--walk-y': anchor.y + '%',
+    zIndex: station.y * 10 + 10,
+  } : walk.style
   const hugging = !walk.walking && (sceneAction === 'doze' || sceneAction === 'hug')
   // The supplied five original PNG portraits already include their own Wisp.
   const portraitWisp = !walk.walking && character?.outfit === 'default' && !sceneAction
@@ -109,14 +122,15 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   const line = typeof dialogue === 'number'
     ? tapLines[dialogue] ?? tapLines[0]
     : typeof dialogue === 'object'
-      ? 'furniture' in dialogue ? extra.reactions[dialogue.furniture] : dialogue.language === language ? dialogue.message : tapLines[0]
+      ? dialogue.language === language ? dialogue.message : tapLines[0]
       : dialogue === 'letter' ? roomLetter[language].line
       : dialogue === 'levelUp' ? room.levelUp : room.actions[dialogue].line
 
-  const words = life.frame ? life.text(language, ghostName) : line
+  const words = life.source === 'manual' && station ? extra.reactions[station.code] :
+    life.frame ? life.text(language, ghostName) : (speaking || !companion.status?.autonomy) ? line : ''
 
   function takeControl(target: EventTarget) {
-    if (target instanceof Element && !target.closest('[data-life-control], .camera-shutter')) life.interrupt()
+    if (target instanceof Element && !target.closest('[data-life-control], .camera-shutter, .character-button, .wisp-corner')) life.interrupt()
   }
 
   useEffect(() => {
@@ -143,6 +157,12 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
     return () => window.clearTimeout(timer)
   }, [performance])
 
+  useEffect(() => {
+    if (!speaking) return
+    const timeout = window.setTimeout(() => setSpeaking(false), 5500)
+    return () => window.clearTimeout(timeout)
+  }, [speaking, reaction.sequence])
+
   function perform(id: RoomAction) {
     walk.stop()
     setReaction(current => ({ pose: 'idle', sequence: current.sequence + 1 }))
@@ -151,11 +171,13 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
 
   function showReaction(next: Dialogue, pose: ReactionPose) {
     setPerformance(undefined)
+    setSpeaking(true)
     setDialogue(next)
     setReaction(current => ({ pose, sequence: current.sequence + 1 }))
   }
 
   function tapCharacter() {
+    life.interrupt()
     walk.stop()
     taps.current = (taps.current + 1) % (tapLines.length + 1)
     const tap = taps.current
@@ -212,23 +234,25 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
 
       <Almanac game={game} />
       <div className="room-grid">
-        <section className={'room-scene stage-' + scene + (hugging ? ' is-hugging' : '')}
+        <section className={'room-scene cottage stage-' + scene + (hugging ? ' is-hugging' : '')}
           data-scene={scene} data-portrait-wisp={portraitWisp || undefined}
+          data-tale={cue?.title?.[1]} data-using={station?.code}
           data-life={life.frame ? cue?.action ?? 'listening' : undefined}
           aria-label={room.sceneLabel(room.sceneNames[scene])}>
-          <img className="scene-art" src={backgrounds[scene]} alt="" draggable={false} fetchPriority="high" />
+          <CottageBackdrop scene={scene}/>
           <div className="scene-shading" aria-hidden="true" />
           <div className="scene-motes" aria-hidden="true">{motes}</div>
           <WalkFloor walk={walk} disabled={decorating || !character} />
-          <RoomFurniture layout={layout} decorating={decorating} savedCake={cue?.savedCake} onReact={(code, pose, x, y) =>
-            walk.walkTo(x, y, () => {
-              showReaction({ furniture: code }, pose)
-              if (code === 'rug' || code === 'bookshelf' || code === 'wooden_table') {
-                setPerformance({ id: code === 'rug' ? 'doze' : code === 'bookshelf' ? 'read' : 'write' })
-              }
-            })} />
-          <WeatherLayer a={a} scene={scene} />
-          <GhostCorner game={game} onName={setGhostName}/>
+          <RoomFurniture layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
+            onReact={code => {
+              const item = layout.placed.find(f => f.code === code)
+              if (!item) return
+              setPerformance(undefined)
+              setReaction(prev => ({ ...prev, pose: 'idle' }))
+              life.interactWith(item)
+            }} />
+          <WeatherLayer a={a} scene={scene} cottage />
+          <GhostCorner game={game} onName={setGhostName} flight={flight}/>
           <CameraButton game={game}/>
           <div className="scene-chrome">
             <div className="scene-label"><MapPin size={14} aria-hidden="true" />{room.sceneNames[scene]}</div>
@@ -236,10 +260,11 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
               <Armchair size={16} aria-hidden="true" />{decorating ? extra.done : extra.decorate}
             </button>
           </div>
-          <div className="actor-plane" style={walk.style}>
+          {cue?.title && <div className="tale-caption"><Sparkles size={13}/>{cue.title[language === 'zh' ? 0 : 1]}</div>}
+          <div className="actor-plane" style={actorStyle}>
             {walk.walking && <div className="walk-destination" aria-hidden="true" />}
             {!walk.walking && !decorating && words && <div className="character-dialogue" key={words} aria-live="polite">{words}</div>}
-            <button type="button" className="character-button" data-facing={!walk.walking && cue?.flipped ? 'left' : walk.facing}
+            <button type="button" className="character-button" data-facing={!walk.walking && (station?.code === 'plum_bonsai' ? station.x > anchor.x : cue?.flipped ?? station?.flipped) ? 'left' : walk.facing}
               disabled={decorating || !character} onClick={tapCharacter} aria-label={room.tap}>
               <span className="scene-contact-shadow" aria-hidden="true" />
               <span className="actor-feet" aria-hidden="true" ref={walk.feet} />
@@ -250,6 +275,7 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
                   pose={reaction.pose}
                   action={sceneAction}
                   walking={walk.walking}
+                  carryingBook={cue?.carry}
                   jumping={!sceneAction && reaction.pose !== 'idle' && reaction.pose !== 'sleep'}
                   className="room-character"
                 />

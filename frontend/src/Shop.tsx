@@ -47,7 +47,7 @@ export default function Shop({ game }: { game: GameControls }) {
               {link && <Link to={link.url}>{link.label}</Link>}
             </div>
             <div className="feature-grid">
-              {data.items.filter(item => item.item_type === id && item.price > 0).map(item => {
+              {data.items.filter(item => item.item_type === id && (item.price > 0 || id === 'furniture')).map(item => {
                 const furnitureOwned = id === 'furniture' && item.owned > 0
                 const affordable = !!game.character && game.character.coins >= item.price
                 const price = copy.common.coinAmount(number(item.price), item.price === 1)
@@ -58,7 +58,9 @@ export default function Shop({ game }: { game: GameControls }) {
                     </div>}
                     <div className="shop-card-heading">
                       <h3>{item.name}</h3>
-                      <span className="shop-price" title={price}><Coins size={15} aria-hidden="true" />{number(item.price)}</span>
+                      {item.price === 0
+                        ? <span className="shop-price"><Gift size={15} aria-hidden="true" />{shop.included}</span>
+                        : <span className="shop-price" title={price}><Coins size={15} aria-hidden="true" />{number(item.price)}</span>}
                     </div>
                     <p className="feature-description">{item.description}</p>
                     <p className="shop-owned">{shop.owned(number(item.owned))}</p>

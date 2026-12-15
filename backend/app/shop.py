@@ -29,9 +29,10 @@ router = APIRouter(prefix="/api", tags=["shop and room"])
 ItemType = Literal["food", "gift", "furniture", "ingredient"]
 ItemEffect = Literal["hunger", "mood", "intimacy"]
 RoomPosition = Literal[
-    "left_floor", "right_upper", "right_floor", "left_wall", "center_floor"
+    "left_floor", "right_upper", "right_floor", "left_wall", "center_floor",
+    "sleeping_area", "reading_area", "tea_area"
 ]
-MAX_PLACED_FURNITURE = 5
+MAX_PLACED_FURNITURE = 8
 
 
 class ShopItem(Base):
@@ -192,6 +193,18 @@ PRODUCTS = {
         ),
         70,
     ),
+    "bed": Product(
+        "furniture", Text("梅纹小床", "Plum Quilt Bed"),
+        Text("盖好梅花被，听一会儿风。", "Tuck in under the plum quilt and listen to the wind."), 0,
+    ),
+    "chair": Product(
+        "furniture", Text("软垫椅", "Cushioned Chair"),
+        Text("适合坐下来慢慢翻几页书。", "A cushioned seat for reading a few pages."), 0,
+    ),
+    "tea_table": Product(
+        "furniture", Text("圆茶几", "Round Tea Table"),
+        Text("摆着两只茶杯，阿飘也有份。", "Two cups are ready, even when the guest is Wisp."), 0,
+    ),
 }
 
 
@@ -309,7 +322,35 @@ PLACEMENTS = {
     "plum_bonsai": Placement(position="right_floor", x=83, y=86),
     "bookshelf": Placement(position="left_wall", x=14, y=71),
     "rug": Placement(position="center_floor", x=50, y=96, min_x=24, max_x=76, min_y=78, max_y=99),
+    "bed": Placement(position="sleeping_area", x=29, y=76, min_x=15, max_x=85, min_y=70, max_y=93),
+    "chair": Placement(position="reading_area", x=58, y=78, min_y=70, max_y=93),
+    "tea_table": Placement(position="tea_area", x=73, y=92, min_y=70, max_y=93),
 }
+
+
+STARTER_FURNITURE = ("bed", "chair", "tea_table")
+
+# Ground footprint offsets in scene percentage points, mirrored in roomGeometry.ts.
+FOOTPRINTS = {
+    "wooden_table": (7, 4), "plum_bonsai": (4, 3), "bookshelf": (7, 3),
+    "bed": (11, 5), "chair": (5, 4), "tea_table": (6, 4),
+}
+
+
+def placement_conflicts(code: str, x: int, y: int, rows: dict[str, RoomLayout]) -> bool:
+    footprint = FOOTPRINTS.get(code)
+    if footprint is None:
+        return False
+    for other_code, row in rows.items():
+        other = FOOTPRINTS.get(other_code)
+        if other_code == code or other is None or not row.placed:
+            continue
+        default = PLACEMENTS[other_code]
+        other_x = row.x if row.x is not None else default.x
+        other_y = row.y if row.y is not None else default.y
+        if abs(x - other_x) < footprint[0] + other[0] and abs(y - other_y) < footprint[1] + other[1]:
+            return True
+    return False
 
 
 class FurnitureView(BaseModel):
@@ -348,6 +389,7 @@ def get_shop(locale: RequestLocale) -> ShopView:
 
     with SessionLocal.begin() as session:
         character = load_game(session)
+        ensure_starter_furniture(session, character.user_id)
         inventory = {
             item.item_code: item.owned
             for item in session.scalars(
@@ -376,10 +418,11 @@ def buy_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
     from .game import load_game, snapshot
 
     product = find_product(request.code, locale)
-    if not product.price:
+    if not product.price and request.code not in STARTER_FURNITURE:
         raise HTTPException(409, bundle(locale)["gardenUI"]["invalid"])
     with SessionLocal.begin() as session:
         character = load_game(session)
+        ensure_starter_furniture(session, character.user_id)
         item = inventory_item(session, character.user_id, request.code)
         if product.item_type == "furniture" and item is not None and item.owned:
             raise HTTPException(
@@ -492,6 +535,46 @@ def room_rows(session: Session, user_id: int) -> dict[str, RoomLayout]:
     }
 
 
+def starter_location(code: str, rows: dict[str, RoomLayout]) -> tuple[int, int] | None:
+    if sum(entry.placed for entry in rows.values()) >= MAX_PLACED_FURNITURE:
+        return None
+    defaults = PLACEMENTS[code]
+
+    def distance(point: tuple[int, int]) -> tuple[int, int, int, int]:
+        x, y = point
+        # Keep the piece in its intended row and give the center aisle room.
+        return ((x - defaults.x) ** 2 + (2 * (y - defaults.y)) ** 2, abs(y - defaults.y), y, x)
+
+    candidates = (
+        (x, y)
+        for y in range(defaults.min_y, defaults.max_y + 1)
+        for x in range(defaults.min_x, defaults.max_x + 1)
+        if not placement_conflicts(code, x, y, rows)
+    )
+    return min(candidates, key=distance, default=None)
+
+
+def ensure_starter_furniture(session: Session, user_id: int) -> None:
+    # The caller has already locked the player through load_game.
+    rows = room_rows(session, user_id)
+    for code in STARTER_FURNITURE:
+        if inventory_item(session, user_id, code) is not None:
+            continue
+        default = PLACEMENTS[code]
+        session.add(ShopItem(user_id=user_id, item_code=code, item_type="furniture", owned=1))
+        if code in rows:
+            continue
+        location = starter_location(code, rows)
+        x, y = location or (default.x, default.y)
+        entry = RoomLayout(
+            user_id=user_id, furniture_code=code, position=default.position,
+            placed=location is not None, x=x, y=y,
+        )
+        session.add(entry)
+        rows[code] = entry
+    session.flush()
+
+
 def room_view(session: Session, user_id: int, locale: Locale) -> LayoutView:
     owned = set(
         session.scalars(
@@ -529,6 +612,7 @@ def get_room_layout(locale: RequestLocale) -> LayoutView:
 
     with SessionLocal.begin() as session:
         character = load_game(session)
+        ensure_starter_furniture(session, character.user_id)
         return room_view(session, character.user_id, locale)
 
 
@@ -544,6 +628,7 @@ def save_room_layout(request: LayoutRequest, locale: RequestLocale) -> LayoutVie
     with SessionLocal.begin() as session:
         character = load_game(session)
         user_id = character.user_id
+        ensure_starter_furniture(session, user_id)
         item = inventory_item(session, user_id, request.code)
         if item is None or not item.owned:
             raise HTTPException(
@@ -567,7 +652,8 @@ def save_room_layout(request: LayoutRequest, locale: RequestLocale) -> LayoutVie
                 user_id=user_id, furniture_code=request.code, position=bounds.position
             )
             session.add(row)
-        row.placed = request.placed
+        old_x = row.x if row.x is not None else bounds.x
+        old_y = row.y if row.y is not None else bounds.y
         if request.x is not None or request.y is not None:
             if (
                 request.x is None or request.y is None
@@ -578,6 +664,19 @@ def save_room_layout(request: LayoutRequest, locale: RequestLocale) -> LayoutVie
                     422, say(locale, "请把家具摆在可用区域内。", "Keep this piece in its placement area.")
                 )
             row.x, row.y = request.x, request.y
+        next_x = row.x if row.x is not None else bounds.x
+        next_y = row.y if row.y is not None else bounds.y
+        if request.placed and (placing_new or (next_x, next_y) != (old_x, old_y)):
+            if placement_conflicts(request.code, next_x, next_y, rows):
+                # Another piece may have occupied a stored item's old spot.
+                # Only auto-place from inventory, never override an explicit drag.
+                free = starter_location(request.code, rows) if placing_new and request.x is None else None
+                if free is None:
+                    raise HTTPException(409, say(
+                        locale, "这里已经有别的家具啦，换个位置吧。", "That spot overlaps another piece of furniture.",
+                    ))
+                row.x, row.y = free
+        row.placed = request.placed
         if request.flipped is not None:
             row.flipped = request.flipped
         return room_view(session, user_id, locale)

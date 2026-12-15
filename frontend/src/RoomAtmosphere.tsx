@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Atmosphere, BackgroundId } from './api'
+import './cottage-atmosphere.css'
 
 type Paint = CanvasRenderingContext2D
 type Sky = Pick<Atmosphere, 'weather' | 'period' | 'season'>
 
-// Coordinates are in the three 1536 × 1024 paintings. Both canvases share
-// the backdrop's object-fit and crop, so window edges stay put even on phones.
+// The original preview uses 1536 × 1024 art. Cottage window paths below are
+// in the source painting coordinates; both layers stretch to the stage.
 const width = 1536
 const height = 1024
 const rooms = {
@@ -26,7 +27,56 @@ const rooms = {
   },
 }
 
-function clipGlass(ctx: Paint, scene: BackgroundId) {
+const cottageGlass = {
+  hall: 'M404 218 H448 V174 H1222 V218 H1267 V423 H1222 V461 H450 V423 H404 Z',
+  cyber: 'M210 79 H559 Q569 135 600 162 V219 H170 V162 Q191 133 210 79',
+  greenhouse: 'M355 226H1317V505H355Z',
+}
+const cottageArt = {
+  hall: { w: 1672, h: 941, split: 600, lamps: [[191, 178, 111], [1346, 178, 111]] },
+  cyber: { w: 770, h: 433, split: 269, lamps: [[112, 144, 72], [1424, 144, 72], [211, 370, 63], [1321, 370, 63]] },
+  greenhouse: { w: 1672, h: 941, split: 611, lamps: [[192, 278, 85], [1344, 278, 85]] },
+}
+
+export function CottageBackdrop({ scene }: { scene: BackgroundId }) {
+  const src = '/art/cottage/' + scene + '.webp'
+  const room = cottageArt[scene]
+  // Reuse one decoded texture. Independent masks let window reflections and
+  // floor lighting follow their surfaces without affecting the woodwork.
+  const floor = 100 * room.split / room.h
+  return <>
+    <img className="scene-art" src={src} alt="" draggable={false}
+      style={{ clipPath: 'inset(0 0 ' + (100 - floor - .2) + '%)' }}/>
+    <img className="scene-art cottage-floor" src={src} alt="" draggable={false}
+      style={{ clipPath: 'inset(' + floor + '% 0 0)' }}/>
+  </>
+}
+
+function clipGlass(ctx: Paint, scene: BackgroundId, inCottage = false) {
+  if (inCottage) {
+    const { w, h } = cottageArt[scene]
+    const area = new Path2D()
+    area.addPath(new Path2D(cottageGlass[scene]), new DOMMatrix().scale(width / w, height / h))
+    ctx.clip(area)
+    if (scene !== 'hall') {
+      const lattice = new Path2D()
+      const cols = scene === 'cyber' ? [240, 310, 385, 458, 529] :
+        [422, 495, 577, 666, 751, 835, 919, 1002, 1088, 1173, 1250]
+      const rows = scene === 'cyber' ? [120, 163, 191] : [303, 388]
+      const edge = scene === 'cyber' ? 2 : 3
+      let lastX = 0
+      for (const x of [...cols, w]) {
+        let lastY = 0
+        for (const y of [...rows, h]) {
+          lattice.rect(lastX * width / w, lastY * height / h, (x - lastX - edge) * width / w, (y - lastY - edge) * height / h)
+          lastY = y + edge
+        }
+        lastX = x + edge
+      }
+      ctx.clip(lattice)
+    }
+    return
+  }
   ctx.clip(new Path2D(rooms[scene].glass))
   if (scene === 'hall') return
   // Leave the painted mullions dry, including the wide center post in the loft.
@@ -69,7 +119,7 @@ const light = {
   late: ['#0b123bc9', '#18133885', '#0c1235bf'],
 }
 
-function paintLight(ctx: Paint, scene: BackgroundId, { period, weather }: Sky) {
+function paintLight(ctx: Paint, scene: BackgroundId, { period, weather }: Sky, cottage = false) {
   ctx.clearRect(0, 0, width, height)
   const night = period === 'late'
   const sunset = period === 'evening'
@@ -89,7 +139,7 @@ function paintLight(ctx: Paint, scene: BackgroundId, { period, weather }: Sky) {
   ctx.fillStyle = edges
   ctx.fillRect(0, 0, width, height)
   if (night || sunset) {
-    const room = rooms[scene]
+    const room = cottage ? { lamps: cottageArt[scene].lamps, floor: [340, 700] } : rooms[scene]
     // Cut through the dusk tint to let each painted lamp glow from within.
     for (const [i, [x, y, radius]] of room.lamps.entries()) {
       if (night && wet && scene === 'hall' && i > 0) {
@@ -112,10 +162,19 @@ function paintLight(ctx: Paint, scene: BackgroundId, { period, weather }: Sky) {
     glow(ctx, sunrise ? 480 : 1000, 232, 672, 455, '#fff5bc', sunrise ? .31 : .13)
     glow(ctx, sunrise ? 1042 : 503, 691, 490, 107, '#ffe7a1', sunrise ? .22 : .14)
   }
+  if (cottage) {
+    ctx.save()
+    const floor = height * cottageArt[scene].split / cottageArt[scene].h
+    ctx.beginPath()
+    ctx.rect(0, floor, width, height - floor)
+    ctx.clip()
+    glow(ctx, 765, floor + 75, 690, 203, scene === 'cyber' ? '#927bf7' : '#ffbd72', night ? .09 : .18)
+    ctx.restore()
+  }
   // The broad cool reflection belongs to the window, not the room lights.
   if (night || wet) glow(ctx, 798, 621, 378, 55, '#749fee', wet ? .26 : .17)
   ctx.save()
-  clipGlass(ctx, scene)
+  clipGlass(ctx, scene, cottage)
   const sky = ctx.createLinearGradient(0, 115, 0, 530)
   sky.addColorStop(0, night ? '#07174794' : wet ? '#25467282' : sunset ? '#b341614f' : '#60b8de25')
   sky.addColorStop(1, night || wet ? '#7fbfff33' : '#ffdfa143')
@@ -171,7 +230,11 @@ function paintWeather(ctx: Paint, { weather, season }: Sky, time: number) {
   }
 }
 
-export function WeatherLayer({ a, scene = 'hall' }: { a?: Atmosphere; scene?: BackgroundId }) {
+export function WeatherLayer({ a, scene = 'hall', cottage = false }: {
+  a?: Atmosphere
+  scene?: BackgroundId
+  cottage?: boolean
+}) {
   const lightLayer = useRef<HTMLCanvasElement>(null)
   const glassLayer = useRef<HTMLCanvasElement>(null)
   const { period, weather, season } = a ?? {}
@@ -180,14 +243,14 @@ export function WeatherLayer({ a, scene = 'hall' }: { a?: Atmosphere; scene?: Ba
     const glass = glassLayer.current?.getContext('2d')
     if (!period || !weather || !season || !lamps || !glass) return
     const sky = { period, weather, season }
-    paintLight(lamps, scene, sky)
+    paintLight(lamps, scene, sky, cottage)
     glass.save()
     glass.scale(glass.canvas.width / width, glass.canvas.height / height)
     const start = performance.now()
     const frame = () => {
       glass.clearRect(0, 0, width, 560)
       glass.save()
-      clipGlass(glass, scene)
+      clipGlass(glass, scene, cottage)
       paintWeather(glass, sky, (performance.now() - start) / 1000)
       glass.restore()
     }
@@ -216,10 +279,10 @@ export function WeatherLayer({ a, scene = 'hall' }: { a?: Atmosphere; scene?: Ba
       window.clearInterval(timer)
       glass.restore()
     }
-  }, [scene, period, weather, season])
+  }, [scene, period, weather, season, cottage])
 
   if (!a) return null
-  return <div className="weather-layer" data-weather={weather} data-period={period} aria-hidden="true">
+  return <div className="weather-layer" data-cottage={cottage || undefined} data-weather={weather} data-period={period} aria-hidden="true">
     <canvas ref={lightLayer} width={width} height={height} />
     <canvas ref={glassLayer} width={960} height={640} />
   </div>

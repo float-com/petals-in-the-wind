@@ -89,7 +89,7 @@ class StoryShopTests(unittest.TestCase):
         shop.save_room_layout(table, "zh")
         current = shop.get_room_layout("en").furniture
         self.assertEqual(
-            [(item.code, item.position, item.placed) for item in current],
+            [(item.code, item.position, item.placed) for item in current if item.code == "wooden_table"],
             [("wooden_table", "left_floor", True)],
         )
         shop.save_room_layout(
@@ -102,16 +102,66 @@ class StoryShopTests(unittest.TestCase):
         legacy = shop.LayoutRequest(code="wooden_table", placed=True)
         original = shop.save_room_layout(legacy, "en").furniture[0]
         self.assertFalse(original.flipped)
-        move = shop.LayoutRequest(code="wooden_table", placed=True, x=74, y=87, flipped=True)
+        move = shop.LayoutRequest(code="wooden_table", placed=True, x=74, y=82, flipped=True)
         shop.save_room_layout(move, "en")
         shop.save_room_layout(shop.LayoutRequest(code="wooden_table", placed=False), "zh")
         restored = shop.save_room_layout(legacy, "zh").furniture[0]
-        self.assertEqual((restored.name, restored.x, restored.y, restored.flipped), ("木桌", 74, 87, True))
+        self.assertEqual((restored.name, restored.x, restored.y, restored.flipped), ("木桌", 74, 82, True))
         with self.assertRaises(ValidationError):
             shop.LayoutRequest(code="wooden_table", placed=True, x=-1, y=87)
         with self.assertRaises(HTTPException):
             shop.save_room_layout(shop.LayoutRequest(code="wooden_table", placed=True, x=20, y=10), "en")
         self.assertEqual(shop.get_room_layout("zh").furniture[0], restored)
+
+    def test_starter_furniture_preserves_existing_layout_and_stays_stored(self):
+        with self.sessions.begin() as session:
+            user_id = session.scalar(select(User.id))
+            session.add(shop.ShopItem(user_id=user_id, item_code="wooden_table", item_type="furniture", owned=1))
+            session.add(shop.RoomLayout(
+                user_id=user_id, furniture_code="wooden_table", position="left_floor",
+                placed=True, x=29, y=76, flipped=True,
+            ))
+
+        furniture = {item.code: item for item in shop.get_room_layout("en").furniture}
+        table = furniture["wooden_table"]
+        self.assertEqual((table.x, table.y, table.flipped), (29, 76, True))
+        bed = furniture["bed"]
+        self.assertTrue(bed.placed)
+        self.assertNotEqual((bed.x, bed.y), (29, 76))
+        with self.sessions.begin() as session:
+            rows = shop.room_rows(session, session.scalar(select(User.id)))
+            self.assertFalse(shop.placement_conflicts("bed", bed.x, bed.y, rows))
+        self.assertTrue(furniture["chair"].placed)
+        self.assertTrue(furniture["tea_table"].placed)
+        shop.save_room_layout(shop.LayoutRequest(code="chair", placed=False), "en")
+        catalog = {item.code: item for item in shop.get_shop("en").items}
+        self.assertTrue(all(catalog[code].owned == 1 for code in shop.STARTER_FURNITURE))
+        self.assertTrue(all(catalog[code].price == 0 for code in shop.STARTER_FURNITURE))
+        furniture = {item.code: item for item in shop.get_room_layout("zh").furniture}
+        self.assertFalse(furniture["chair"].placed)
+        with self.sessions.begin() as session:
+            self.assertEqual(session.scalar(select(Character.coins)), 400)
+
+    def test_stored_piece_finds_free_space_when_its_old_spot_was_taken(self):
+        shop.save_room_layout(shop.LayoutRequest(code="chair", placed=False), "en")
+        shop.save_room_layout(shop.LayoutRequest(code="tea_table", placed=True, x=58, y=78), "en")
+        layout = shop.save_room_layout(shop.LayoutRequest(code="chair", placed=True), "zh")
+        pieces = {item.code: item for item in layout.furniture}
+        self.assertTrue(pieces["chair"].placed)
+        self.assertNotEqual((pieces["chair"].x, pieces["chair"].y), (58, 78))
+        self.assertEqual((pieces["tea_table"].x, pieces["tea_table"].y), (58, 78))
+
+    def test_layout_rejects_overlapping_move_and_allows_rug_below_furniture(self):
+        original = {item.code: item for item in shop.get_room_layout("en").furniture}
+        with self.assertRaises(HTTPException) as overlap:
+            shop.save_room_layout(shop.LayoutRequest(code="chair", placed=True, x=29, y=76), "en")
+        self.assertEqual(overlap.exception.status_code, 409)
+        self.assertIn("overlaps", overlap.exception.detail)
+        unchanged = {item.code: item for item in shop.get_room_layout("en").furniture}
+        self.assertEqual(unchanged["chair"], original["chair"])
+        shop.buy_item(shop.ShopRequest(code="rug"), "en")
+        layout = shop.save_room_layout(shop.LayoutRequest(code="rug", placed=True, x=73, y=92), "en")
+        self.assertTrue(next(item for item in layout.furniture if item.code == "rug").placed)
 
     def test_gift_grants_intimacy_once_and_is_unavailable_after_use(self):
         gift = shop.ShopRequest(code="plum_hairpin")

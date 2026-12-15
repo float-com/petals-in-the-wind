@@ -74,8 +74,38 @@
 
 .decoration-check svg:first-child { width: 13px; height: 13px; }
 
-.room-scene .room-furniture { z-index: 1; }
-.room-scene .room-furniture.is-editing { z-index: 3; }
+.room-scene .room-furniture { z-index: auto; }
+.room-scene .room-furniture.is-editing { z-index: 1050; }
+.furniture-layer { display: contents; }
+.room-furniture .furniture-bed { width: 27%; }
+.room-furniture .furniture-chair { width: 11.5%; }
+.room-furniture .furniture-tea_table { width: 15%; }
+.room-furniture .furniture-overlay,
+.room-furniture .furniture-overlay * { pointer-events: none; }
+.room-furniture .furniture-overlay { filter: none; }
+.furniture-placement-area,
+.furniture-occupied-area {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 9px;
+}
+.furniture-placement-area {
+  border: 1px dashed #fff0c5;
+  background: repeating-linear-gradient(135deg, #ffe2a510 0 5px, #ffe2a525 5px 6px);
+}
+.furniture-occupied-area {
+  border: 1px solid #ffc0ad;
+  background: #b1465259;
+}
+.room-furniture .furniture-piece.has-overlap { outline: 2px dashed #cf3b4e; background: #cf3b4e3b; }
+.furniture-steam { animation: furniture-steam 2s ease-in-out infinite; }
+@keyframes furniture-steam {
+  from { opacity: .2; transform: translateY(2px); }
+  55% { opacity: .9; }
+  to { opacity: 0; transform: translateY(-5px); }
+}
+@media (prefers-reduced-motion: reduce) { .furniture-steam { animation: none; } }
 .room-furniture .furniture-piece {
   display: block;
   transform: translate(-50%, -100%);

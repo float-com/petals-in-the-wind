@@ -74,7 +74,9 @@ const repertoire = {
 
 export const lifePoses = ['doze', 'wake', 'read', 'write', 'window', 'welcome'] as const
 export type LifePose = typeof lifePoses[number]
-export type RoomAction = (typeof repertoire)[OutfitId][number][0] | LifePose
+export const cottagePoses = ['sit', 'sip', 'lie', 'glance', 'tiptoe', 'water', 'rise', 'reach', 'swing'] as const
+export const stride = ['stride1', 'stride2', 'stride3', 'stride4', 'stride5', 'stride6'] as const
+export type RoomAction = typeof cottagePoses[number] | (typeof repertoire)[OutfitId][number][0] | LifePose
 type DressedOutfit = Exclude<OutfitId, 'default'>
 
 // Keep reaction sprites in the same outfit, including in games and on outings.
@@ -95,7 +97,7 @@ export const dressedReactions = {
     & { sleep: 'sleep' | undefined }
 }
 
-export function roomPoseImage(outfit: OutfitId, pose: RoomAction | 'idle' | 'walk' | 'walk-pass') {
+export function roomPoseImage(outfit: OutfitId, pose: RoomAction | typeof stride[number] | 'idle' | 'walk' | 'walk-pass') {
   return '/assets/hutao/actions/' + outfit + '/' + pose + '.webp'
 }
 

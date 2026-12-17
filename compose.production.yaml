@@ -1,0 +1,113 @@
+name: hutao-friends
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  web:
+    <<: *service
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    environment:
+      HUTAO_SITE: ${HUTAO_SITE:?Set HUTAO_SITE to a hostname}
+    ports:
+      - "${HUTAO_BIND_ADDRESS:-127.0.0.1}:${HUTAO_HTTP_PORT:-80}:80"
+      - "${HUTAO_BIND_ADDRESS:-127.0.0.1}:${HUTAO_HTTPS_PORT:-443}:443"
+    volumes:
+      - certificates:/data
+      - caddy_config:/config
+    networks: [edge, proxy]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/index.html"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+
+  backend:
+    <<: *service
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://hutao_game@db:5432/hutao
+      PGPASSWORD: ${HUTAO_GAME_PASSWORD:?Set HUTAO_GAME_PASSWORD}
+      APP_TIMEZONE: Asia/Shanghai
+      HUTAO_MODE: invite
+      HUTAO_COOKIE_SECURE: "true"
+      # Only Caddy accepts requests from outside the private networks.
+      FORWARDED_ALLOW_IPS: "*"
+    networks: [proxy, storage]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  db:
+    <<: *service
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: hutao
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${HUTAO_DB_ADMIN_PASSWORD:?Set HUTAO_DB_ADMIN_PASSWORD}
+      HUTAO_GAME_PASSWORD: ${HUTAO_GAME_PASSWORD:?Set HUTAO_GAME_PASSWORD}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    networks: [storage]
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./deploy/init-game.sql:/docker-entrypoint-initdb.d/10-game.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "hutao"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  backup:
+    <<: *service
+    image: postgres:16-alpine
+    init: true
+    entrypoint: ["sh", "/scripts/backup.sh"]
+    command: ["schedule"]
+    networks: [storage]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: hutao
+      PGPASSWORD: ${HUTAO_DB_ADMIN_PASSWORD:?Set HUTAO_DB_ADMIN_PASSWORD}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - ./deploy/backup:/scripts:ro
+      - ${HUTAO_BACKUP_DIR:-./var/backups}:/backups
+    healthcheck:
+      test: ["CMD", "sh", "/scripts/backup.sh", "health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5m
+      retries: 3
+
+networks:
+  edge:
+  proxy:
+    internal: true
+  storage:
+    internal: true
+
+volumes:
+  data:
+  certificates:
+  caddy_config:

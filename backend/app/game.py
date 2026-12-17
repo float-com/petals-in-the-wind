@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from . import life_records, v2progress
+from .auth import LOCAL_USERNAME, invite_required, request_identity, valid_session
 from .catalog import ACHIEVEMENTS, ACTION_LINES, BACKGROUNDS, COOLDOWNS, EVENTS, OUTFITS
 from .db import SessionLocal
 from .game_text import localized_diary, say
@@ -33,7 +34,6 @@ from .story import unlock_chapters
 
 router = APIRouter(prefix="/api")
 LOCAL_ZONE = ZoneInfo(os.getenv("APP_TIMEZONE", "Asia/Shanghai"))
-LOCAL_USERNAME = "local-player"
 PASSIVE_PERIOD = timedelta(hours=1)
 INTIMACY_PERIOD = timedelta(hours=6)
 
@@ -43,7 +43,19 @@ def local_date(at: datetime | None = None) -> date:
 
 
 def lock_player(session: Session) -> int:
-    # Every mutation for this local profile uses the same transaction lock.
+    if invite_required():
+        identity = request_identity.get()
+        if identity is not None:
+            user_id = session.scalar(
+                select(User.id)
+                .where(User.id == identity.user_id, User.username != LOCAL_USERNAME)
+                .with_for_update()
+            )
+            # Recheck after taking the same lock as revocation and logout.
+            if user_id is not None and valid_session(session, identity.token_hash) == user_id:
+                return user_id
+        raise HTTPException(401, "An access code is required.")
+
     lock_user = select(User.id).where(User.username == LOCAL_USERNAME).with_for_update()
     user_id = session.scalar(lock_user)
     if user_id is None:

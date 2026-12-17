@@ -2,6 +2,7 @@ import type { BackgroundId, Character, OutfitId } from './api'
 import type { Greeting, LifeStatus, Memory, Reply } from './companion'
 import type { FurnitureCode } from './expansion'
 import type { RoomAction } from './roomActions'
+import type { TeaBeat } from './firstTea'
 
 import { approach } from './roomGeometry.ts'
 
@@ -16,6 +17,7 @@ export type Cue = {
   point?: Place
   initial?: boolean
   ask?: boolean
+  tea?: TeaBeat
   flipped?: boolean
   savedCake?: boolean
   furniture?: FurnitureCode

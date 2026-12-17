@@ -19,9 +19,11 @@ router = APIRouter(prefix="/api", tags=["album and stories"])
 
 class Photo(Base):
     __tablename__ = "photos"
+    __table_args__ = (UniqueConstraint("user_id", "token", name="photos_user_token_key"),)
+
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    token: Mapped[str] = mapped_column(unique=True)
+    token: Mapped[str]
     date: Mapped[CalendarDate]
     outfit: Mapped[str]
     background: Mapped[str]

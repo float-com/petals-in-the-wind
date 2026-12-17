@@ -17,10 +17,12 @@ const destinations = [
   { path: 'album', Icon: Camera }, { path: 'collection', Icon: BookMarked },
 ]
 
-export function LifeNav() {
+export function LifeNav({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?: () => void }) {
   const labels = useV2().common2.nav
-  return <nav className="life-nav" aria-label={labels[6]}><div>{destinations.map(({path, Icon}, i) =>
-    <NavLink key={path} to={'/'+path}><Icon size={15}/>{labels[i]}</NavLink>)}</div></nav>
+  return <nav className={mobile ? 'life-nav life-nav--mobile' : 'life-nav life-nav--desktop'} aria-label={labels[6]}>
+    <div>{destinations.map(({path, Icon}, i) =>
+      <NavLink key={path} to={'/'+path} onClick={onNavigate}><Icon size={15} aria-hidden="true"/><span>{labels[i]}</span></NavLink>)}</div>
+  </nav>
 }
 
 const seasons = ['spring','summer','autumn','winter']

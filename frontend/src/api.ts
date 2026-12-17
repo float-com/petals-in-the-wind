@@ -92,8 +92,8 @@ interface ChatCompletion {
 
 type ErrorKey = keyof Copy['errors']
 
-class RequestError extends Error {
-  constructor(readonly key: ErrorKey, readonly localized?: { detail: string; language: Language }) {
+export class RequestError extends Error {
+  constructor(readonly key: ErrorKey, readonly localized?: { detail: string; language: Language }, readonly status?: number) {
     super(localized?.detail ?? key)
   }
 }
@@ -103,22 +103,56 @@ async function ensureOk(response: Response, language: Language) {
   const body = await response.json().catch(() => null)
   const detail = body?.detail
   const message = typeof detail === 'string' ? detail : detail?.[0]?.msg ?? detail?.message
-  throw new RequestError('request', typeof message === 'string' ? { detail: message, language } : undefined)
+  throw new RequestError('request', typeof message === 'string' ? { detail: message, language } : undefined, response.status)
+}
+
+let gameSession: {
+  controller: AbortController
+  saveScope: string | null
+  onUnauthorized: () => void
+} | null = null
+
+export function closeGameSession() {
+  gameSession?.controller.abort()
+  gameSession = null
+}
+
+export function openGameSession(saveScope: string | null, onUnauthorized: () => void) {
+  closeGameSession()
+  const controller = new AbortController()
+  gameSession = { controller, saveScope, onUnauthorized }
+  return () => !controller.signal.aborted
 }
 
 export async function request<T>(path: string, options: RequestInit & { language?: Language } = {}): Promise<T> {
   const { language = 'en', ...init } = options
   const headers = new Headers(options.headers)
   headers.set('Accept-Language', language)
+  const isAuth = path.startsWith('/auth/')
+  const session = isAuth ? null : gameSession
+  if (!isAuth && !session) throw new DOMException('Game session is closed', 'AbortError')
+  if (session?.saveScope) headers.set('X-Hutao-Player', session.saveScope)
+  else if (path !== '/auth/logout') headers.delete('X-Hutao-Player')
+  const sessionSignal = session?.controller.signal
+  const signal = sessionSignal && options.signal && typeof AbortSignal.any === 'function'
+    ? AbortSignal.any([sessionSignal, options.signal])
+    : sessionSignal ?? options.signal
+  options.signal?.throwIfAborted()
   let response: Response
   try {
-    response = await fetch('/api' + path, { ...init, headers })
+    response = await fetch('/api' + path, { ...init, headers, signal })
   } catch (error) {
-    if (options.signal?.aborted) throw error
+    if (signal?.aborted) throw error
     throw new RequestError('connection')
   }
+  options.signal?.throwIfAborted()
+  signal?.throwIfAborted()
+  if (response.status === 401) session?.onUnauthorized()
   await ensureOk(response, language)
-  return response.json()
+  const result: T = await response.json()
+  options.signal?.throwIfAborted()
+  signal?.throwIfAborted()
+  return result
 }
 
 export function post<T>(path: string, payload?: unknown, language: Language = 'en'): Promise<T> {

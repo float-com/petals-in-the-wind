@@ -6,6 +6,7 @@ import { errorMessage, post, request, type Character } from './api'
 import { useLocalizedData } from './expansion'
 import { useLanguage } from './i18n'
 import { useV2 } from './v2'
+import { saveStorageKey } from './saveStorage'
 import './album.css'
 
 interface Photo {
@@ -16,7 +17,7 @@ interface Photo {
   line_id: number
 }
 
-const photoKey = (token: string) => 'hutao.photo.' + token
+const photoKey = (token: string, scope: string | null) => saveStorageKey('photo.' + token, scope)
 
 // An SVG loaded into a canvas cannot fetch its own image references.
 async function inlineLayer(svg: SVGSVGElement) {
@@ -139,9 +140,12 @@ export function CameraButton({ game }: { game: GameControls }) {
     const bytes = crypto.getRandomValues(new Uint8Array(16))
     const token = [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.+)$/, '$1-$2-$3-$4-$5')
     try {
-      localStorage.setItem(photoKey(token), await photograph(scene))
+      const image = await photograph(scene)
+      if (!game.isActive()) return
+      const key = photoKey(token, game.saveScope)
+      localStorage.setItem(key, image)
       const result = await game.mutateWithResult<{ character: Character; photo: Photo }>('/photos/save', { token })
-      if (!result) localStorage.removeItem(photoKey(token))
+      if (!result) localStorage.removeItem(key)
     } catch {
       setFailed(true)
     } finally {
@@ -159,8 +163,8 @@ export function CameraButton({ game }: { game: GameControls }) {
   </>
 }
 
-function imageFor(photo: Photo) {
-  try { return localStorage.getItem(photoKey(photo.token)) } catch { return null }
+function imageFor(photo: Photo, scope: string | null) {
+  try { return localStorage.getItem(photoKey(photo.token, scope)) } catch { return null }
 }
 
 export function AlbumPage({ game }: { game: GameControls }) {
@@ -179,7 +183,7 @@ export function AlbumPage({ game }: { game: GameControls }) {
     try {
       if (remove) {
         await request('/photos/' + photo.id, { method: 'DELETE', language })
-        localStorage.removeItem(photoKey(photo.token))
+        localStorage.removeItem(photoKey(photo.token, game.saveScope))
       } else {
         await post('/photos/favorite', { id: photo.id, favorite: !photo.favorite }, language)
       }
@@ -197,7 +201,7 @@ export function AlbumPage({ game }: { game: GameControls }) {
     {data && !data.photos.length && <Link className="surface empty-state" to="/">{ui.empty}</Link>}
     <div className="album-grid">
       {data?.photos.map(photo => {
-        const src = imageFor(photo)
+        const src = imageFor(photo, game.saveScope)
         const caption = ui.moods[photo.line_id]
         return <article key={photo.id} className="surface album-print">
           <button className="album-image" disabled={!src} onClick={() => { setActive(photo); dialog.current?.showModal() }}>
@@ -213,7 +217,7 @@ export function AlbumPage({ game }: { game: GameControls }) {
     </div>
     <dialog ref={dialog} className="album-view" aria-label={ui.title} onClose={() => setActive(undefined)}>
       <button aria-label={ui.close} onClick={() => dialog.current?.close()}><X/></button>
-      {active && <><img src={imageFor(active) || undefined} alt={ui.moods[active.line_id]}/><p>{ui.moods[active.line_id]}</p></>}
+      {active && <><img src={imageFor(active, game.saveScope) || undefined} alt={ui.moods[active.line_id]}/><p>{ui.moods[active.line_id]}</p></>}
     </dialog>
   </>
 }

@@ -64,6 +64,7 @@ def view(session, p, locale, greeting=None):
         "nickname": p.nickname,
         "autonomy": p.autonomy,
         "greetings": p.greetings,
+        "first_tea_pending": p.first_tea_pending,
         "days": days_together(session, p.user_id),
         "categories": p.categories,
         "stage": p.stage,
@@ -76,6 +77,14 @@ def view(session, p, locale, greeting=None):
 def status(locale: RequestLocale):
     with SessionLocal.begin() as session:
         return view(session, player(session), locale)
+
+
+@router.post("/first-tea/finish")
+def finish_first_tea(locale: RequestLocale):
+    with SessionLocal.begin() as session:
+        p = player(session)
+        p.first_tea_pending = False
+        return view(session, p, locale)
 
 
 @router.get("/memories")

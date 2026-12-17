@@ -14,7 +14,7 @@ from app.life_records import (
     utc,
 )
 from app.main import app
-from app.models import Character, Chat, Diary, Event, User
+from app.models import Achievement, Character, Chat, Diary, Event, Item, User
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import create_engine, func, select
@@ -43,6 +43,7 @@ class LifeTests(unittest.TestCase):
             ("preferences", "put"),
             ("visit", "post"),
             ("respond", "post"),
+            ("first-tea/finish", "post"),
         ):
             self.assertIn(method, routes["/api/life/" + route])
         self.assertEqual(life.status("en")["stage"], 1)
@@ -61,6 +62,32 @@ class LifeTests(unittest.TestCase):
             for table in (Character, Chat, Diary, Event):
                 self.assertIsNone(db.scalar(select(table)))
             self.assertEqual(db.scalar(select(func.count()).select_from(BondDay)), 1)
+
+    def test_first_tea_is_persistent_idempotent_and_does_not_award_progress(self):
+        self.assertTrue(life.status("en")["first_tea_pending"])
+        self.assertTrue(life.status("zh")["first_tea_pending"])
+        finished = life.finish_first_tea("en")
+        self.assertFalse(finished["first_tea_pending"])
+        self.assertEqual(life.finish_first_tea("en"), finished)
+        self.assertFalse(life.status("zh")["first_tea_pending"])
+        self.assertEqual(finished["days"], 0)
+        self.assertEqual(finished["categories"], [])
+        with self.db() as db:
+            for table in (Character, Achievement, Item, BondDay, LifeMemory):
+                self.assertIsNone(db.scalar(select(table)))
+
+    def test_existing_character_without_life_profile_has_no_pending_first_tea(self):
+        with self.db.begin() as db:
+            uid = game.lock_player(db)
+            db.add(Character(
+                user_id=uid, last_decay_at=self.now, last_intimacy_decay_at=self.now
+            ))
+        self.assertFalse(life.status("en")["first_tea_pending"])
+
+    def test_first_tea_is_pending_after_game_creates_character(self):
+        with self.db.begin() as db:
+            game.load_game(db)
+        self.assertTrue(life.status("en")["first_tea_pending"])
 
     def test_greeting_boundaries_and_previous_day_delta(self):
         for i, (minutes, kind) in enumerate(

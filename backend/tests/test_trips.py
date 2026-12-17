@@ -121,6 +121,13 @@ class TripsTests(unittest.TestCase):
         self.advance(minutes=20)
         self.assertEqual(trips.today()["cooldown"], 0)
 
+    def test_default_name_translates_but_an_identical_custom_name_does_not(self):
+        self.assertFalse(trips.status("zh")["has_custom_name"])
+        self.assertEqual(trips.status("en")["name"], "Wisp")
+        named = trips.rename(trips.Rename(name="阿飘"), "zh")
+        self.assertTrue(named["has_custom_name"])
+        self.assertEqual(trips.status("en")["name"], "阿飘")
+
     def test_pet_names_feeding_and_levels(self):
         self.assertEqual(trips.status("zh")["name"], "阿飘")
         self.rejected(trips.rename, trips.Rename(name="  "), "en")

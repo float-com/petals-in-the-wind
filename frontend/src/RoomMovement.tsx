@@ -175,7 +175,7 @@ export function PoseRibbon({ outfit, active, perform }: {
     <div className={'pose-ribbon' + (daily ? ' daily-poses' : '')} role="group" aria-label={daily ? words.daily : words.poses}>
     {choices.map(({ id, src, label }) =>
       <button type="button" key={id} aria-pressed={active === id} onClick={() => perform(id)}>
-        <img src={src} alt="" draggable={false} />
+        <img src={src} alt="" draggable={false} loading="lazy" decoding="async" />
         <span>{label}</span>
       </button>
     )}

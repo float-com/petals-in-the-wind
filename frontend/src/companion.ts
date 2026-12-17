@@ -22,6 +22,7 @@ export interface LifeStatus {
   days: number
   categories: string[]
   stage: number
+  first_tea_pending: boolean
   memories: Memory[]
   greeting?: Greeting | null
 }
@@ -37,7 +38,7 @@ function visitId() {
   return Array.from(bytes, (n, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + n.toString(16).padStart(2, '0')).join('')
 }
 
-export function useCompanion(character: Character | null, language: Language) {
+export function useCompanion(character: Character | null, language: Language, isActive: () => boolean) {
   const [status, setStatus] = useState<LifeStatus>()
   const [arrival, setArrival] = useState<Arrival>()
   const [failure, setFailure] = useState<unknown>()
@@ -70,7 +71,7 @@ export function useCompanion(character: Character | null, language: Language) {
       window.clearInterval(heartbeat)
       retryVisit.current = undefined
       activeVisit.current = ''
-      if (!visit) return
+      if (!visit || !isActive()) return
       void request('/life/visit', {
         method: 'POST', keepalive: true, language: current.current.language,
         headers: { 'Content-Type': 'application/json' },
@@ -78,14 +79,14 @@ export function useCompanion(character: Character | null, language: Language) {
       }).catch(() => {}) // The last foreground heartbeat is the fallback on abrupt exit.
     }
     function enter() {
-      if (document.hidden || activeVisit.current) return
+      if (!isActive() || document.hidden || activeVisit.current) return
       setArrival(undefined)
       const visit = visitId()
       activeVisit.current = visit
       let accepted = false
       let entering = false
       async function beat() {
-        if (entering || document.hidden || activeVisit.current !== visit) return
+        if (!isActive() || entering || document.hidden || activeVisit.current !== visit) return
         entering = true
         const requested = current.current.language
         try {
@@ -127,11 +128,11 @@ export function useCompanion(character: Character | null, language: Language) {
       window.removeEventListener('online', online)
       leave()
     }
-  }, [initialized])
+  }, [initialized, isActive])
 
   async function respond(choice: Reply) {
     const visit = activeVisit.current
-    if (!visit || visit !== arrival?.visit) return false
+    if (!isActive() || !visit || visit !== arrival?.visit) return false
     const next = await post<LifeStatus>('/life/respond', { visit_id: visit, choice }, language)
     if (activeVisit.current !== visit) return false
     if (current.current.language === language) setStatus(next)

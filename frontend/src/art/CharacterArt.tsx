@@ -2,7 +2,9 @@ import { useEffect, useId } from 'react'
 import type { OutfitId } from '../api'
 import { useLanguage } from '../i18n'
 import { outfitArt, storyArt } from '../expansion'
-import { dressedReactions, getRoomActions, stride, lifePoses, roomPoseImage, type RoomAction } from '../roomActions'
+import { dressedReactions, stride, roomPoseImage, type RoomAction } from '../roomActions'
+import wave from './web/hutao-wave.webp'
+import heart from './web/hutao-heart.webp'
 import { characterClip } from './portraitClip'
 import { reactionClips } from './reactionClips'
 import './character-art.css'
@@ -17,23 +19,10 @@ export type CharacterPose = 'idle' | 'wave' | 'heart' | 'shy' | 'sleep'
 
 const posePortraits = {
   idle: { src: storyArt.default, clip: characterClip },
-  wave: { src: '/assets/hutao/hutao-wave.png', clip: reactionClips.wave },
-  heart: { src: '/assets/hutao/hutao-heart.png', clip: reactionClips.heart },
+  wave: { src: wave, clip: reactionClips.wave },
+  heart: { src: heart, clip: reactionClips.heart },
   shy: { src: storyArt.shy, clip: reactionClips.shy },
   sleep: { src: storyArt.sleep, clip: reactionClips.sleep },
-}
-
-let requestedPoses = false
-
-export function preloadCharacterPoses() {
-  if (requestedPoses) return
-  requestedPoses = true
-  for (const pose of ['wave', 'heart', 'shy', 'sleep'] as const) {
-    const image = new Image()
-    image.fetchPriority = 'low'
-    image.src = posePortraits[pose].src
-    void image.decode().catch(() => {})
-  }
 }
 
 interface CharacterArtProps {
@@ -80,17 +69,17 @@ export function CharacterArt({
   const inRoom = walking !== undefined
   useEffect(() => {
     if (!inRoom || warmedOutfits.has(outfit)) return
-    warmedOutfits.add(outfit)
-    const urls = [...stride.map(frame => roomPoseImage(outfit, frame)),
-      ...(['sit', 'lie', 'sip'] as const).map(frame => roomPoseImage(outfit, frame)),
-      ...getRoomActions(outfit, 'en').map(entry => entry.src)]
-    if (outfit !== 'default' && dressedReactions[outfit].sleep) urls.push(roomPoseImage(outfit, 'sleep'))
-    urls.push(...lifePoses.map(pose => roomPoseImage(outfit, pose)))
-    for (const url of urls) {
-      const image = new Image()
-      image.fetchPriority = 'low'
-      image.src = url
-    }
+    // Walking needs six frames at once. Leave the portraits, costumes and
+    // less frequent activities to the controls that actually display them.
+    const timer = window.setTimeout(() => {
+      warmedOutfits.add(outfit)
+      for (const frame of stride) {
+        const image = new Image()
+        image.fetchPriority = 'low'
+        image.src = roomPoseImage(outfit, frame)
+      }
+    }, 450)
+    return () => window.clearTimeout(timer)
   }, [outfit, inRoom])
 
   const reaction = outfit !== 'default' && pose !== 'idle'

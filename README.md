@@ -66,11 +66,41 @@ npm ci
 npm run dev
 ```
 
-Open the [Pet Room](http://localhost:5173/). For a phone on the same Wi-Fi, use the **Network** address printed by Vite. The **EN / 中文** switch remembers your choice. Chat uses local dialogue and works without an API key.
+Open the [Pet Room](http://localhost:5173/). For a phone on the same Wi-Fi, use the **Network** address printed by Vite. On small screens, open **Menu** for navigation, check-in, **EN / 中文** and sign-out in the friends beta. If you change languages on the invitation screen, the choice applies to the save you open next. Otherwise each save keeps its own preference. Chat uses local dialogue and works without an API key.
 
-The backend runs migrations on startup. All devices connected to it share one save in the `hutao_data` volume. Photos stay in the browser that took them. To stop, press `Ctrl+C` in the Vite terminal and run `docker compose down` from the project root.
+The backend runs migrations on startup. In the default local mode, devices connected to it share the save in the `hutao_data` volume. Photos stay in the browser that took them. To stop, press `Ctrl+C` in the Vite terminal and run `docker compose down` from the project root.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Alembic revision `0005` adds four tables. On first use, the game imports evidence of past activity, including check-ins, player messages, outings, photos and recorded gifts. Automatically filled journal dates alone don’t count as days together. A separate, locally installed PostgreSQL database stays separate unless you point the backend at it or restore its backup.
+**Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
+
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0008` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+
+### 3.2.2 · Preparing for the friends beta
+
+The room loads first. Other pages and poses load on demand. The original PNGs remain in the repository. The game uses [WebP copies](frontend/src/art/web) with versioned URLs. Signed-in testers can open **Menu → Beta feedback** on mobile or use the feedback button in the desktop header. A failed submission keeps the draft in the current tab. A successful one returns a receipt number.
+
+The [server setup](compose.production.yaml) uses an independent database, invite-only access and HTTPS. From the repository root, copy [the configuration template](.env.production.example) to `.env.production`, set the hostname and two distinct passwords, then follow the [server guide](deploy/README.md). The template binds to loopback. The startup command is `docker compose --env-file .env.production -f compose.production.yaml up -d --build --wait`. Keep local development on the original Compose file.
+
+PostgreSQL backups run daily at 04:00 Beijing time. The default retention period is 14 days in `./var/backups` on the host. Browser-only photos need separate storage. Run `docker compose --env-file .env.production -f compose.production.yaml exec -T backend python -m app.feedback --limit 20` to review reports privately.
+
+### Local friends beta
+
+Use a separate Compose project to try personal access codes with a test database. Run these PowerShell commands from the repository root.
+
+```powershell
+$env:HUTAO_MODE = 'invite'
+$env:HUTAO_COOKIE_SECURE = 'false'
+$env:HUTAO_API_PORT = '18320'
+docker compose -p hutao-beta up --build -d --wait
+docker compose -p hutao-beta exec backend python -m app.auth issue friend-a
+docker compose -p hutao-beta exec backend python -m app.auth issue friend-b
+$env:VITE_API_TARGET = 'http://127.0.0.1:18320'
+npm --prefix frontend ci
+npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
+```
+
+Open [the beta room](http://127.0.0.1:5174/) in separate browser profiles, one per access code. Keep the generated codes private. Use `rotate friend-a` in place of `issue friend-a` to replace the code while keeping the save, or `revoke friend-a` to revoke the code and its sessions. `HUTAO_COOKIE_SECURE=false` is for loopback HTTP tests. Keep the default `true` with HTTPS. A reverse proxy should preserve the browser-facing host and scheme for same-origin requests.
+
+The browser uses `GET /api/auth/status` to check access, `POST /api/auth/login` with a JSON `code` to sign in, and `POST /api/auth/logout` to sign out. `POST /api/life/first-tea/finish` records completion or skipping for the current save. The rainy preview can still open without a session or API calls.
 
 ## Developer notes
 
@@ -154,6 +184,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Check the backend's database connection. |
+| POST | `/api/feedback` | Invite session required. Send `category` (`bug`, `idea` or `other`), `message` (1–1000 characters), `page` (game path), `version` and `request_id` (32 lowercase hex digits). Reuse the same ID on retry to receive the same `{id}`. Limit of five new reports per player in ten minutes. |
 | GET | `/api/character` | Read stats, coins, outfit, background, and remaining cooldowns. |
 | POST | `/api/character/feed` | Spend 10 coins to raise fullness and mood. |
 | POST | `/api/character/pet` | Raise affection and mood. |
@@ -186,7 +217,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET, POST | `/api/preferences` | Read or save the default language for the shared save. POST accepts `{"language":"en"}` or `{"language":"zh"}`. |
 | POST | `/api/calendar/season` | Acknowledge a season card. `GET /api/character` includes the current atmosphere, anniversary notices and collection total. |
 | GET / POST | `/api/outing/today` / `/api/outing/go` | Read today's walks or take a walk. |
-| GET | `/api/ghost/status` | Read the ghost, daily feedings and active hide-and-seek round. |
+| GET | `/api/ghost/status` | Read the ghost, daily feedings and active hide-and-seek round. The `has_custom_name` flag distinguishes the player’s chosen name from the translated default. |
 | POST | `/api/ghost/feed`, `/api/ghost/rename`, `/api/ghost/play` | Feed, rename, start a round or submit the current target. |
 | GET | `/api/garden/status` | Read beds, materials, recipes and kitchen timer. |
 | POST | `/api/garden/plant`, `/api/garden/harvest`, `/api/kitchen/cook` | Select bed 1–3 or start a recipe. |
@@ -218,6 +249,7 @@ The shared [everyday dialogue library](backend/app/data/hutao_lines_2.json) cont
 npm --prefix frontend run build
 npm --prefix frontend test
 cd backend
+python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 
@@ -293,11 +325,41 @@ npm ci
 npm run dev
 ```
 
-打开[养成房间](http://localhost:5173/)。手机连上同一局域网后，访问 Vite 输出的 **Network** 地址。右上角 **EN / 中文** 可切换语言，刷新后保留选择。聊天使用本地预设台词，开箱就能聊。
+打开[养成房间](http://localhost:5173/)。手机连上同一局域网后，访问 Vite 输出的 **Network** 地址。小屏上点右上角「菜单」可切换页面、签到、切换 **EN / 中文**，好友模式下还能退出存档。访问码页主动选择的语言会应用到接下来成功打开的存档。直接登录时沿用该档的语言偏好。聊天使用本地预设台词，开箱就能聊。
 
-后端启动时会自动迁移数据库。同一后端上的设备共用一份存档，保存在 `hutao_data` 数据卷中。照片画面保存在拍照时的浏览器里。退出时，在前端终端按 `Ctrl+C`，回到项目根目录运行 `docker compose down`。
+后端启动时会自动迁移数据库。默认本地模式下，连到同一后端的设备共用 `hutao_data` 数据卷中的存档。照片画面保存在拍照时的浏览器里。退出时，在前端终端按 `Ctrl+C`，回到项目根目录运行 `docker compose down`。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。Alembic 迁移 `0005` 新增四张表，首次使用时会根据签到、玩家消息、散步、照片、送礼等已有记录补记相伴日和回忆。只有自动补写日记的日期不计入相伴日。若旧库在本机独立安装的 PostgreSQL 中，需要连接原库或将备份还原到容器数据库。
+**一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
+
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0008` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 3.2.2 · 上线准备
+
+优先加载房间，其他页面和姿势按需加载。仓库保留原始 PNG，游戏使用带版本标识的 [WebP 副本](frontend/src/art/web)。好友登录后可从手机「菜单 → 内测反馈」或电脑顶部按钮提交问题和建议。失败时当前标签页保留草稿，成功后会显示反馈编号。[查看手机截图](docs/screenshots/beta-feedback-zh.png)
+
+[服务器配置](compose.production.yaml)使用独立数据库、访问码和 HTTPS。准备上线时，在项目根目录复制[配置示例](.env.production.example)为 `.env.production`，填写主机名和两个不同的密码，按[服务器手册](deploy/README.md)检查后运行 `docker compose --env-file .env.production -f compose.production.yaml up -d --build --wait`。示例默认仅监听本机。本地开发仍用原来的 Compose 文件。
+
+PostgreSQL 每天北京时间 04:00 自动备份，默认在宿主机 `./var/backups` 保留 14 天。浏览器里的照片原图需单独保留。管理员可用 `docker compose --env-file .env.production -f compose.production.yaml exec -T backend python -m app.feedback --limit 20` 私下查看最近的反馈。
+
+### 本地好友内测
+
+用独立的 Compose 项目测试个人访问码和新档。在仓库根目录运行以下 PowerShell 命令。
+
+```powershell
+$env:HUTAO_MODE = 'invite'
+$env:HUTAO_COOKIE_SECURE = 'false'
+$env:HUTAO_API_PORT = '18320'
+docker compose -p hutao-beta up --build -d --wait
+docker compose -p hutao-beta exec backend python -m app.auth issue friend-a
+docker compose -p hutao-beta exec backend python -m app.auth issue friend-b
+$env:VITE_API_TARGET = 'http://127.0.0.1:18320'
+npm --prefix frontend ci
+npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
+```
+
+在两个独立的浏览器配置中打开[内测房间](http://127.0.0.1:5174/)，各输入一枚访问码。请单独保存生成的访问码。将上述 `issue friend-a` 换成 `rotate friend-a` 可以换码并保留存档，换成 `revoke friend-a` 可撤销访问码和已登录的会话。`HUTAO_COOKIE_SECURE=false` 用于回环地址的 HTTP 测试，HTTPS 环境使用默认的 `true`。反向代理需要保留浏览器看到的主机名和协议，以便后端检查同源请求。
+
+浏览器通过 `GET /api/auth/status` 查看登录状态，用 `POST /api/auth/login` 提交含 `code` 的 JSON，退出使用 `POST /api/auth/logout`。「一起喝杯茶」完成或跳过时，`POST /api/life/first-tea/finish` 会更新当前玩家的首访状态。雨夜预览无需登录，也不调用 API。
 
 ## 往生堂的日常 · 3.0
 
@@ -377,6 +439,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | 方法 | 路径 | 行为 |
 | --- | --- | --- |
 | GET | `/api/health` | 检查后端与数据库。 |
+| POST | `/api/feedback` | 仅限已登录的好友。传入 `category`（`bug`、`idea` 或 `other`）、`message`（1–1000 字符）、`page`（游戏路径）、`version` 和 `request_id`（32 位小写十六进制）。重试时复用同一个请求编号，返回同一份 `{id}`。每位玩家 10 分钟内最多新增 5 条。 |
 | GET | `/api/character` | 读取养成状态、金币、服装、背景和剩余冷却秒数。 |
 | POST | `/api/character/feed` | 花费 10 枚金币，增加饱食度和心情。 |
 | POST | `/api/character/pet` | 增加亲密度和心情。 |
@@ -409,7 +472,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET、POST | `/api/preferences` | 读取或保存存档语言，提交 `{"language":"zh"}` 或 `{"language":"en"}`。 |
 | POST | `/api/calendar/season` | 确认季节卡。原 `GET /api/character` 增加时段、天气、纪念日和图鉴进度。 |
 | GET、POST | `/api/outing/today`、`/api/outing/go` | 查看当天散步记录或出门。 |
-| GET | `/api/ghost/status` | 查看幽灵状态、喂食次数和捉迷藏进度。 |
+| GET | `/api/ghost/status` | 查看幽灵状态、喂食次数和捉迷藏进度。`has_custom_name` 标识是否使用玩家取的名字，默认名随语言切换。 |
 | POST | `/api/ghost/feed`、`/api/ghost/rename`、`/api/ghost/play` | 喂养、改名、开始捉迷藏或提交找到的目标。 |
 | GET | `/api/garden/status` | 查看花圃、材料、配方和厨房计时。 |
 | POST | `/api/garden/plant`、`/api/garden/harvest`、`/api/kitchen/cook` | 在第 1–3 块花圃播种或收获，或开始制作指定点心。 |
@@ -441,6 +504,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 npm --prefix frontend run build
 npm --prefix frontend test
 cd backend
+python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 

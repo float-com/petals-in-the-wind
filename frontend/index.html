@@ -5,9 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#fbf5eb" />
     <title>Little Hu Tao</title>
+    <style>
+      .opening { display:grid; place-content:center; justify-items:center; gap:14px; min-height:100vh; background:#fbf5eb; color:#7b3b50; font:600 17px Georgia, "KaiTi", serif }
+      .opening svg { background:#91465a; color:#fff0d3; padding:14px; border-radius:22px; box-shadow:0 8px 26px #9842602b }
+      .opening a { color:inherit; font-size:14px; animation:offer-reload 10s step-end }
+      @keyframes offer-reload { from { visibility:hidden } to { visibility:visible } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="opening" role="status">
+        <svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true">
+          <path d="M5 16h24v6a12 12 0 0 1-24 0zM29 17h3a5 5 0 0 1 0 10h-4M4 35h29M12 12c4-4-4-5 0-9m9 9c4-4-4-5 0-9"/>
+        </svg>
+        <span><span lang="zh-CN">正在沏茶…</span> · Brewing tea…</span>
+        <a href=""><span lang="zh-CN">重新加载</span> · Reload</a>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

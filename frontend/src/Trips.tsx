@@ -12,7 +12,7 @@ type Encounter = 'granny' | 'lost' | 'petal' | 'friend'
 type Card = { location: Place; line: number; encounter: Encounter | null; encounter_line: number | null; created_at: string }
 type Walks = { cards: Card[]; remaining: number; cooldown: number }
 type Pet = {
-  name: string; level: number; exp: number; mood: number; hunger: number
+  name: string; has_custom_name: boolean; level: number; exp: number; mood: number; hunger: number
   feeds: number; cakes: number; played: boolean; hits: number; target: string | null; seconds: number
 }
 const scenes = { gate: backgrounds.hall, trail: backgrounds.greenhouse, market: backgrounds.cyber, river: backgrounds.cyber }
@@ -187,7 +187,9 @@ export function GhostCorner({ game, onName, flight }: { game: GameControls; onNa
   const [reaction, setReaction] = useState<string>()
   const dialog = useRef<HTMLDialogElement>(null)
   const seconds = useSeconds(received, pet?.seconds)
-  useEffect(() => { if (pet?.name) onName?.(pet.name) }, [onName, pet?.name])
+  const customName = pet?.has_custom_name ? pet.name : ''
+  const displayName = customName || ui.name
+  useEffect(() => { onName?.(customName) }, [onName, customName])
   if (!pet) return error ? <button className="wisp-corner" onClick={refresh}>{ui.retry}</button> : null
   const active = !!pet.target && seconds > 0
   const size = 52 + Math.min(6, pet.level - 1) * 5
@@ -207,16 +209,16 @@ export function GhostCorner({ game, onName, flight }: { game: GameControls; onNa
   const message = active ? ghost.play[pet.hits % 4] :
     reaction === 'level' ? ghost.level[(pet.level - 2) % 5] : reaction === 'fed' ? ui.fed : unlocked[line % unlocked.length]
   return <>
-    <button type="button" className="wisp-corner" style={{width: size, ...flight}} aria-label={ui.ghost + ' · ' + pet.name} onClick={() => {
+    <button type="button" className="wisp-corner" style={{width: size, ...flight}} aria-label={ui.ghost + ' · ' + displayName} onClick={() => {
       speak()
       refresh()
       dialog.current?.showModal()
     }}>
-      <Wisp level={pet.level}/><span>{pet.name}</span>
+      <Wisp level={pet.level}/><span>{displayName}</span>
     </button>
     <dialog ref={dialog} className="wisp-panel" onClose={() => setName(undefined)}>
       <div className="wisp-title">
-        {name === undefined ? <button onClick={() => setName(pet.name)} aria-label={ui.rename}><b>{pet.name}</b><Pencil size={15}/></button> :
+        {name === undefined ? <button onClick={() => setName(displayName)} aria-label={ui.rename}><b>{displayName}</b><Pencil size={15}/></button> :
           <form onSubmit={event => { event.preventDefault(); void act('rename', {name}) }}>
             <input aria-label={ui.rename} maxLength={16} value={name} onChange={event => setName(event.target.value)}/>
             <button disabled={!name.trim() || !!game.pending}>{ui.save}</button>

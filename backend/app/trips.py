@@ -211,6 +211,7 @@ def ghost_view(session: Session, pet: GhostPet, locale: Locale):
     )
     return {
         "name": pet.name or bundle(locale)["tripsUI"]["name"],
+        "has_custom_name": bool(pet.name),
         "level": pet.level,
         "exp": pet.exp,
         "mood": pet.mood,

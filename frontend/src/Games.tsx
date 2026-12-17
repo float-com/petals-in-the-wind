@@ -7,6 +7,7 @@ import type { Language } from './copy'
 import type { GameAllowance, GameResult, GameRound, GameSubmission, GameType, Move, TimedGame } from './gamesQuests'
 import { arcadeCopy } from './gamesQuestsCopy'
 import { useLanguage } from './i18n'
+import { saveStorageKey } from './saveStorage'
 import './games-quests.css'
 
 const gameIcons = { ghost: Ghost, rps: Gamepad2, blossom: Flower2 }
@@ -22,9 +23,9 @@ type Phase =
   | { step: 'failed'; game: GameType; submission: GameSubmission }
   | { step: 'result'; game: GameType; result: GameResult; language: Language }
 
-function recoverHits(kind: TimedGame, round: GameRound): string[] {
+function recoverHits(kind: TimedGame, round: GameRound, scope: string | null): string[] {
   try {
-    const stored = JSON.parse(sessionStorage.getItem('hutao.round.' + kind) || 'null')
+    const stored = JSON.parse(sessionStorage.getItem(saveStorageKey('round.' + kind, scope)) || 'null')
     if (stored?.roundId !== round.round_id || !Array.isArray(stored.hits)) return []
     const known = new Set(round.targets.map(target => target.id))
     const hits: unknown[] = stored.hits
@@ -34,9 +35,9 @@ function recoverHits(kind: TimedGame, round: GameRound): string[] {
   }
 }
 
-function storeHits(kind: TimedGame, roundId: string, hits: string[]) {
+function storeHits(kind: TimedGame, roundId: string, hits: string[], scope: string | null) {
   try {
-    const key = 'hutao.round.' + kind
+    const key = saveStorageKey('round.' + kind, scope)
     sessionStorage.setItem(key, JSON.stringify({ roundId, hits }))
   } catch {
     // A browser with storage disabled can still play a round.
@@ -91,8 +92,8 @@ export default function Games({ game }: { game: GameControls }) {
   }, [phase?.step])
 
   useEffect(() => {
-    if (phase?.step === 'timed') storeHits(phase.game, phase.round.round_id, phase.hits)
-  }, [phase])
+    if (phase?.step === 'timed') storeHits(phase.game, phase.round.round_id, phase.hits, game.saveScope)
+  }, [phase, game.saveScope])
 
   const timerExpired = phase?.step === 'timed'
     ? now >= phase.started + phase.round.duration_seconds * 1000 + 75
@@ -132,7 +133,7 @@ export default function Games({ game }: { game: GameControls }) {
       const round = await post<GameRound>('/games/start', { game_type: id }, requestLanguage.current)
       const received = performance.now()
       setNow(received)
-      setPhase({ step: 'timed', game: id, round, started: received - round.elapsed_ms, hits: recoverHits(id, round) })
+      setPhase({ step: 'timed', game: id, round, started: received - round.elapsed_ms, hits: recoverHits(id, round, game.saveScope) })
     } catch (cause) {
       setRoundError({ cause })
       setRefresh(value => value + 1)
@@ -173,7 +174,7 @@ export default function Games({ game }: { game: GameControls }) {
     try {
       const result = await game.mutateWithResult<GameResult>('/games/play', submission)
       if (result) {
-        if ('round_id' in submission) storeHits(submission.game_type, submission.round_id, [])
+        if ('round_id' in submission) storeHits(submission.game_type, submission.round_id, [], game.saveScope)
         setPhase({ step: 'result', game: submission.game_type, result, language: requested })
       } else {
         setPhase({ step: 'failed', game: submission.game_type, submission })

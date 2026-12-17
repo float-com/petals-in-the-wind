@@ -90,8 +90,10 @@
 @keyframes nudge-lamp { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
 @media (max-width: 780px) {
   .room-page .room-grid > .room-scene.cottage { aspect-ratio: 1.64; }
+}
+@media (max-width: 960px) {
   .room-page .cottage .actor-plane .character-dialogue {
-    font-size: clamp(10px, 2.8cqw, 13px);
+    font-size: clamp(11px, 3.1cqw, 13px);
     max-width: 72%;
     padding: 4px 8px;
     border-radius: 9px;

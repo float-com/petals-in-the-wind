@@ -1,0 +1,11 @@
+**
+!deploy/Caddyfile
+!backend/app/data/hutao_lines_2.json
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/*.config.*
+!frontend/tsconfig.json
+!frontend/index.html
+!frontend/src/**
+!frontend/public/**
+frontend/public/assets/hutao/*.png

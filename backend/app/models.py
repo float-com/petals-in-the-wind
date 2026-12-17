@@ -28,6 +28,44 @@ class User(Base):
     )
 
 
+class PlayerInvite(Base):
+    __tablename__ = "player_invites"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+
+
+class PlayerSession(Base):
+    __tablename__ = "player_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PlayerFeedback(Base):
+    __tablename__ = "player_feedback"
+    __table_args__ = (
+        UniqueConstraint("user_id", "request_id", name="uq_player_feedback_request"),
+        Index("ix_player_feedback_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    category: Mapped[str] = mapped_column(String(5))
+    message: Mapped[str] = mapped_column(Text)
+    page: Mapped[str] = mapped_column(String(16))
+    version: Mapped[str] = mapped_column(String(16))
+    request_id: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class Character(Base):
     __tablename__ = "character"
     __table_args__ = (

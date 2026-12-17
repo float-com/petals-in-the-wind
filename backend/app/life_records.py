@@ -3,7 +3,7 @@
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, func, select
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, false, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base
@@ -23,6 +23,7 @@ class LifeProfile(Base):
     nickname: Mapped[str] = mapped_column(String(16), default="")
     autonomy: Mapped[bool] = mapped_column(default=True)
     greetings: Mapped[bool] = mapped_column(default=True)
+    first_tea_pending: Mapped[bool] = mapped_column(default=False, server_default=false())
     stage: Mapped[int] = mapped_column(default=1)
     categories: Mapped[list[str]] = mapped_column(JSON, default=list)
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -129,7 +130,7 @@ def profile_for(session: Session, uid: int, character: Character | None) -> Life
     """Run the one-time import before the first post-upgrade player action."""
     profile = session.get(LifeProfile, uid)
     if profile is None:
-        profile = LifeProfile(user_id=uid)
+        profile = LifeProfile(user_id=uid, first_tea_pending=character is None)
         session.add(profile)
         if character:
             _inherit(session, profile, character)

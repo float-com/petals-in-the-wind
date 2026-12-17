@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Apple, Armchair, CalendarHeart, ChevronRight, Coins, Gift, Heart, Image, Mail, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
+import { Apple, Armchair, CalendarHeart, ChevronRight, Coffee, Coins, Gift, Heart, Image, Mail, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
 import { roomLetter } from './letterBook'
 import { Link, useLocation } from 'react-router-dom'
 import { CloudRain } from 'lucide-react'
@@ -7,9 +7,11 @@ import { BondEntry } from './CompanionBook'
 import { useCompanion } from './companion'
 import { sceneCopy, useRoomLife } from './useRoomLife'
 import { LifeAnswers } from './RainPreview'
-import type { Action, Character, DailyEvent } from './api'
+import { post, type Action, type Character, type DailyEvent } from './api'
+import { teaCopy } from './firstTea'
+import { TeaPanel } from './TeaPanel'
 import type { GameControls } from './App'
-import { CharacterArt, preloadCharacterPoses, type CharacterPose } from './art/CharacterArt'
+import { CharacterArt, type CharacterPose } from './art/CharacterArt'
 import { useLanguage } from './i18n'
 import type { Language } from './copy'
 import { useLocalizedData, type ShopCatalog } from './expansion'
@@ -69,7 +71,12 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   const extra = expansionCopy[language].room
   const { hash } = useLocation()
   const { character, pending, cooldown } = game
-  const companion = useCompanion(character, language)
+  const companion = useCompanion(character, language, game.isActive)
+  const tea = teaCopy[language]
+  const [teaSettled, setTeaSettled] = useState(false)
+  const [teaSave, setTeaSave] = useState<'saving' | 'failed'>()
+  const teaSaving = useRef(false)
+  const offerTea = !!companion.status?.first_tea_pending && !teaSettled
   const [ghostName, setGhostName] = useState('')
   const catalog = useLocalizedData<ShopCatalog>('/shop', game.character)
   const availableFood = catalog.data?.items.filter(item => item.item_type === 'food' && item.owned > 0) ?? []
@@ -89,6 +96,7 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   const [choosing, setChoosing] = useState(false)
   const taps = useRef(0)
   const eventCard = useRef<HTMLElement>(null)
+  const sceneElement = useRef<HTMLElement>(null)
   const scene = character?.background || 'hall'
   const a = character?.atmosphere
   const life = useRoomLife({
@@ -97,11 +105,13 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
       furniture: layout.placed, status: companion.status,
       poses: getRoomActions(character.outfit, language).map(p => p.id),
     } : undefined,
-    arrival: companion.arrival, activeVisit: companion.activeVisit, walk, respond: companion.respond,
+    arrival: companion.arrival, activeVisit: companion.activeVisit, walk, respond: companion.respond, saveScope: game.saveScope,
+    finishTea: () => void finishTea(),
     blocked: decorating || choosingFood || choosing || !!pending || !!layout.pending,
   })
   manual.current = life.interrupt
   const cue = life.frame?.cue
+  const havingTea = life.source === 'tea'
   const sceneAction = performance?.id ?? cue?.action
   const station = !walk.walking && cue?.furniture ? layout.placed.find(item => item.code === cue.furniture) : undefined
   const mounted = station && ['bed', 'chair', 'wooden_table', 'tea_table'].includes(station.code)
@@ -139,10 +149,6 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   }, [hash])
 
   useEffect(() => {
-    if (character?.outfit === 'default') preloadCharacterPoses()
-  }, [character?.outfit])
-
-  useEffect(() => {
     if (reaction.pose === 'idle') return
     const duration = reaction.pose === 'sleep' ? 4000 : 1400
     const timer = window.setTimeout(() => {
@@ -167,6 +173,32 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
     walk.stop()
     setReaction(current => ({ pose: 'idle', sequence: current.sequence + 1 }))
     setPerformance({ id })
+  }
+
+  function startTea() {
+    setPerformance(undefined)
+    setReaction(current => ({ ...current, pose: 'idle' }))
+    life.startTea()
+  }
+
+  async function finishTea() {
+    if (!game.isActive() || !offerTea || teaSaving.current) return
+    teaSaving.current = true
+    setTeaSave('saving')
+    try {
+      await post('/life/first-tea/finish', undefined, language)
+      setTeaSettled(true)
+      setTeaSave(undefined)
+    } catch {
+      setTeaSave('failed')
+    } finally {
+      teaSaving.current = false
+    }
+  }
+
+  function skipTea() {
+    if (havingTea) life.interrupt()
+    void finishTea()
   }
 
   function showReaction(next: Dialogue, pose: ReactionPose) {
@@ -216,25 +248,32 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   }
 
   return (
-    <div className="room-page" onPointerDownCapture={e => takeControl(e.target)}
-      onClickCapture={e => { if (!e.detail) takeControl(e.target) }}>
+    <div className="room-page" data-tea={havingTea || undefined}
+      onPointerDownCapture={e => { if (!havingTea) takeControl(e.target) }}
+      onClickCapture={e => { if (!e.detail || havingTea) takeControl(e.target) }}>
       <section className="room-heading">
         <div>
           <h1>{room.title}<span className="heading-flower" aria-hidden="true">✦</span></h1>
           <p>{a ? pack.time[a.period][dayIndex % 5] : room.welcome}</p>
         </div>
+        {character && <time className="room-date" dateTime={character.game_date}>{date(character.game_date)}</time>}
         <div className="room-heading-tools">
           <Link to="/#rainy-night" className="rain-link" replace preventScrollReset><CloudRain size={16} />{sceneCopy[language].preview}</Link>
-          {character && <time className="room-date" dateTime={character.game_date}>{date(character.game_date)}</time>}
-          {event && !event.choice && <button className="event-shortcut" type="button" onClick={() => eventCard.current?.scrollIntoView({ block: 'center' })}>
-            <CalendarHeart size={15} aria-hidden="true" /> {room.eventShortcut} <ChevronRight size={15} aria-hidden="true" />
+          {character && companion.status && !offerTea && !havingTea && !decorating &&
+            <button type="button" className="rain-link tea-replay" data-life-control disabled={layout.loading || !!pending || choosingFood} onClick={startTea}>
+              <Coffee size={16} aria-hidden="true" />{tea.replay}
+            </button>}
+          {event && !event.choice && <button className="event-shortcut" type="button" aria-label={room.eventShortcut} onClick={() => eventCard.current?.scrollIntoView({ block: 'center' })}>
+            <CalendarHeart size={15} aria-hidden="true" />
+            <span>{room.eventShortcut}</span><span className="short-event-label">{language === 'zh' ? '今日插曲' : 'Today'}</span>
+            <ChevronRight size={15} aria-hidden="true" />
           </button>}
         </div>
       </section>
 
-      <Almanac game={game} />
       <div className="room-grid">
-        <section className={'room-scene cottage stage-' + scene + (hugging ? ' is-hugging' : '')}
+        <Almanac game={game} />
+        <section ref={sceneElement} className={'room-scene cottage stage-' + scene + (hugging ? ' is-hugging' : '')}
           data-scene={scene} data-portrait-wisp={portraitWisp || undefined}
           data-tale={cue?.title?.[1]} data-using={station?.code}
           data-life={life.frame ? cue?.action ?? 'listening' : undefined}
@@ -245,6 +284,10 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
           <WalkFloor walk={walk} disabled={decorating || !character} />
           <RoomFurniture layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
             onReact={code => {
+              if (code === 'tea_table' && offerTea && !teaSave) {
+                if (!havingTea) startTea()
+                return
+              }
               const item = layout.placed.find(f => f.code === code)
               if (!item) return
               setPerformance(undefined)
@@ -263,7 +306,7 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
           {cue?.title && <div className="tale-caption"><Sparkles size={13}/>{cue.title[language === 'zh' ? 0 : 1]}</div>}
           <div className="actor-plane" style={actorStyle}>
             {walk.walking && <div className="walk-destination" aria-hidden="true" />}
-            {!walk.walking && !decorating && words && <div className="character-dialogue" key={words} aria-live="polite">{words}</div>}
+            {!havingTea && !walk.walking && !decorating && words && <div className="character-dialogue" key={words} aria-live="polite">{words}</div>}
             <button type="button" className="character-button" data-facing={!walk.walking && (station?.code === 'plum_bonsai' ? station.x > anchor.x : cue?.flipped ?? station?.flipped) ? 'left' : walk.facing}
               disabled={decorating || !character} onClick={tapCharacter} aria-label={room.tap}>
               <span className="scene-contact-shadow" aria-hidden="true" />
@@ -282,13 +325,29 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
               </span>
             </button>
           </div>
-          {question ? <LifeAnswers answer={life.answer} state={life.answerState} /> : <div className="scene-chrome scene-chrome-bottom">
+          {!havingTea && (question ? <LifeAnswers answer={life.answer} state={life.answerState} /> : <div className="scene-chrome scene-chrome-bottom">
             {!decorating && <WalkHint />}
             <Link to="/wardrobe" className="scene-wardrobe" title={room.changeBackground} aria-label={room.changeBackground}>
               <Image size={16} aria-hidden="true" /><span>{room.changeBackground}</span>
             </Link>
-          </div>}
+          </div>)}
         </section>
+
+        {offerTea && !havingTea && !decorating && <section className="surface first-tea-invite" aria-label={tea.title} data-life-control>
+          <span className="first-tea-icon"><Coffee size={20} aria-hidden="true" /></span>
+          <div>
+            <strong>{tea.title}</strong>
+            <p role="status">{teaSave === 'failed' ? tea.failed : teaSave === 'saving' ? tea.saving : tea.invite}</p>
+          </div>
+          <div className="first-tea-actions">
+            {teaSave === 'failed'
+              ? <button type="button" className="primary-button" onClick={() => void finishTea()}>{tea.retry}</button>
+              : <button type="button" className="primary-button" disabled={layout.loading || !!pending || choosingFood || teaSave === 'saving'} onClick={startTea}>{tea.start}</button>}
+            <button type="button" className="secondary-button" disabled={teaSave === 'saving'} onClick={skipTea}>{tea.skip}</button>
+          </div>
+        </section>}
+        {cue?.tea && <TeaPanel scene={sceneElement} beat={cue.tea} words={words} ghost={ghostName || sceneCopy[language].ghost}
+          walking={walk.walking} paused={life.teaPaused} pause={life.setTeaPaused} advance={life.advanceTea} skip={skipTea} />}
 
         <div className="room-action-zone">
           {decorating && <DecorationPanel layout={layout} />}

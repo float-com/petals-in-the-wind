@@ -33,7 +33,7 @@ const context: RoomContext = {
   atmosphere: { period: 'late', weather: 'rain', season: 'autumn', day: '', season_new: false,
     season_token: '', anniversaries: [], collected: 0, total: 0 },
   furniture: [{ code: 'rug', x: 34, y: 92 }, { code: 'wooden_table', x: 81, y: 84 }],
-  status: { stage: 3, nickname: '', days: 5, categories: ['care', 'chat'], greetings: true, autonomy: true,
+  status: { stage: 3, nickname: '', days: 5, categories: ['care', 'chat'], greetings: true, autonomy: true, first_tea_pending: false,
     memories: [{ kind: 'food', key: 'plum_cake', count: 1, label: '', first_at: '', last_at: '' }] },
 }
 

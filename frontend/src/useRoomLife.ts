@@ -5,6 +5,8 @@ import type { Language } from './copy'
 import { eligibleTales, scriptFor } from './cottageTales'
 import { activityScript, furnitureScript, type Furnishing, chooseActivity, greetingScript, replyCue, type Cue, type RoomContext } from './lifeScene'
 import { lifeLines } from './lifeLines'
+import { saveStorageKey } from './saveStorage'
+import { teaOpening, type TeaChoice } from './firstTea'
 
 export const sceneCopy = {
   zh: {
@@ -44,14 +46,16 @@ type Options = {
   walk: ReturnType<typeof useRoomWalk>
   blocked: boolean
   preview?: boolean
+  saveScope?: string | null
   respond?: (answer: Reply) => Promise<boolean>
+  finishTea?: () => void
 }
 
 function speech(frame: Frame, language: Language, status: LifeStatus, ghost: string) {
   const { cue, variant } = frame
   const copy = sceneCopy[language]
   const token = cue.group
-  if (cue.line) return cue.line[language === 'zh' ? 0 : 1].replaceAll('{ghost}', ghost || copy.ghost)
+  if (cue.line) return cue.line[language === 'zh' ? 0 : 1].replaceAll('{ghost}', () => ghost || copy.ghost)
   if (!token) return ''
   let text: string
   if (token === 'time') {
@@ -71,11 +75,11 @@ function speech(frame: Frame, language: Language, status: LifeStatus, ghost: str
     key === 'nickname' ? nickname : key === 'ghost' ? ghost || copy.ghost : item?.label ?? memory?.label ?? '')
 }
 
-const logKey = 'hutao.cottage.tales'
+const logKey = 'cottage.tales'
 type Log = { day: string; seen: string[]; last: number }
-function readLog(day: string): Log {
+function readLog(day: string, scope: string | null | undefined): Log {
   try {
-    const value = JSON.parse(localStorage.getItem(logKey) ?? 'null')
+    const value = JSON.parse(localStorage.getItem(saveStorageKey(logKey, scope)) ?? 'null')
     if (value && Array.isArray(value.seen) && Number.isFinite(value.last)) {
       return { day, seen: value.day === day ? value.seen : [], last: value.last }
     }
@@ -86,8 +90,9 @@ function readLog(day: string): Log {
 const storyDelay = () => 30_000 + Math.random() * 16_000
 
 export function useRoomLife(options: Options) {
-  const live = useRef(options)
-  live.current = options
+  const [teaPaused, setTeaPaused] = useState(false)
+  const live = useRef({ ...options, teaPaused })
+  live.current = { ...options, teaPaused }
   const [frame, setFrame] = useState<Frame>()
   const frameRef = useRef<Cue>()
   const [ended, setEnded] = useState(false)
@@ -95,7 +100,7 @@ export function useRoomLife(options: Options) {
   const program = useRef({
     steps: [] as Cue[], serial: 0, recent: [] as string[], deadline: Date.now() + 3000 + Math.random() * 5000,
     storyAt: 0, tale: '', log: undefined as Log | undefined, away: 0,
-    source: '' as '' | 'greeting' | 'routine' | 'manual' | 'tale',
+    source: '' as '' | 'greeting' | 'routine' | 'manual' | 'tale' | 'tea',
     active: false, replying: false, consumed: '', camera: false, pendingAt: 0,
     previous: new Map<string, number>(),
   })
@@ -103,6 +108,7 @@ export function useRoomLife(options: Options) {
 
   function interrupt() {
     state.replying = false
+    setTeaPaused(false)
     setAnswerState(undefined)
     // An in-flight welcome must not steal control after a tap or key press.
     state.consumed = live.current.activeVisit?.current || live.current.arrival?.visit || state.consumed
@@ -121,6 +127,7 @@ export function useRoomLife(options: Options) {
   }
 
   function next(now = Date.now()) {
+    state.pendingAt = 0
     const cue = state.steps.shift()
     if (!cue) {
       state.active = false
@@ -132,11 +139,17 @@ export function useRoomLife(options: Options) {
         const log = state.log
         log.last = now
         log.seen.push(state.tale)
-        try { localStorage.setItem(logKey, JSON.stringify(log)) } catch { /* In-memory for this visit. */ }
+        try { localStorage.setItem(saveStorageKey(logKey, live.current.saveScope), JSON.stringify(log)) } catch { /* In-memory for this visit. */ }
         state.tale = ''
         state.storyAt = now + 180_000
       }
       state.deadline = now + (state.source === 'manual' ? 10_000 : 2000 + Math.random() * 4000)
+      if (state.source === 'tea') {
+        setTeaPaused(false)
+        state.consumed = live.current.activeVisit?.current || state.consumed
+        state.storyAt = now + storyDelay()
+        live.current.finishTea?.()
+      }
       state.source = ''
       return
     }
@@ -173,6 +186,25 @@ export function useRoomLife(options: Options) {
     start(script, 'manual')
   }
 
+  function startTea() {
+    const { context, blocked, preview } = live.current
+    if (!context || blocked || preview || state.source === 'tea') return
+    interrupt()
+    live.current.walk.stop()
+    start(teaOpening(context.furniture.find(item => item.code === 'tea_table')), 'tea')
+  }
+
+  function advanceTea(choice?: TeaChoice) {
+    const tea = frameRef.current?.tea
+    if (!tea || state.serial !== frame?.serial || live.current.walk.walking || live.current.blocked) return
+    if (tea.answers) {
+      const answer = tea.answers.find(item => item.id === choice)
+      if (!answer) return
+      state.steps = answer.reply()
+    } else if (choice) return
+    next()
+  }
+
   async function answer(choice: Reply) {
     if (!frame?.cue.ask || !state.active || state.serial !== frame.serial) return
     if (!live.current.preview) {
@@ -202,14 +234,17 @@ export function useRoomLife(options: Options) {
   useEffect(() => {
     if (options.preview) replay()
     function onVisibility() {
-      if (document.hidden && !live.current.preview) interrupt()
+      if (!document.hidden || live.current.preview) return
+      if (state.source === 'tea') state.pendingAt ||= Date.now()
+      else interrupt()
     }
     function onPhoto(event: Event) { state.camera = (event as CustomEvent<boolean>).detail }
     // One clock owns each sequence. The room's per-second status renders cannot restart it.
     function tick() {
       const { context: ctx, blocked, preview, arrival } = live.current
       const now = Date.now()
-      const paused = document.hidden || state.camera || blocked ||
+      const paused = document.hidden || state.camera || blocked || live.current.teaPaused ||
+        (state.source === 'tea' && !!document.querySelector('.mobile-menu-toggle[aria-expanded="true"]')?.getClientRects().length) ||
         (!preview && !!document.querySelector('dialog[open], [aria-modal="true"]'))
       if (paused) {
         if (!state.pendingAt) state.pendingAt = now
@@ -225,17 +260,17 @@ export function useRoomLife(options: Options) {
         if (state.consumed !== arrival?.visit) interrupt()
         return
       }
-      if (!preview && arrival && state.consumed !== arrival.visit) {
+      if (!preview && state.source !== 'tea' && arrival && state.consumed !== arrival.visit) {
         state.consumed = arrival.visit
         state.away = arrival.greeting.minutes_away ?? 0
         if (ctx.status.greetings) return start(greetingScript(ctx, arrival.greeting))
       }
       if (!preview && !state.storyAt) state.storyAt = now + storyDelay()
       if (!ctx.status.autonomy && ['routine', 'tale'].includes(state.source)) return interrupt()
-      if (now < state.deadline || live.current.walk.walking) return
+      if (now < state.deadline || live.current.walk.walking || frameRef.current?.tea?.answers) return
       if (state.active) return next(now)
       if (preview || !ctx.status.autonomy) return
-      if (state.log?.day !== ctx.atmosphere.day) state.log = readLog(ctx.atmosphere.day)
+      if (state.log?.day !== ctx.atmosphere.day) state.log = readLog(ctx.atmosphere.day, live.current.saveScope)
       // Completed tales are local to this browser and follow the in-game day.
       if (now >= state.storyAt && now - state.log.last >= 180_000) {
         const pool = eligibleTales(ctx, state.away, state.log.seen)
@@ -267,7 +302,8 @@ export function useRoomLife(options: Options) {
   }, [])
 
   return {
-    frame, ended, answer, answerState, interrupt, replay, interactWith, source: state.source, next: () => next(),
+    frame, ended, answer, answerState, interrupt, replay, interactWith, startTea, advanceTea, teaPaused, setTeaPaused,
+    source: state.source, next: () => next(),
     text: (lang: Language, ghost: string) => frame && options.context
       ? speech(frame, lang, options.context.status, ghost) : '',
   }

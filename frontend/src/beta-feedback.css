@@ -1,0 +1,126 @@
+.site-header .beta-feedback-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid #e7cfd0;
+  border-radius: 11px;
+  padding: 5px 8px;
+  background: #f8e9e5;
+  color: #793c54;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.site-header .beta-feedback-trigger:hover,
+.beta-feedback-close:hover { background: #f0dce1; }
+
+@media (min-width: 1121px) and (max-width: 1339px) {
+  .site-header-inner:has(.beta-feedback-trigger) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 7px;
+    padding-block: 9px;
+  }
+  .site-navigation-panel:has(.beta-feedback-trigger) .site-nav { grid-column: 1 / -1; grid-row: 2; }
+  .site-navigation-panel:has(.beta-feedback-trigger) .header-tools { grid-column: 2; grid-row: 1; }
+}
+@media (min-width: 1340px) {
+  .site-header .site-header-inner:has(.beta-feedback-trigger) { column-gap: 12px; max-width: 1380px; }
+  .site-navigation-panel:has(.beta-feedback-trigger) .site-nav a { padding-inline: 4px; gap: 4px; }
+}
+@media (max-width: 449px) {
+  .site-header .header-tools:has(.beta-feedback-trigger) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .site-header .header-tools .language-switch { justify-content: center; }
+  .site-header .header-tools .signin-button span { position: static; width: auto; height: auto; margin: 0; clip: auto; }
+}
+
+.beta-feedback {
+  width: min(32rem, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #e5c8c3;
+  border-radius: 20px;
+  padding: clamp(16px, 5vw, 28px);
+  background: #fff8ee;
+  color: #503039;
+  box-shadow: 0 18px 55px #35182655;
+}
+
+.beta-feedback::backdrop { background: #2e172d8c; }
+.beta-feedback-heading,
+.beta-feedback-details { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.beta-feedback-version { color: #724454; font-size: .8rem; font-weight: 700; }
+.beta-feedback-heading h2 { font-family: Georgia, serif; font-size: 1.65rem; font-weight: 700; line-height: 1.2; }
+.beta-feedback-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #e5c8c3;
+  border-radius: 12px;
+  color: #793c54;
+}
+
+.beta-feedback-changes {
+  margin-block: 14px 18px;
+  border-inline-start: 3px solid #bc788d;
+  padding: 8px 12px;
+  border-radius: 4px 10px 10px 4px;
+  background: #faece6;
+  font-size: .9rem;
+}
+
+.beta-feedback-form { display: grid; gap: 8px; }
+.beta-feedback-form label { font-size: .92rem; font-weight: 700; }
+.beta-feedback-form select,
+.beta-feedback-form textarea {
+  width: 100%;
+  border: 1px solid #d1a9b0;
+  border-radius: 10px;
+  padding: 9px 10px;
+  background: #fffdfa;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.beta-feedback-form select { min-height: 44px; margin-bottom: 4px; }
+.beta-feedback-form textarea { resize: vertical; }
+.beta-feedback-form textarea::placeholder { color: #765961; }
+.beta-feedback-trigger:focus-visible,
+.beta-feedback :is(button, select, textarea):focus-visible { outline: 2px solid #8d3e5b; outline-offset: 3px; }
+.beta-feedback-details { color: #6f4a54; font-size: .8rem; }
+.beta-feedback-details span { flex: none; font-variant-numeric: tabular-nums; }
+.beta-feedback-error,
+.beta-feedback-details [data-over-limit="true"] { color: #9d2c41; }
+.beta-feedback-error { font-size: .88rem; }
+.beta-feedback .beta-feedback-submit { justify-self: start; min-height: 44px; margin-top: 4px; }
+.beta-feedback-receipt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 12px;
+  padding: 12px;
+  background: #e9efe3;
+  color: #314c39;
+}
+.beta-feedback-receipt p { margin-top: 3px; font-size: .9rem; }
+@media (max-height: 650px) {
+  .beta-feedback { padding: 13px 15px; }
+  .beta-feedback-changes { margin-block: 8px; padding: 6px 9px; font-size: .81rem; }
+  .beta-feedback-form { gap: 5px; }
+  .beta-feedback-form textarea { height: 84px; }
+}
+@media (max-width: 560px) {
+  .beta-feedback .beta-feedback-submit { justify-self: stretch; justify-content: center; }
+}

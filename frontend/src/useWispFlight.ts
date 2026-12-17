@@ -24,14 +24,15 @@ export function useWispFlight(actor: Point, furniture: Furnishing[], active: boo
   const side = actor.x > 69 ? -1 : 1
   let x = actor.x + side * 11, y = actor.y - 20, zIndex = 989
   if (route === 'table' && table) {
-    x = table.x + 3
+    // The actor sits at the centre of the tea table. Leave her face and cup visible.
+    x = table.x + (cue?.tea ? side * 12 : 3)
     y = table.y - (table.code === 'tea_table' ? 15 : 19)
   } else if (route === 'hide' && cover) {
     x = cover.x + (cover.x > 50 ? -1 : 1) * (cover.code === 'bed' ? 11 : 7)
     y = cover.y - 13
     zIndex = cover.y * 10 - 2
   } else if (route === 'peek') {
-    x = actor.x + side * 5
+    x = actor.x + side * (cue?.tea ? 9 : 5)
     y = actor.y - 10
   } else if (route === 'orbit') {
     x = actor.x

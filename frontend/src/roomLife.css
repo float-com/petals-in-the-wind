@@ -70,12 +70,174 @@
   color: #ffefd8;
 }
 .life-answers button:hover, .rain-next:hover:enabled { background: #fff7eb; color: #9b3f59; }
+.room-page .room-grid {
+  grid-template-areas: "calendar calendar" "scene side" "controls controls";
+}
+.room-grid .almanac { grid-area: calendar; margin: 0; min-width: 0; }
+.room-page .room-date { margin-left: auto; white-space: nowrap; }
+.room-heading .short-event-label { display: none; }
+.room-page .room-grid:has(.first-tea-invite) {
+  grid-template-areas: "invite invite" "scene side" "calendar calendar" "controls controls";
+}
+.room-page[data-tea] :is(.room-heading, .almanac) { display: none; }
+.room-page[data-tea] .room-grid {
+  grid-template-areas: "scene side" "tea side" "controls controls";
+  row-gap: 12px;
+}
+.room-page[data-tea] .room-side { align-self: start; }
+.first-tea-invite {
+  grid-area: invite;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  color: #60394a;
+  background: #fff5e6;
+  border-color: #ead2b2;
+}
+.first-tea-invite p { margin: 3px 0 0; font-size: .875rem; }
+.first-tea-icon { display: grid; flex: 0 0 36px; height: 36px; place-items: center; border-radius: 50%; background: #f2dfc9; }
+.first-tea-actions { display: flex; gap: 8px; margin-inline-start: auto; }
+.first-tea-actions button { font-size: .875rem; padding: 7px 12px; min-height: 42px; }
+.tea-replay { display: inline-flex; align-items: center; gap: 6px; }
+.tea-panel {
+  grid-area: tea;
+  min-width: 0;
+  padding: 8px clamp(14px, 2vw, 24px) 15px;
+  background: linear-gradient(115deg, #fff9eb, #fff2e4);
+  color: #502f3b;
+  border: 1px solid #e5c8ab;
+  border-radius: 21px;
+  box-shadow: inset 0 0 0 4px #fffbf377, 0 7px 17px #7141380d;
+  scroll-margin-block: 12px;
+}
+.tea-heading, .tea-controls button, .tea-seal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tea-seal {
+  justify-content: center;
+  flex: 0 0 28px;
+  height: 28px;
+  background: #f2dfc9;
+  color: #88444c;
+  border-radius: 50%;
+}
+.tea-seal[data-mark] { color: #fff1cc; background: #943d52; outline: 1px solid #c08866; outline-offset: 2px; }
+.tea-heading h2 { color: #853d50; font-size: .94rem; font-weight: 750; }
+.tea-chapter { font: 600 .8rem Georgia, serif; color: #926147; white-space: nowrap; }
+.tea-skip { font-size: .82rem; color: #775762; margin-left: auto; min-height: 40px; }
+.tea-skip:hover { text-decoration: underline; }
+.tea-line {
+  min-height: 3em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  font: 500 clamp(16px, 1.45vw, 19px)/1.5 Georgia, "STKaiti", "KaiTi", "Microsoft YaHei", serif;
+  margin: 3px 0 10px;
+}
+.tea-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tea-controls button {
+  justify-content: center;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: .9rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.tea-controls button:not(.tea-pause) {
+  border: 1px solid #dbb39d;
+  color: #793849;
+  background: #fffaf1;
+  box-shadow: 0 3px 7px #7141380d;
+}
+.tea-controls button.tea-next, .tea-controls button.tea-answer:first-child {
+  border-color: #88364c;
+  background: #95445b;
+  color: #fff8e9;
+}
+.tea-controls button:hover:enabled { color: #743544; background: #f8dfce; }
+.tea-controls button:disabled { opacity: .55; }
+.tea-controls .tea-pause { justify-self: start; color: #74495a; }
+.tea-controls .tea-next { justify-self: end; min-width: min(100%, 135px); }
+@media (min-width: 781px) and (max-width: 1050px) {
+  .room-page .room-heading { align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+  .room-page .room-heading h1 { font-size: 27px; }
+  .room-page .room-heading p { display: none; }
+  .room-page .room-heading .room-date { margin-bottom: 0; }
+  .room-page .room-heading-tools { gap: 6px; }
+  .room-heading .event-shortcut span:first-of-type, .room-heading .event-shortcut svg:last-child { display: none; }
+  .room-heading .short-event-label { display: inline; }
+}
+@media (max-width: 780px) {
+  .page-shell.page-shell--room { padding-top: 13px; }
+  .room-page .room-heading { margin-bottom: 12px; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .room-page .room-heading h1 { font-size: 27px; }
+  .room-page .room-heading p { display: none; }
+  .room-page .room-grid { grid-template-areas: "scene" "calendar" "controls" "side"; row-gap: 12px; }
+  .room-page .room-grid:has(.first-tea-invite) { grid-template-areas: "scene" "invite" "calendar" "controls" "side"; }
+  .room-page[data-tea] .room-grid { grid-template-areas: "scene" "tea" "controls" "side"; }
+  .room-grid .almanac { gap: 8px; justify-content: space-between; }
+  .room-grid .collection-meter progress { width: 48px; }
+  .room-grid .season-card { padding: 8px 12px; gap: 8px; }
+  .room-grid .season-card > svg { width: 22px; }
+  .room-grid .season-card button { min-width: 36px; min-height: 36px; display: grid; place-items: center; }
+}
+@media (max-width: 560px) {
+  .room-page .room-heading-tools { width: 100%; gap: 6px; }
+  .room-heading .room-date { font-size: .75rem; }
+  :root:lang(en) .room-page .room-heading h1 { font-size: clamp(19px, 5.9vw, 27px); }
+  .room-page .room-heading .rain-link, .room-heading .event-shortcut { padding: 6px 8px; gap: 4px; font-size: .76rem; min-height: 36px; }
+  .room-heading .event-shortcut { margin-left: auto; }
+  .room-heading .event-shortcut svg:last-child, .room-heading .event-shortcut span:first-of-type { display: none; }
+  .room-heading .short-event-label { display: inline; }
+  .first-tea-invite { flex-wrap: wrap; gap: 9px 12px; padding: 11px 14px; }
+  .first-tea-actions { width: 100%; margin-inline-start: 0; }
+  .first-tea-actions button { flex: 1; }
+  .tea-controls { gap: 7px; }
+  .tea-controls button { font-size: .86rem; padding-inline: 7px; }
+  :root:lang(en) .tea-line { min-height: 4.5em; }
+  .room-grid .almanac-labels { font-size: .79rem; gap: 7px; }
+  .room-grid .collection-meter { font-size: .76rem; gap: 4px; }
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  .room-page[data-tea] .room-grid {
+    grid-template-areas: "scene tea" "controls controls" "side side";
+    grid-template-columns: minmax(0, 1.35fr) minmax(275px, 1fr);
+    align-items: center;
+  }
+  .room-page[data-tea] .room-grid > .room-scene.cottage { align-self: center; }
+  .room-page[data-tea] .tea-panel { display: flex; flex-direction: column; justify-content: center; align-self: stretch; }
+  .room-page[data-tea] .tea-line { margin-block: auto; padding-block: 8px; }
+  .room-page[data-tea] .scene-label { visibility: hidden; }
+}
+@media (max-height: 500px) and (min-width: 620px) and (max-width: 960px) {
+  .page-shell.page-shell--room { padding: 9px 14px 20px; }
+  .room-page .room-heading { margin-bottom: 9px; gap: 8px; }
+  .room-page .room-heading h1 { font-size: 23px; }
+  .room-page:not([data-tea]) .room-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(275px, 1fr);
+    grid-template-areas: "scene calendar" "controls controls" "side side";
+    gap: 10px;
+  }
+  .room-page .room-grid:has(.first-tea-invite) {
+    grid-template-areas: "scene invite" "scene calendar" "controls controls" "side side";
+  }
+  .first-tea-invite { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+  .first-tea-actions { width: 100%; }
+  .first-tea-actions button { flex: 1; }
+  .room-grid .almanac { gap: 6px; align-content: start; }
+  .room-grid .collection-meter { margin-left: 0; }
+}
 .room-page .room-scene[data-life] .character-dialogue {
   width: max-content;
   text-wrap: pretty;
   max-width: min(70%, 360px);
 }
 @media (min-width: 781px) {
+  .room-page .room-date { margin-bottom: 9px; }
   .room-page .room-side { grid-template-rows: 1fr auto auto; }
   .room-page .room-grid > .room-scene { height: 100%; }
   .room-page .room-side .status-panel { padding-block: 15px; }

@@ -76,7 +76,7 @@ export default function Wardrobe({ game }: { game: GameControls }) {
                       dialog.current?.showModal()
                     }}>
                     {equipped && <span className="equipped-chip"><Check size={14} aria-hidden="true" /> {wardrobe.equipped}</span>}
-                    <img className="outfit-illustration" src={outfitArt[outfit.id]} alt="" />
+                    <img className="outfit-illustration" src={outfitArt[outfit.id]} alt="" loading="lazy" decoding="async" />
                     <span className="outfit-try"><Play size={12} fill="currentColor" aria-hidden="true" />{wardrobe.preview}</span>
                   </button>
                   <div className="catalog-content">
@@ -98,7 +98,7 @@ export default function Wardrobe({ game }: { game: GameControls }) {
               const selected = character?.background === background.id
               return (
                 <article className="surface background-card" key={background.id}>
-                  <img src={'/art/cottage/' + background.id + '.webp'} alt="" />
+                  <img src={'/art/cottage/' + background.id + '.webp'} alt="" loading="lazy" decoding="async" />
                   <div className="catalog-content">
                     <h3>{background.name}</h3>
                     <p>{background.description}</p>

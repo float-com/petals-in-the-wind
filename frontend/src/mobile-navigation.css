@@ -1,0 +1,86 @@
+.site-navigation-panel { display: contents; }
+.site-header .mobile-header-tools,
+.site-header .life-nav--mobile,
+.site-header .mobile-logout-label { display: none; }
+
+@media (max-width: 900px) {
+  .site-header .site-header-inner {
+    min-height: 58px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 8px;
+    padding: 6px 12px;
+  }
+
+  .site-header .brand { width: fit-content; max-width: 100%; min-width: 0; font-size: clamp(15px, 4.1vw, 20px); }
+  .site-header .brand > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .site-header .mobile-header-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mobile-header-tools .coin-pill { min-height: 34px; font-size: 12px; padding: 4px 7px; }
+  .mobile-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid #e7cfd0;
+    border-radius: 12px;
+    background: #f8e9e5;
+    color: #793c54;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .mobile-menu-toggle[aria-expanded="true"] { background: #f0dce1; }
+  .site-header .site-navigation-panel { display: none; }
+  .site-header .site-navigation-panel[data-open="true"] {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1 / -1;
+    gap: 8px;
+    padding: 8px 0 6px;
+  }
+
+  .site-navigation-panel .site-nav,
+  .site-navigation-panel .life-nav > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 3px;
+  }
+
+  .site-navigation-panel .life-nav--mobile {
+    display: block;
+    border: 1px solid #ead8c8;
+    border-radius: 13px;
+    background: #fcf1e3;
+  }
+
+  .site-navigation-panel .life-nav > div { padding: 3px; overflow: visible; }
+  .site-navigation-panel .site-nav a,
+  .site-navigation-panel .life-nav a {
+    min-width: 0;
+    min-height: 44px;
+    justify-content: flex-start;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .site-navigation-panel .header-tools { flex-wrap: wrap; gap: 6px; justify-content: space-between; }
+  .site-navigation-panel .header-tools .coin-pill,
+  .life-nav.life-nav--desktop { display: none; }
+  .site-navigation-panel .header-tools button { min-height: 44px; padding-inline: 9px; }
+  .site-navigation-panel .header-tools .mobile-logout-label { display: inline; }
+}
+
+@media (min-width: 620px) and (max-width: 900px) {
+  .site-navigation-panel .site-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .site-navigation-panel .life-nav > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

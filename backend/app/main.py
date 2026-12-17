@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import albumstory, gardenwork, letters, life, trips, v2progress
+from . import albumstory, auth, feedback, gardenwork, letters, life, trips, v2progress
 from .chat import router as chat_router
 from .db import engine
 from .game import router as game_router
@@ -15,18 +15,23 @@ from .quests import router as quests_router
 from .shop import router as shop_router
 from .story import router as story_router
 
+if auth.invite_required():
+    auth.secure_cookie()
+
 app = FastAPI(
     title="Little Hu Tao / 小胡桃养成所",
-    description="A cozy single-player virtual pet game. / 本地单人养成游戏。",
-    version="3.1.0",
+    description="A cozy single-player virtual pet game. / 单人陪伴养成游戏。",
+    version="3.2.2",
 )
+app.middleware("http")(auth.authenticate)
+app.include_router(auth.router)
 app.include_router(game_router)
 app.include_router(chat_router)
 app.include_router(minigames_router)
 app.include_router(quests_router)
 app.include_router(story_router)
 app.include_router(shop_router)
-for feature in (albumstory, gardenwork, letters, life, trips, v2progress):
+for feature in (albumstory, feedback, gardenwork, letters, life, trips, v2progress):
     app.include_router(feature.router)
 
 
@@ -58,7 +63,12 @@ async def localized_validation(
                 issue["type"],
                 ("A request field is invalid.", "有一项请求内容不符合要求。"),
             )
-        details.append({**issue, "msg": messages[locale_index]})
+        if request.url.path == "/api/feedback":
+            details.append({
+                "type": issue["type"], "loc": ["body"], "msg": messages[locale_index],
+            })
+        else:
+            details.append({**issue, "msg": messages[locale_index]})
     return JSONResponse(status_code=422, content={"detail": jsonable_encoder(details)})
 
 

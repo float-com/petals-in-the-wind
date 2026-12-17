@@ -1,23 +1,43 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, BookOpenText, CalendarCheck, ClipboardList, Coins, Gamepad2, House, MessageCircle, Shirt, Sparkles, Store, X } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
+import { BookOpen, BookOpenText, CalendarCheck, ClipboardList, Coins, Gamepad2, House, LogOut, Menu, MessageCircle, Shirt, Sparkles, Store, X } from 'lucide-react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { type Achievement, type Character, type DailyEvent, errorMessage, post, request } from './api'
 import { languageLabels, type Language } from './copy'
 import { LanguageProvider, useLanguage } from './i18n'
+import { AccessGate } from './AccessGate'
+import { BetaFeedback } from './BetaFeedback'
 import Room from './Room'
 import { RainPreview } from './RainPreview'
-import Chat from './Chat'
-import Wardrobe from './Wardrobe'
-import Diary from './Diary'
-import Games from './Games'
 import Quests from './Quests'
-import Story from './Story'
-import Shop from './Shop'
 
 import { LifeNav, CollectionPage } from './Life'
-import { GardenPage, KitchenPage, WorkPage } from './GardenWork'
 import { OutingPage } from './Trips'
 import { AlbumPage } from './Album'
+import './mobile-navigation.css'
+
+// A friend may leave the room open through an update. Let them reload only
+// when they choose to, if an old page bundle is no longer on the server.
+function PageUnavailable() {
+  const { language } = useLanguage()
+  return <section className="empty-state" role="alert">
+    <p>{language === 'zh' ? '这个页面没能打开，请检查网络或刷新以获取新版本。' : 'Could not open this page. Check your connection or reload for the latest version.'}</p>
+    <button className="secondary-button" onClick={() => window.location.reload()}>{language === 'zh' ? '刷新页面' : 'Reload page'}</button>
+  </section>
+}
+
+function loadPage<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
+  return lazy(() => load().catch(() => ({ default: PageUnavailable })))
+}
+
+const Chat = loadPage(() => import('./Chat'))
+const Wardrobe = loadPage(() => import('./Wardrobe'))
+const Diary = loadPage(() => import('./Diary'))
+const Games = loadPage(() => import('./Games'))
+const Story = loadPage(() => import('./Story'))
+const Shop = loadPage(() => import('./Shop'))
+const GardenPage = loadPage(async () => ({ default: (await import('./GardenWork')).GardenPage }))
+const KitchenPage = loadPage(async () => ({ default: (await import('./GardenWork')).KitchenPage }))
+const WorkPage = loadPage(async () => ({ default: (await import('./GardenWork')).WorkPage }))
 
 const links = [
   { to: '/', label: 'room', Icon: House },
@@ -31,6 +51,8 @@ const links = [
 ] as const
 
 export interface GameControls {
+  saveScope: string | null
+  isActive: () => boolean
   character: Character | null
   pending: string | null
   mutate: (path: string, payload?: unknown) => Promise<Character | null>
@@ -45,12 +67,17 @@ export default function App() {
   if (pathname === '/' && hash === '#rainy-night') {
     return <LanguageProvider key="preview" localOnly><RainPreview /></LanguageProvider>
   }
-  return <LanguageProvider key="game"><Game /></LanguageProvider>
+  return <AccessGate>{props => <Game {...props} />}</AccessGate>
 }
 
-function Game() {
+function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 'isActive'> & { logout?: () => void }) {
   const { language, setLanguage, copy, number } = useLanguage()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const [navigationLocation, setNavigationLocation] = useState<string>()
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const navigationOpen = navigationLocation === location.key
+  useEffect(() => setNavigationLocation(undefined), [location.key])
   const [character, setCharacter] = useState<Character | null>(null)
   const [dailyEvent, setDailyEvent] = useState<{ event: DailyEvent; language: Language } | null>(null)
   const [eventError, setEventError] = useState<{ error: unknown; language: Language } | null>(null)
@@ -71,23 +98,25 @@ function Game() {
   const gameDate = character?.game_date
 
   const loadEvent = useCallback(async () => {
+    if (!isActive()) return
     const version = ++eventVersion.current
     const requestedLanguage = currentLanguage.current
     try {
       const next = await post<DailyEvent>('/events/trigger', undefined, requestedLanguage)
-      if (eventVersion.current !== version) return
+      if (!isActive() || eventVersion.current !== version) return
       setDailyEvent({ event: next, language: requestedLanguage })
       setEventError(null)
     } catch (error) {
-      if (eventVersion.current === version) setEventError({ error, language: requestedLanguage })
+      if (isActive() && eventVersion.current === version) setEventError({ error, language: requestedLanguage })
     }
-  }, [])
+  }, [isActive])
 
   useEffect(() => {
     if (hasCharacter) void loadEvent()
   }, [hasCharacter, gameDate, language, loadEvent])
 
   const accept = useCallback((next: Character, requestedLanguage: Language) => {
+    if (!isActive()) return
     stateVersion.current += 1
     setCharacter(next)
     const time = Date.now()
@@ -101,10 +130,10 @@ function Game() {
       const added = next.achievements.map(award => ({ award, language: requestedLanguage }))
       setAwards(current => [...current, ...added])
     }
-  }, [])
+  }, [isActive])
 
   const reload = useCallback(async (signal?: AbortSignal, background = false) => {
-    if (mutating.current || loadRequest.current) return
+    if (!isActive() || mutating.current || loadRequest.current) return
     const version = stateVersion.current
     const requestId = Symbol()
     loadRequest.current = requestId
@@ -115,12 +144,12 @@ function Game() {
         accept({ ...next, message: null, achievements: [] }, language)
       }
     } catch (error) {
-      if (!signal?.aborted && (!background || version === 0)) setLoadError({ error })
+      if (isActive() && !signal?.aborted && (!background || version === 0)) setLoadError({ error })
     } finally {
       if (loadRequest.current === requestId) loadRequest.current = null
-      if (!signal?.aborted && !background) setLoading(false)
+      if (isActive() && !signal?.aborted && !background) setLoading(false)
     }
-  }, [accept, language])
+  }, [accept, isActive, language])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -153,11 +182,11 @@ function Game() {
 
   const needsAwardTranslation = awards.some(item => item.language !== language)
   useEffect(() => {
-    if (!needsAwardTranslation) return
+    if (!isActive() || !needsAwardTranslation) return
     const controller = new AbortController()
     request<Achievement[]>('/achievements', { language, signal: controller.signal })
       .then(catalog => {
-        if (controller.signal.aborted) return
+        if (!isActive() || controller.signal.aborted) return
         setAwards(current => current.map(item => {
           const translated = catalog.find(award => award.code === item.award.code)
           return translated ? { award: translated, language } : item
@@ -165,22 +194,23 @@ function Game() {
       })
       .catch(() => {})
     return () => controller.abort()
-  }, [language, needsAwardTranslation])
+  }, [isActive, language, needsAwardTranslation])
 
   async function runMutation<T>(path: string, payload: unknown, characterFrom: (value: T) => Character) {
-    if (mutating.current) return null
+    if (!isActive() || mutating.current) return null
     mutating.current = true
     setPending(path)
     try {
       const next = await post<T>(path, payload, language)
+      if (!isActive()) return null
       accept(characterFrom(next), language)
       return next
     } catch (error) {
-      setNotice({ error })
+      if (isActive()) setNotice({ error })
       return null
     } finally {
       mutating.current = false
-      setPending(null)
+      if (isActive()) setPending(null)
     }
   }
 
@@ -197,16 +227,28 @@ function Game() {
     return Math.max(0, (character?.cooldowns[action] || 0) - elapsed)
   }
 
-  const game: GameControls = { character, pending, accept, mutate, mutateWithResult, cooldown }
+  const game: GameControls = { saveScope, isActive, character, pending, accept, mutate, mutateWithResult, cooldown }
+  const logoutLabel = language === 'zh' ? '退出存档' : 'Sign out'
+  const menuLabel = language === 'zh' ? '菜单' : 'Menu'
+  const closeNavigation = () => setNavigationLocation(undefined)
+  const coinBalance = <span className="coin-pill" title={copy.common.coins}>
+    <Coins size={17} aria-hidden="true" />
+    <span>{character ? number(character.coins) : '—'}</span>
+  </span>
   const signedIn = character?.signed_in_today
   const noticeText = notice && ('error' in notice ? errorMessage(notice.error, language) : notice.language === language ? notice.message : '')
   const isErrorNotice = !!notice && 'error' in notice
 
   return (
     <>
-      <header className="site-header">
+      <header className="site-header" onKeyDown={event => {
+        if (event.key === 'Escape' && navigationOpen && menuButton.current?.getClientRects().length) {
+          closeNavigation()
+          menuButton.current.focus()
+        }
+      }}>
         <div className="site-header-inner">
-          <NavLink to="/" end className="brand" aria-label={copy.header.home}>
+          <NavLink to="/" end className="brand" aria-label={copy.header.home} onClick={closeNavigation}>
             <span className="brand-icon" aria-hidden="true">
               <svg viewBox="0 0 36 36" fill="none">
                 <rect x="5.5" y="5.5" width="25" height="25" rx="7.5" stroke="currentColor" opacity=".5" />
@@ -222,28 +264,40 @@ function Game() {
             </span>
             <span>{copy.brand}</span>
           </NavLink>
-          <nav className="site-nav" aria-label={copy.header.navigation}>
-            {links.map(({ to, label, Icon }) => (
-              <NavLink end={to === '/'} to={to} key={to}>
-                <Icon size={17} strokeWidth={2} aria-hidden="true" />
-                <span>{copy.nav[label]}</span>
-              </NavLink>
-            ))}
-          </nav>
-          <div className="header-tools">
-            <span className="coin-pill" title={copy.common.coins}>
-              <Coins size={17} aria-hidden="true" />
-              <span>{character ? number(character.coins) : '—'}</span>
-            </span>
-            <button className="signin-button" type="button" disabled={signedIn || !!pending || !character} onClick={() => void mutate('/character/signin')} title={character?.streak ? copy.header.streak(number(character.streak), character.streak === 1) : copy.header.daily}>
-              <CalendarCheck size={17} aria-hidden="true" />
-              <span>{signedIn ? copy.header.checkedIn : copy.header.checkIn}</span>
+          <div className="mobile-header-tools">
+            {coinBalance}
+            <button ref={menuButton} className="mobile-menu-toggle" type="button" aria-expanded={navigationOpen} aria-controls="site-navigation-panel" onClick={() => setNavigationLocation(navigationOpen ? undefined : location.key)}>
+              {navigationOpen ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}
+              {menuLabel}
             </button>
-            <button className="language-switch" type="button" aria-label={copy.header.switchLanguage} title={copy.header.switchLanguage} onClick={() => setLanguage(language === 'en' ? 'zh' : 'en')}>
-              <span lang="en" className={language === 'en' ? 'language-active' : undefined}>{languageLabels.en}</span>
-              <span aria-hidden="true">/</span>
-              <span lang="zh-CN" className={language === 'zh' ? 'language-active' : undefined}>{languageLabels.zh}</span>
-            </button>
+          </div>
+          <div id="site-navigation-panel" className="site-navigation-panel" data-open={navigationOpen}>
+            <nav className="site-nav" aria-label={copy.header.navigation}>
+              {links.map(({ to, label, Icon }) => (
+                <NavLink end={to === '/'} to={to} key={to} onClick={closeNavigation}>
+                  <Icon size={17} strokeWidth={2} aria-hidden="true" />
+                  <span>{copy.nav[label]}</span>
+                </NavLink>
+              ))}
+            </nav>
+            <LifeNav mobile onNavigate={closeNavigation} />
+            <div className="header-tools">
+              {coinBalance}
+              <button className="signin-button" type="button" disabled={signedIn || !!pending || !character} onClick={() => void mutate('/character/signin')} title={character?.streak ? copy.header.streak(number(character.streak), character.streak === 1) : copy.header.daily}>
+                <CalendarCheck size={17} aria-hidden="true" />
+                <span>{signedIn ? copy.header.checkedIn : copy.header.checkIn}</span>
+              </button>
+              <button className="language-switch" type="button" aria-label={copy.header.switchLanguage} title={copy.header.switchLanguage} onClick={() => {
+                setLanguage(language === 'en' ? 'zh' : 'en')
+                closeNavigation()
+              }}>
+                <span lang="en" className={language === 'en' ? 'language-active' : undefined}>{languageLabels.en}</span>
+                <span aria-hidden="true">/</span>
+                <span lang="zh-CN" className={language === 'zh' ? 'language-active' : undefined}>{languageLabels.zh}</span>
+              </button>
+              {logout && <button className="language-switch access-logout" type="button" aria-label={logoutLabel} title={logoutLabel} onClick={logout}><LogOut size={17} aria-hidden="true" /><span className="mobile-logout-label">{logoutLabel}</span></button>}
+              {logout && <BetaFeedback pathname={pathname} onOpen={closeNavigation} restoreFocus={() => menuButton.current?.focus()} />}
+            </div>
           </div>
         </div>
       </header>
@@ -256,23 +310,25 @@ function Game() {
             <button type="button" disabled={loading} onClick={() => void reload()}>{copy.common.retry}</button>
           </div>
         )}
-        <Routes>
-          <Route path="/" element={<Room game={game} event={dailyEvent?.language === language ? dailyEvent.event : null} eventError={eventError?.language === language ? errorMessage(eventError.error, language) : ''} reloadEvent={loadEvent} />} />
-          <Route path="/chat" element={<Chat game={game} />} />
-          <Route path="/games" element={<Games game={game} />} />
-          <Route path="/quests" element={<Quests game={game} />} />
-          <Route path="/story" element={<Story game={game} />} />
-          <Route path="/shop" element={<Shop game={game} />} />
-          <Route path="/wardrobe" element={<Wardrobe game={game} />} />
-          <Route path="/diary" element={<Diary />} />
-          <Route path="/outing" element={<OutingPage game={game}/>} />
-          <Route path="/garden" element={<GardenPage game={game}/>} />
-          <Route path="/kitchen" element={<KitchenPage game={game}/>} />
-          <Route path="/work" element={<WorkPage game={game}/>} />
-          <Route path="/album" element={<AlbumPage game={game}/>} />
-          <Route path="/collection" element={<CollectionPage game={game}/>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<p className="empty-state" role="status">{language === 'zh' ? '稍等一下，马上就好…' : 'Just a moment…'}</p>}>
+          <Routes>
+            <Route path="/" element={<Room game={game} event={dailyEvent?.language === language ? dailyEvent.event : null} eventError={eventError?.language === language ? errorMessage(eventError.error, language) : ''} reloadEvent={loadEvent} />} />
+            <Route path="/chat" element={<Chat game={game} />} />
+            <Route path="/games" element={<Games game={game} />} />
+            <Route path="/quests" element={<Quests game={game} />} />
+            <Route path="/story" element={<Story game={game} />} />
+            <Route path="/shop" element={<Shop game={game} />} />
+            <Route path="/wardrobe" element={<Wardrobe game={game} />} />
+            <Route path="/diary" element={<Diary />} />
+            <Route path="/outing" element={<OutingPage game={game}/>} />
+            <Route path="/garden" element={<GardenPage game={game}/>} />
+            <Route path="/kitchen" element={<KitchenPage game={game}/>} />
+            <Route path="/work" element={<WorkPage game={game}/>} />
+            <Route path="/album" element={<AlbumPage game={game}/>} />
+            <Route path="/collection" element={<CollectionPage game={game}/>} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </main>
 
       <footer className="site-footer">

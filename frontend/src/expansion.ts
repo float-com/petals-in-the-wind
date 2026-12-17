@@ -4,19 +4,25 @@ import type { Language } from './copy'
 import { roomPoseImage } from './roomActions'
 import { useLanguage } from './i18n'
 
-const artRoot = '/assets/hutao/'
+import portrait from './art/web/hutao-portrait.webp'
+import shy from './art/web/hutao-shy.webp'
+import sleep from './art/web/hutao-sleep.webp'
+import shrine from './art/web/shrine-maiden.webp'
+import magical from './art/web/magical-girl.webp'
+import christmas from './art/web/christmas.webp'
+import shrineCollage from './art/web/hutao-shrine.webp'
+import magicalCollage from './art/web/hutao-magical.webp'
+import christmasCollage from './art/web/hutao-christmas.webp'
 
 export const storyArt = {
-  default: artRoot + 'hutao-portrait.png',
-  shy: artRoot + 'hutao-shy.png',
-  sleep: artRoot + 'hutao-sleep.png',
+  default: portrait, shy, sleep,
 }
 
 export const outfitArt: Record<OutfitId, string> = {
   default: storyArt.default,
-  pajamas: artRoot + 'shrine-maiden.png',
-  gothic: artRoot + 'magical-girl.png',
-  techwear: artRoot + 'christmas.png',
+  pajamas: shrine,
+  gothic: magical,
+  techwear: christmas,
   reindeer: roomPoseImage('reindeer', 'idle'),
   jade: roomPoseImage('jade', 'idle'),
   detective: roomPoseImage('detective', 'idle'),
@@ -28,9 +34,9 @@ export const outfitArt: Record<OutfitId, string> = {
 }
 
 export const outfitCollages: Partial<Record<OutfitId, string>> = {
-  pajamas: artRoot + 'hutao-shrine.png',
-  gothic: artRoot + 'hutao-magical.png',
-  techwear: artRoot + 'hutao-christmas.png',
+  pajamas: shrineCollage,
+  gothic: magicalCollage,
+  techwear: christmasCollage,
 }
 
 export type ItemType = 'food' | 'gift' | 'furniture' | 'ingredient'
@@ -107,6 +113,7 @@ export function useLocalizedData<T>(path: string, revision?: unknown) {
 
   return {
     data: value?.language === language ? value.data : undefined,
+    lastData: value?.data,
     replace: (data: T) => setValue(current => current?.language === language ? { data, language } : current),
     error: failure?.language === language ? errorMessage(failure.error, language) : '',
     refresh,

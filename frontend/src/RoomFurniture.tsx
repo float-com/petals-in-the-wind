@@ -55,7 +55,9 @@ export function useRoomFurniture() {
   const [pending, setPending] = useState<FurnitureCode>()
   const [failure, setFailure] = useState<unknown>()
   const [selected, select] = useState<FurnitureCode>()
-  const furniture = layout.data?.furniture ?? []
+  // Translated names can arrive later. Removing the geometry in the meantime
+  // cancels the current walking route and unseats the actor.
+  const furniture = layout.lastData?.furniture ?? []
   const placed = furniture.filter(item => item.placed)
   const active = placed.find(item => item.code === selected) ?? placed[0]
   const currentLanguage = useRef(language)
@@ -79,7 +81,7 @@ export function useRoomFurniture() {
   }
 
   return {
-    furniture, placed, pending, save, select, active, loading: !layout.data && !layout.error,
+    furniture, placed, pending, save, select, active, loading: !layout.lastData && !layout.error,
     error: failure ? errorMessage(failure, language) : layout.error,
   }
 }

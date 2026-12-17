@@ -1,14 +1,22 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { translations, type Copy, type Language } from './copy'
+import { request } from './api'
+import { saveStorageKey } from './saveStorage'
 
-const storageKey = 'hutao.language'
+const localLanguageKey = saveStorageKey('language')
+const gateLanguageKey = saveStorageKey('inviteLanguage')
 
-function initialLanguage(): Language {
+function storedLanguage(key: string): Language | null {
   try {
-    return localStorage.getItem(storageKey) === 'zh' ? 'zh' : 'en'
+    const value = localStorage.getItem(key)
+    return value === 'zh' || value === 'en' ? value : null
   } catch {
-    return 'en'
+    return null
   }
+}
+
+export function storeLanguage(language: Language, saveScope: string) {
+  try { localStorage.setItem(saveStorageKey('language', saveScope), language) } catch { /* session only */ }
 }
 
 interface LanguageContextValue {
@@ -22,44 +30,63 @@ interface LanguageContextValue {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null)
 
-export function LanguageProvider({ children, localOnly = false }: { children: ReactNode; localOnly?: boolean }) {
-  const [language, updateLanguage] = useState(initialLanguage)
-  const touched = useRef(false)
+export function LanguageProvider({ children, localOnly = false, rememberLocal = false, isSessionActive, saveScope, inviteLanguage }: {
+  children: ReactNode
+  localOnly?: boolean
+  rememberLocal?: boolean
+  isSessionActive?: () => boolean
+  saveScope?: string | null
+  inviteLanguage?: Language | null
+}) {
+  const storageKey = rememberLocal ? gateLanguageKey : saveStorageKey('language', saveScope)
+  const [language, updateLanguage] = useState(() =>
+    inviteLanguage ?? storedLanguage(storageKey) ?? (rememberLocal ? storedLanguage(localLanguageKey) : null) ?? 'en',
+  )
+  const chosenLanguage = useRef<Language | null>(inviteLanguage ?? null)
   const queue = useRef(Promise.resolve())
-  const sync = (value:Language) => {
+  const activeSync = useRef<AbortController>()
+  const sync = (value: Language) => {
+    const signal = activeSync.current?.signal
+    if (!signal) return
     queue.current = queue.current.catch(()=>{}).then(async()=>{
-      const response = await fetch('/api/preferences', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language:value})})
-      if (!response.ok) throw new Error('preferences')
+      if (signal.aborted || isSessionActive?.() === false) return
+      await request('/preferences', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: value }), signal })
     }).catch(()=>{})
   }
   const setLanguage = (value: Language) => {
-    touched.current = true
+    if (isSessionActive?.() === false) return
+    chosenLanguage.current = value
     updateLanguage(value)
-    if (localOnly) return
-    try { localStorage.setItem(storageKey, value) } catch { /* session only */ }
-    sync(value)
+    if (!localOnly || rememberLocal) {
+      try { localStorage.setItem(storageKey, value) } catch { /* session only */ }
+    }
+    if (!localOnly) sync(value)
   }
   useEffect(()=>{
     if (localOnly) return
-    let active=true
+    const controller = new AbortController()
+    activeSync.current = controller
     async function hydrate() {
-      let stored: string | null = null
-      try { stored = localStorage.getItem(storageKey) } catch { /* consult server */ }
-      if (stored==='en' || stored==='zh') {sync(stored);return}
+      if (isSessionActive?.() === false) return
+      const stored = chosenLanguage.current ?? storedLanguage(storageKey)
+      if (stored) {
+        sync(stored)
+        return
+      }
       try {
-        const response=await fetch('/api/preferences')
-        if(!response.ok) return
-        const data=await response.json()
-        if(active && !touched.current && (data.language==='en'||data.language==='zh')) {
+        const data = await request<{ language: unknown }>('/preferences', { signal: controller.signal })
+        if (isSessionActive?.() !== false && !controller.signal.aborted && !chosenLanguage.current && (data.language === 'en' || data.language === 'zh')) {
           updateLanguage(data.language)
-          try {localStorage.setItem(storageKey,data.language)} catch { /* optional cache */ }
+          if (!saveScope) {
+            try { localStorage.setItem(storageKey, data.language) } catch { /* optional cache */ }
+          }
         }
       } catch { /* use the browser preference while disconnected */ }
     }
     void hydrate()
     window.addEventListener('online',hydrate)
-    return ()=>{active=false;window.removeEventListener('online',hydrate)}
-  },[localOnly])
+    return () => { controller.abort(); window.removeEventListener('online', hydrate) }
+  }, [localOnly, isSessionActive, storageKey, saveScope])
   const copy = translations[language]
 
   useEffect(() => {

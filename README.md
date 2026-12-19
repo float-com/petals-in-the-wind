@@ -68,19 +68,25 @@ npm run dev
 
 Open the [Pet Room](http://localhost:5173/). For a phone on the same Wi-Fi, use the **Network** address printed by Vite. On small screens, open **Menu** for navigation, check-in, **EN / 中文** and sign-out in the friends beta. If you change languages on the invitation screen, the choice applies to the save you open next. Otherwise each save keeps its own preference. Chat uses local dialogue and works without an API key.
 
-The backend runs migrations on startup. In the default local mode, devices connected to it share the save in the `hutao_data` volume. Photos stay in the browser that took them. To stop, press `Ctrl+C` in the Vite terminal and run `docker compose down` from the project root.
+The backend runs migrations on startup. In the default local mode, devices connected to it share the save in the `hutao_data` volume. Keep the project’s separate `photos` volume with the database. To stop, press `Ctrl+C` in the Vite terminal and run `docker compose down` from the project root.
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0008` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0009` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+
+### 3.3.0 · Room and photo storage
+
+`GET /api/room/bootstrap` returns character, layout, life, event and ghost together. The individual endpoints still work. Login allows ten failed or pending attempts per IP per minute per process. A 429 includes `Retry-After`.
+
+Send static WebP (up to 1 MiB and 2048 pixels per side, 128 MiB per player) to `PUT /api/photos/capture/{token}` with a unique UUID per shot. Retry with the same token. `GET` and `PUT /api/photos/{id}/image` read and attach originals only for the current player. Run directly with `HUTAO_PHOTO_DIR` (default `var/photos`) or keep the Compose volume at `/data/photos`. Back up both stores before upgrading.
 
 ### 3.2.2 · Preparing for the friends beta
 
-The room loads first. Other pages and poses load on demand. The original PNGs remain in the repository. The game uses [WebP copies](frontend/src/art/web) with versioned URLs. Signed-in testers can open **Menu → Beta feedback** on mobile or use the feedback button in the desktop header. A failed submission keeps the draft in the current tab. A successful one returns a receipt number.
+The room loads first. Other pages and poses load on demand. See the [archived PNGs](archive/art-originals). The game uses [WebP copies](frontend/src/art/web) with versioned URLs. Signed-in testers can open **Menu → Beta feedback** on mobile or use the feedback button in the desktop header. A failed submission keeps the draft in the current tab. A successful one returns a receipt number.
 
 The [server setup](compose.production.yaml) uses an independent database, invite-only access and HTTPS. From the repository root, copy [the configuration template](.env.production.example) to `.env.production`, set the hostname and two distinct passwords, then follow the [server guide](deploy/README.md). The template binds to loopback. The startup command is `docker compose --env-file .env.production -f compose.production.yaml up -d --build --wait`. Keep local development on the original Compose file.
 
-PostgreSQL backups run daily at 04:00 Beijing time. The default retention period is 14 days in `./var/backups` on the host. Browser-only photos need separate storage. Run `docker compose --env-file .env.production -f compose.production.yaml exec -T backend python -m app.feedback --limit 20` to review reports privately.
+PostgreSQL backups run daily at 04:00 Beijing time. The default retention period is 14 days in `./var/backups` on the host. The same tar archive includes synchronized photos and a checksum manifest. Keep any unsynced browser originals. Run `docker compose --env-file .env.production -f compose.production.yaml exec -T backend python -m app.feedback --limit 20` to review reports privately.
 
 ### Local friends beta
 
@@ -128,13 +134,13 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 
 | Where | What you can do |
 | --- | --- |
-| Room | The greeting follows Beijing time. Morning starts at 06:00, afternoon at 12:00, evening at 18:00 and late night at 22:00. One weather draw lasts all day. Sunshine adds 2 mood and rain takes 2. Spring petals, summer fireflies, autumn leaves and winter snow follow the month. Each season adds one event to the three year-round events. Your first morning care interaction earns 5 extra XP. Late-night rest restores 45 energy. |
+| Room | The greeting follows the server time zone (Beijing by default). Morning starts at 06:00, afternoon at 12:00, evening at 18:00 and late night at 22:00. One weather draw lasts all day. Sunshine adds 2 mood and rain takes 2. Spring petals, summer fireflies, autumn leaves and winter snow follow the month. Each season adds one event to the three year-round events. Your first morning care interaction earns 5 extra XP. Late-night rest restores 45 energy. |
 | Outings · `/outing` | Spend 10 energy on a walk to one of four locations. Take three walks per day with 30 minutes between them. Each walk has a 30% encounter chance until the daily encounter is found. Read the postcard, journal entry and chat message afterwards. |
 | Ghost companion · room corner | Tap your ghost to chat, rename it, or feed it. A biscuit costs 5 coins. A plum cake uses one from your bag. Three feeds per day each grant 2 bond and 10 ghost XP. The companion starts at 70 XP. Every 100 XP gives a level. From level 3, find it five times in 30 seconds for 30 coins and 20 character XP, once a day. |
 | Plum garden · `/garden` | Plant a 20-coin seed in any of three beds. A plant advances every four hours, gives three blossoms from hour 12 and one from hour 24. |
 | Kitchen · `/kitchen` | Make plum cake with two blossoms and one sugar, plum tea with one blossom and hot water, or tanghulu with two hawthorns and one sugar. Sugar, water and hawthorn cost 5, 3 and 5 coins. All three recipes finish after ten seconds. Feed homemade treats from your bag to hear their special lines. |
 | Work · `/work` | Take one shift a day. Welcoming guests takes 30 minutes for 40 coins and 3 bond. Books take 15 minutes for 25 coins and 10 XP. Patrol takes 45 minutes for 60 coins and consumes 10 energy at settlement. Leave and return to claim pay after the server deadline. |
-| Album · `/album` | Use the camera in the room to take up to five photos a day. View, enlarge, delete and star up to three favorites. The browser stores the picture in localStorage. PostgreSQL stores its caption ID, date, outfit, weather, scene and favorite status. The first meeting and the dates you reached 50 and 80 bond each earn an anniversary greeting and 50 coins on their yearly return. |
+| Album · `/album` | Use the camera in the room to take up to five photos a day. View, enlarge, delete and star up to three favorites. Open the room or album on the original browser to sync legacy images. Export the album as a self-contained bilingual HTML file. PostgreSQL stores its caption ID, date, outfit, weather, scene and favorite status. The first meeting and the dates you reached 50 and 80 bond each earn an anniversary greeting and 50 coins on their yearly return. |
 | Main story · `/story` | Auto-play, pause, look back or fast-forward. Chapters 1–3 open at 20, 50 and 80 bond. Each offers two responses. These choices last only for this reading and leave rewards unchanged. |
 | Endings · `/story` | At 100 bond, read *Plum Blossoms*. Finish chapter 4 and reach a seven-day check-in streak for *Our Promise*. Revisit choices to collect four branch endings. Reading all four opens the true ending and the 100-coin *Every Secret* medal on the endings wall. |
 | *The 77th Letter* · `/story` | Start this fan-written side story anytime, or tap Hu Tao three times in the room for a shortcut. Each of the three episodes has two paths. Your latest answer in each shapes the epilogue. Find the three glints in the illustrations for a postscript. |
@@ -152,7 +158,7 @@ The defaults are ready to use. Copy `.env.example` to `.env` in the project root
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `APP_TIMEZONE` | `Asia/Shanghai` | The midnight reset for check-ins, events, journal entries, minigame turns, and quests. |
+| `APP_TIMEZONE` | `Asia/Shanghai` | Shared game calendar, greetings, midnight resets and displayed times. |
 | `HUTAO_API_PORT` | `8000` | The host port exposed by Compose for the backend. |
 | `VITE_API_TARGET` | `http://127.0.0.1:8000` | The API proxy target. If you change the backend port, set the matching URL in `frontend/.env.local` and restart Vite. |
 | `DATABASE_URL` | `postgresql+psycopg://hutao:hutao@localhost:5432/hutao` | PostgreSQL connection URL when running FastAPI directly. Compose supplies the container URL. |
@@ -327,19 +333,25 @@ npm run dev
 
 打开[养成房间](http://localhost:5173/)。手机连上同一局域网后，访问 Vite 输出的 **Network** 地址。小屏上点右上角「菜单」可切换页面、签到、切换 **EN / 中文**，好友模式下还能退出存档。访问码页主动选择的语言会应用到接下来成功打开的存档。直接登录时沿用该档的语言偏好。聊天使用本地预设台词，开箱就能聊。
 
-后端启动时会自动迁移数据库。默认本地模式下，连到同一后端的设备共用 `hutao_data` 数据卷中的存档。照片画面保存在拍照时的浏览器里。退出时，在前端终端按 `Ctrl+C`，回到项目根目录运行 `docker compose down`。
+后端启动时会自动迁移数据库。默认本地模式下，连到同一后端的设备共用 `hutao_data` 数据卷中的存档。请一并保留独立的 `photos` 原图卷。退出时，在前端终端按 `Ctrl+C`，回到项目根目录运行 `docker compose down`。
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0008` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0009` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 3.3.0 · 小屋与相册
+
+`GET /api/room/bootstrap` 合并角色、布局、生活、事件和幽灵状态，原接口仍可用。登录按来源 IP 和进程限制，每分钟最多 10 次失败或待处理尝试，429 返回 `Retry-After`。
+
+`PUT /api/photos/capture/{token}` 以 UUID 标记一次拍摄，重试复用。只接收静态 WebP，单图最多 1 MiB，宽高均不超过 2048 像素，每人 128 MiB。`GET` 和 `PUT /api/photos/{id}/image` 只读写当前玩家的原图。直接运行时用 `HUTAO_PHOTO_DIR`（默认 `var/photos`），Compose 挂载至 `/data/photos`。升级前同时备份数据库和原图。
 
 ### 3.2.2 · 上线准备
 
-优先加载房间，其他页面和姿势按需加载。仓库保留原始 PNG，游戏使用带版本标识的 [WebP 副本](frontend/src/art/web)。好友登录后可从手机「菜单 → 内测反馈」或电脑顶部按钮提交问题和建议。失败时当前标签页保留草稿，成功后会显示反馈编号。[查看手机截图](docs/screenshots/beta-feedback-zh.png)
+优先加载房间，其他页面和姿势按需加载。仓库[归档原始 PNG](archive/art-originals)，游戏使用带版本标识的 [WebP 副本](frontend/src/art/web)。好友登录后可从手机「菜单 → 内测反馈」或电脑顶部按钮提交问题和建议。失败时当前标签页保留草稿，成功后会显示反馈编号。[查看手机截图](docs/screenshots/beta-feedback-zh.png)
 
 [服务器配置](compose.production.yaml)使用独立数据库、访问码和 HTTPS。准备上线时，在项目根目录复制[配置示例](.env.production.example)为 `.env.production`，填写主机名和两个不同的密码，按[服务器手册](deploy/README.md)检查后运行 `docker compose --env-file .env.production -f compose.production.yaml up -d --build --wait`。示例默认仅监听本机。本地开发仍用原来的 Compose 文件。
 
-PostgreSQL 每天北京时间 04:00 自动备份，默认在宿主机 `./var/backups` 保留 14 天。浏览器里的照片原图需单独保留。管理员可用 `docker compose --env-file .env.production -f compose.production.yaml exec -T backend python -m app.feedback --limit 20` 私下查看最近的反馈。
+PostgreSQL 每天北京时间 04:00 自动备份，默认在宿主机 `./var/backups` 保留 14 天。同一 tar 归档内包含已同步原图和校验清单，未同步照片仍需保留原浏览器数据。管理员可用 `docker compose --env-file .env.production -f compose.production.yaml exec -T backend python -m app.feedback --limit 20` 私下查看最近的反馈。
 
 ### 本地好友内测
 
@@ -381,13 +393,13 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 
 | 入口 | 玩法与规则 |
 | --- | --- |
-| 养成房间 | 北京时间 06、12、18、22 点分别进入早上、下午、晚上和深夜。每天抽一次天气，晴天心情 +2，雨天 −2。春季飘梅花、夏季有萤火虫、秋季落叶、冬季飘雪。每季有一个限定事件加入当日事件池。早上首次养成互动额外 +5 经验，深夜休息恢复 45 精力。 |
+| 养成房间 | 游戏时区（默认北京时间）06、12、18、22 点分别进入早上、下午、晚上和深夜。每天抽一次天气，晴天心情 +2，雨天 −2。春季飘梅花、夏季有萤火虫、秋季落叶、冬季飘雪。每季有一个限定事件加入当日事件池。早上首次养成互动额外 +5 经验，深夜休息恢复 45 精力。 |
 | 出门散步 `/outing` | 每次消耗 10 精力，随机到四个地点之一。每天 3 次，间隔 30 分钟。遇到当天首个奇遇前，每次散步有 30% 几率遇到糖葫芦奶奶、迷路幽灵、梅瓣或熟人。地点和经历会出现在明信片、日记和聊天记录里。 |
 | 房间角落的小幽灵 | 点击阿飘可改名、看台词、喂食。5 金币买小饼干，也可用背包里的梅花糕。每天喂 3 次，每次 +2 亲密度、+10 幽灵经验。初始 70 经验，满 100 升级。3 级起每天可一起捉迷藏一次，30 秒找出 5 次，得 30 金币和 20 角色经验。 |
 | 梅花园 `/garden` | 三块花圃，种子每颗 20 金币。每 4 小时长一阶，播种后第 12 小时起收 3 朵，第 24 小时起枯萎，只能收 1 朵。 |
 | 厨房 `/kitchen` | 两朵梅花和一份糖做梅花糕，一朵梅花和一份热水泡梅花茶，两份山楂和一份糖做糖葫芦。糖、热水、山楂价格分别为 5、3、5 金币。制作需 10 秒。成品进背包，自制食物有专属投喂台词。 |
 | 打工 `/work` | 每天接一单。接待客人 30 分钟得 40 金币、3 亲密度。整理账本 15 分钟得 25 金币、10 经验。夜里巡逻 45 分钟得 60 金币，结算消耗 10 精力。后端保存截止时间，回来后手动领钱。 |
-| 相册 `/album` | 房间右下角可拍照，每天 5 张。照片卡可放大、删除、最多收藏 3 张置顶。照片画面保存在拍摄时使用的浏览器，数据库保存日期、台词编号、场景、天气、服装和收藏状态。初见、亲密度首次到 50 和 80 的周年当天分别送台词和 50 金币。 |
+| 相册 `/album` | 房间右下角可拍照，每天 5 张。照片卡可放大、删除、最多收藏 3 张置顶。回到拍摄时使用的浏览器，打开房间或相册自动同步旧图。可一键导出离线双语 HTML 纪念册。数据库保存日期、台词编号、场景、天气、服装和收藏状态。初见、亲密度首次到 50 和 80 的周年当天分别送台词和 50 金币。 |
 | 主线剧情 `/story` | 支持自动播放、暂停、回看和快进。前三章在亲密度 20、50、80 时依次解锁，每章各有一次二选一。重读时可以换个回答，这些选择不另存，也不影响奖励。 |
 | 分支剧情 `/story` | 亲密度 100 解锁第四章《梅花开了》。完成第四章且连续签到 7 天解锁第五章《我们的约定》。重读可改选另一个分支，四个小结局都读过可得真结局，并在结局墙获得「全都知道了」勋章和 100 金币。 |
 | 同人外传《第七十七封信》 · `/story` | 随时可读，也可以在房间点三下小胡桃，找到外传入口。三话各有两条分支，每一话最后一次的选择共同决定尾声。找齐画中的三处闪光，信末还会多出一段附言。 |
@@ -407,7 +419,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
-| `APP_TIMEZONE` | `Asia/Shanghai` | 签到、事件、日记、小游戏次数和每日任务的零点刷新时区。 |
+| `APP_TIMEZONE` | `Asia/Shanghai` | 游戏日历、迎接、每日刷新和界面时间共用的时区。 |
 | `HUTAO_API_PORT` | `8000` | Compose 映射到宿主机的后端端口。 |
 | `VITE_API_TARGET` | `http://127.0.0.1:8000` | Vite 的 API 代理地址。修改后端端口时，把对应地址写入 `frontend/.env.local` 并重启 Vite。 |
 | `DATABASE_URL` | `postgresql+psycopg://hutao:hutao@localhost:5432/hutao` | 直接运行后端时的 PostgreSQL 连接地址。Compose 自动提供容器内地址。 |

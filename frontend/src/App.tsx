@@ -6,13 +6,11 @@ import { languageLabels, type Language } from './copy'
 import { LanguageProvider, useLanguage } from './i18n'
 import { AccessGate } from './AccessGate'
 import { BetaFeedback } from './BetaFeedback'
-import Room from './Room'
+import Room, { type RoomBootstrap } from './Room'
 import { RainPreview } from './RainPreview'
 import Quests from './Quests'
 
-import { LifeNav, CollectionPage } from './Life'
-import { OutingPage } from './Trips'
-import { AlbumPage } from './Album'
+import { LifeNav } from './Life'
 import './mobile-navigation.css'
 
 // A friend may leave the room open through an update. Let them reload only
@@ -29,6 +27,9 @@ function loadPage<P extends object>(load: () => Promise<{ default: ComponentType
   return lazy(() => load().catch(() => ({ default: PageUnavailable })))
 }
 
+const AlbumPage = loadPage(async () => ({ default: (await import('./Album')).AlbumPage }))
+const OutingPage = loadPage(async () => ({ default: (await import('./Trips')).OutingPage }))
+const CollectionPage = loadPage(async () => ({ default: (await import('./Collection')).CollectionPage }))
 const Chat = loadPage(() => import('./Chat'))
 const Wardrobe = loadPage(() => import('./Wardrobe'))
 const Diary = loadPage(() => import('./Diary'))
@@ -79,6 +80,8 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   const navigationOpen = navigationLocation === location.key
   useEffect(() => setNavigationLocation(undefined), [location.key])
   const [character, setCharacter] = useState<Character | null>(null)
+  const [bootstrap, setBootstrap] = useState<RoomBootstrap>()
+  const firstRoom = useRef(pathname === '/')
   const [dailyEvent, setDailyEvent] = useState<{ event: DailyEvent; language: Language } | null>(null)
   const [eventError, setEventError] = useState<{ error: unknown; language: Language } | null>(null)
   const [updated, setUpdated] = useState(0)
@@ -112,7 +115,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   }, [isActive])
 
   useEffect(() => {
-    if (hasCharacter) void loadEvent()
+    if (hasCharacter && !(bootstrap?.character.game_date === gameDate && dailyEvent?.language === language)) void loadEvent()
   }, [hasCharacter, gameDate, language, loadEvent])
 
   const accept = useCallback((next: Character, requestedLanguage: Language) => {
@@ -139,8 +142,15 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
     loadRequest.current = requestId
     if (!background) setLoading(true)
     try {
-      const next = await request<Character>('/character', { signal, language })
+      const seed = firstRoom.current && version === 0
+        ? await request<RoomBootstrap>('/room/bootstrap', { signal, language })
+        : undefined
+      const next = seed?.character ?? await request<Character>('/character', { signal, language })
       if (!signal?.aborted && !mutating.current && stateVersion.current === version) {
+        if (seed) {
+          setBootstrap(seed)
+          setDailyEvent({ event: seed.event, language })
+        }
         accept({ ...next, message: null, achievements: [] }, language)
       }
     } catch (error) {
@@ -179,6 +189,10 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
     const timer = window.setTimeout(() => setNotice(null), 4200)
     return () => window.clearTimeout(timer)
   }, [notice])
+
+  useEffect(() => {
+    if (pathname !== '/') setBootstrap(undefined)
+  }, [pathname])
 
   const needsAwardTranslation = awards.some(item => item.language !== language)
   useEffect(() => {
@@ -312,7 +326,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
         )}
         <Suspense fallback={<p className="empty-state" role="status">{language === 'zh' ? '稍等一下，马上就好…' : 'Just a moment…'}</p>}>
           <Routes>
-            <Route path="/" element={<Room game={game} event={dailyEvent?.language === language ? dailyEvent.event : null} eventError={eventError?.language === language ? errorMessage(eventError.error, language) : ''} reloadEvent={loadEvent} />} />
+            <Route path="/" element={!character ? <p className="empty-state" role="status">{language === 'zh' ? '正在沏茶…' : 'Steeping tea…'}</p> : <Room bootstrap={bootstrap} game={game} event={dailyEvent?.language === language ? dailyEvent.event : null} eventError={eventError?.language === language ? errorMessage(eventError.error, language) : ''} reloadEvent={loadEvent} />} />
             <Route path="/chat" element={<Chat game={game} />} />
             <Route path="/games" element={<Games game={game} />} />
             <Route path="/quests" element={<Quests game={game} />} />

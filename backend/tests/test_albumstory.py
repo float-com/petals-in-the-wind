@@ -1,5 +1,7 @@
+import os
 import unittest
 from datetime import timedelta
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -14,6 +16,8 @@ from sqlalchemy.orm import sessionmaker
 
 class AlbumStoryTests(unittest.TestCase):
     def setUp(self):
+        photos = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.dict(os.environ, HUTAO_PHOTO_DIR=photos))
         engine = create_engine("sqlite://")
         self.addCleanup(engine.dispose)
         Base.metadata.create_all(engine)

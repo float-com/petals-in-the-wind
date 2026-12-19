@@ -6,9 +6,15 @@ from typing import Literal
 from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, false, func, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from .catalog import OUTFITS
+from .chapters import StoryProgress
 from .db import Base
-from .models import Character
-from .v2progress import ZONE, as_local
+from .game_clock import ZONE, as_local
+from .inventory import PRODUCTS
+from .models import (
+    Character, Chat, Cooking, Diary, Event, GameRecord, GardenPlot,
+    Outing, Photo, StoryEnding, WorkOrder,
+)
 
 Category = Literal["care", "chat", "gift", "cook", "outing", "story", "photo"]
 STAGES = ((0, 0), (2, 1), (4, 2), (7, 2), (12, 3), (18, 3), (24, 4), (30, 4))
@@ -139,15 +145,6 @@ def profile_for(session: Session, uid: int, character: Character | None) -> Life
 
 
 def _inherit(session: Session, profile: LifeProfile, c: Character):
-    from .albumstory import Photo, StoryEnding
-    from .catalog import OUTFITS
-    from .gardenwork import Cooking, GardenPlot, WorkOrder
-    from .minigames import GameRecord
-    from .models import Chat, Diary, Event
-    from .shop import PRODUCTS
-    from .story import StoryProgress
-    from .trips import Outing
-
     uid = c.user_id
     days: dict[date, set[str]] = {}
     memories: dict[tuple[str, str], LifeMemory] = {}

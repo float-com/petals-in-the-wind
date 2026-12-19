@@ -4,7 +4,7 @@ import { roomLetter } from './letterBook'
 import { Link, useLocation } from 'react-router-dom'
 import { CloudRain } from 'lucide-react'
 import { BondEntry } from './CompanionBook'
-import { useCompanion } from './companion'
+import { useCompanion, type LifeStatus } from './companion'
 import { sceneCopy, useRoomLife } from './useRoomLife'
 import { LifeAnswers } from './RainPreview'
 import { post, type Action, type Character, type DailyEvent } from './api'
@@ -14,7 +14,7 @@ import type { GameControls } from './App'
 import { CharacterArt, type CharacterPose } from './art/CharacterArt'
 import { useLanguage } from './i18n'
 import type { Language } from './copy'
-import { useLocalizedData, type ShopCatalog } from './expansion'
+import { useLocalizedData, type RoomLayout, type ShopCatalog } from './expansion'
 import { expansionCopy } from './expansionCopy'
 import { DecorationPanel, RoomFurniture, useRoomFurniture } from './RoomFurniture'
 import { QuestSummary } from './Quests'
@@ -22,8 +22,8 @@ import { RoomSticker } from './art/RoomStickers'
 
 import { useV2 } from './v2'
 import { Almanac, timeLines, WeatherLayer } from './Life'
-import { GhostCorner } from './Trips'
-import { CameraButton } from './Album'
+import { GhostCorner, type Pet } from './GhostCorner'
+import { CameraButton } from './CameraButton'
 import { PoseRibbon, useRoomWalk, WalkFloor, WalkHint } from './RoomMovement'
 import { getRoomActions, type RoomAction } from './roomActions'
 import { dock } from './roomGeometry'
@@ -57,21 +57,30 @@ const actionPoses: Record<Action, ReactionPose> = {
   rest: 'sleep',
 }
 
+export interface RoomBootstrap {
+  character: Character
+  layout: RoomLayout
+  life: LifeStatus
+  ghost: Pet
+  event: DailyEvent
+}
+
 interface RoomProps {
+  bootstrap?: RoomBootstrap
   game: GameControls
   event: DailyEvent | null
   eventError: string
   reloadEvent: () => Promise<void>
 }
 
-export default function Room({ game, event, eventError, reloadEvent }: RoomProps) {
+export default function Room({ game, bootstrap, event, eventError, reloadEvent }: RoomProps) {
   const { copy, language, number, date } = useLanguage()
   const pack = useV2()
   const room = copy.room
   const extra = expansionCopy[language].room
   const { hash } = useLocation()
   const { character, pending, cooldown } = game
-  const companion = useCompanion(character, language, game.isActive)
+  const companion = useCompanion(character, language, game.isActive, bootstrap?.life)
   const tea = teaCopy[language]
   const [teaSettled, setTeaSettled] = useState(false)
   const [teaSave, setTeaSave] = useState<'saving' | 'failed'>()
@@ -80,7 +89,7 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
   const [ghostName, setGhostName] = useState('')
   const catalog = useLocalizedData<ShopCatalog>('/shop', game.character)
   const availableFood = catalog.data?.items.filter(item => item.item_type === 'food' && item.owned > 0) ?? []
-  const layout = useRoomFurniture()
+  const layout = useRoomFurniture(bootstrap?.layout)
   const [decorating, setDecorating] = useState(hash === '#decorate')
   const [choosingFood, setChoosingFood] = useState(hash === '#snacks')
   const [dialogue, setDialogue] = useState<Dialogue>(0)
@@ -295,7 +304,7 @@ export default function Room({ game, event, eventError, reloadEvent }: RoomProps
               life.interactWith(item)
             }} />
           <WeatherLayer a={a} scene={scene} cottage />
-          <GhostCorner game={game} onName={setGhostName} flight={flight}/>
+          <GhostCorner seed={bootstrap?.ghost} game={game} onName={setGhostName} flight={flight}/>
           <CameraButton game={game}/>
           <div className="scene-chrome">
             <div className="scene-label"><MapPin size={14} aria-hidden="true" />{room.sceneNames[scene]}</div>

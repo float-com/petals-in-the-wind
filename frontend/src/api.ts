@@ -41,6 +41,7 @@ export interface Character {
   last_sign_in: string | null
   streak: number
   signed_in_today: boolean
+  timezone?: string
   game_date: string
   cooldowns: Record<Action, number> & { chat?: number }
   achievements?: Achievement[]
@@ -124,8 +125,11 @@ export function openGameSession(saveScope: string | null, onUnauthorized: () => 
   return () => !controller.signal.aborted
 }
 
-export async function request<T>(path: string, options: RequestInit & { language?: Language } = {}): Promise<T> {
-  const { language = 'en', ...init } = options
+type RequestOptions = RequestInit & { language?: Language }
+export function request(path: string, options: RequestOptions & { responseType: 'blob' }): Promise<Blob>
+export function request<T>(path: string, options?: RequestOptions): Promise<T>
+export async function request<T>(path: string, options: RequestOptions & { responseType?: 'blob' } = {}): Promise<T | Blob> {
+  const { language = 'en', responseType, ...init } = options
   const headers = new Headers(options.headers)
   headers.set('Accept-Language', language)
   const isAuth = path.startsWith('/auth/')
@@ -149,7 +153,7 @@ export async function request<T>(path: string, options: RequestInit & { language
   signal?.throwIfAborted()
   if (response.status === 401) session?.onUnauthorized()
   await ensureOk(response, language)
-  const result: T = await response.json()
+  const result = responseType === 'blob' ? await response.blob() : await response.json()
   options.signal?.throwIfAborted()
   signal?.throwIfAborted()
   return result

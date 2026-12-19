@@ -1,4 +1,8 @@
 import argparse
+from collections import OrderedDict, deque
+from math import ceil
+from threading import Lock
+from time import monotonic
 import hashlib
 import os
 import re
@@ -16,6 +20,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from .db import SessionLocal
+from .i18n import locale_from_header
 from .models import PlayerInvite, PlayerSession, User
 
 LOCAL_USERNAME = "local-player"
@@ -187,10 +192,48 @@ def start_session(code_hash: str, previous_hash: str | None) -> tuple[int, str] 
     return user_id, token
 
 
+class LoginWindow:
+    """Limit attempts per peer, including concurrent requests still being checked."""
+
+    def __init__(self):
+        self.windows: OrderedDict[str, deque[float]] = OrderedDict()
+        self.lock = Lock()
+
+    def reserve(self, peer: str) -> tuple[float, int]:
+        with self.lock:
+            now = monotonic()
+            window = self.windows.setdefault(peer, deque())
+            self.windows.move_to_end(peer)
+            if len(self.windows) > 4096:
+                self.windows.popitem(last=False)
+            while window and now - window[0] >= 60:
+                window.popleft()
+            if len(window) >= 10:
+                return now, ceil(60 - (now - window[0]))
+            window.append(now)
+            return now, 0
+
+    def release(self, peer: str, timestamp: float) -> None:
+        with self.lock:
+            window = self.windows.get(peer)
+            if window and timestamp in window:
+                window.remove(timestamp)
+
+
+login_window = LoginWindow()
+
+
 @router.post("/login")
 async def login(request: Request) -> JSONResponse:
     if not invite_required():
         return JSONResponse(auth_status(False))
+    peer = request.client.host if request.client else "unknown"
+    timestamp, wait = login_window.reserve(peer)
+    if wait:
+        zh = locale_from_header(request.headers.get("accept-language")) == "zh"
+        response = auth_error(429, "尝试过于频繁，请稍后再试。" if zh else "Too many attempts. Try again shortly.")
+        response.headers["Retry-After"] = str(wait)
+        return response
     media_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
     if media_type != "application/json":
         return auth_error(415, "Use application/json to submit an access code.")
@@ -206,6 +249,7 @@ async def login(request: Request) -> JSONResponse:
     )
     if result is None:
         return auth_error(401, "This access code is invalid.")
+    login_window.release(peer, timestamp)
     user_id, token = result
     response = JSONResponse(auth_status(True, user_id))
     response.set_cookie(

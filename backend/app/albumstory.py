@@ -1,47 +1,24 @@
-from datetime import UTC, datetime, timedelta
-from datetime import date as CalendarDate
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
-from sqlalchemy import DateTime, ForeignKey, UniqueConstraint, func, select
-from sqlalchemy.orm import Mapped, Session, mapped_column
+from sqlalchemy import func, select
+from starlette.concurrency import run_in_threadpool
 
-from .db import Base, SessionLocal
+from . import photo_store
+from .chapters import unlock_branches
+from .db import SessionLocal
+from .game import load_game, local_date, lock_player, record_activity, snapshot
+from .game_clock import as_local
 from .i18n import RequestLocale
 from .life_records import participate, remember
-from .models import Character
+from .models import Photo, StoryEnding
 from .v2data import bundle, note_key
+from .v2progress import calendar_day, mark
 
 router = APIRouter(prefix="/api", tags=["album and stories"])
-
-
-class Photo(Base):
-    __tablename__ = "photos"
-    __table_args__ = (UniqueConstraint("user_id", "token", name="photos_user_token_key"),)
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    token: Mapped[str]
-    date: Mapped[CalendarDate]
-    outfit: Mapped[str]
-    background: Mapped[str]
-    weather: Mapped[str]
-    line_id: Mapped[int]
-    favorite: Mapped[bool] = mapped_column(default=False)
-    deleted: Mapped[bool] = mapped_column(default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-
-
-class StoryEnding(Base):
-    __tablename__ = "story_endings"
-    __table_args__ = (UniqueConstraint("user_id", "chapter", "branch"),)
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    chapter: Mapped[int]
-    branch: Mapped[str]
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class PhotoRequest(BaseModel):
@@ -77,15 +54,12 @@ def photo_view(row):
             "weather",
             "line_id",
             "favorite",
-            "created_at",
         )
-    }
+    } | {"created_at": as_local(row.created_at), "has_image": photo_store.has_image(row)}
 
 
 @router.get("/photos/list")
 def list_photos():
-    from .game import load_game, local_date
-
     with SessionLocal.begin() as session:
         uid = load_game(session).user_id
         rows = session.scalars(
@@ -101,16 +75,22 @@ def list_photos():
 
 @router.post("/photos/save")
 def save_photo(locale: RequestLocale, body: PhotoRequest | None = None):
-    from .game import load_game, local_date, snapshot
-    from .v2progress import calendar_day, mark
+    return _save_photo(locale, (body and body.token) or uuid4())
 
+
+@router.put("/photos/capture/{token}")
+async def capture_photo(token: UUID, request: Request, locale: RequestLocale):
+    data = await photo_store.read_upload(request, locale)
+    return await run_in_threadpool(_save_photo, locale, token, data)
+
+
+def _save_photo(locale: str, token: UUID, image: bytes | None = None):
     ui = bundle(locale)["albumUI"]
     with SessionLocal.begin() as session:
         character = load_game(session)
         uid = character.user_id
-        token = str((body and body.token) or uuid4())
         row = session.scalar(
-            select(Photo).where(Photo.user_id == uid, Photo.token == token)
+            select(Photo).where(Photo.user_id == uid, Photo.token == str(token)).with_for_update()
         )
         if row and row.deleted:
             raise HTTPException(404, ui["missing"])
@@ -121,7 +101,7 @@ def save_photo(locale: RequestLocale, body: PhotoRequest | None = None):
                 raise HTTPException(409, ui["full"])
             row = Photo(
                 user_id=uid,
-                token=token,
+                token=str(token),
                 date=day,
                 created_at=now,
                 outfit=character.outfit,
@@ -134,25 +114,58 @@ def save_photo(locale: RequestLocale, body: PhotoRequest | None = None):
             mark(session, character, "photo", str(row.id), locale)
             participate(session, uid, "photo", now)
             remember(session, uid, "photo", row.outfit, now)
-        return {
-            "photo": photo_view(row),
-            "character": snapshot(
-                session, character, locale=locale, message=ui["saved"]
-            ),
-        }
+        state = snapshot(session, character, locale=locale, message=ui["saved"])
+        if image is not None:
+            photo_store.validate_webp(image, locale)
+            session.flush()
+            photo_store.store_image(row, image, locale)
+        return {"photo": photo_view(row), "character": state}
 
 
 def active_photo(session, uid, photo_id, locale):
-    row = session.get(Photo, photo_id)
-    if not row or row.user_id != uid or row.deleted:
+    if not 0 < photo_id <= 2**31 - 1:
+        raise HTTPException(404, bundle(locale)["albumUI"]["missing"])
+    row = session.scalar(
+        select(Photo).where(
+            Photo.id == photo_id, Photo.user_id == uid, Photo.deleted.is_(False)
+        ).with_for_update()
+    )
+    if not row:
         raise HTTPException(404, bundle(locale)["albumUI"]["missing"])
     return row
 
 
+@router.put("/photos/{photo_id}/image")
+async def upload_photo(photo_id: int, request: Request, locale: RequestLocale):
+    data = await photo_store.read_upload(request, locale)
+    return await run_in_threadpool(_upload_photo, photo_id, data, locale)
+
+
+def _upload_photo(photo_id: int, data: bytes, locale: str):
+    with SessionLocal.begin() as session:
+        row = active_photo(session, lock_player(session), photo_id, locale)
+        photo_store.validate_webp(data, locale)
+        photo_store.store_image(row, data, locale)
+        return photo_view(row)
+
+
+@router.get("/photos/{photo_id}/image", response_class=Response)
+def get_image(photo_id: int, locale: RequestLocale):
+    with SessionLocal.begin() as session, photo_store.storage_errors(locale):
+        row = active_photo(session, lock_player(session), photo_id, locale)
+        try:
+            data = photo_store.photo_path(row).read_bytes()
+        except FileNotFoundError as exc:
+            raise HTTPException(404, bundle(locale)["albumUI"]["local"]) from exc
+    return Response(data, media_type="image/webp", headers={
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Cross-Origin-Resource-Policy": "same-origin",
+    })
+
+
 @router.post("/photos/favorite")
 def favorite_photo(body: FavoriteRequest, locale: RequestLocale):
-    from .game import load_game
-
     with SessionLocal.begin() as session:
         uid = load_game(session).user_id
         row = active_photo(session, uid, body.id, locale)
@@ -172,52 +185,18 @@ def favorite_photo(body: FavoriteRequest, locale: RequestLocale):
 
 @router.delete("/photos/{photo_id}")
 def delete_photo(photo_id: int, locale: RequestLocale):
-    from .game import load_game
-
     with SessionLocal.begin() as session:
         row = active_photo(session, load_game(session).user_id, photo_id, locale)
         row.deleted = True
         row.favorite = False
+        session.flush()
+        with photo_store.storage_errors(locale):
+            photo_store.photo_path(row).unlink(missing_ok=True)
         return {"id": photo_id}
-
-
-def unlock_branches(session: Session, character: Character):
-    from .game import local_date
-
-    rows = session.scalars(
-        select(StoryEnding).where(
-            StoryEnding.user_id == character.user_id, StoryEnding.chapter.in_((4, 5))
-        )
-    )
-    keys = {(entry.chapter, entry.branch) for entry in rows}
-
-    def remember(chapter: int, branch: str):
-        if (chapter, branch) not in keys:
-            keys.add((chapter, branch))
-            session.add(
-                StoryEnding(
-                    user_id=character.user_id,
-                    chapter=chapter,
-                    branch=branch,
-                    created_at=datetime.now(UTC),
-                )
-            )
-
-    if character.intimacy >= 100:
-        remember(4, "open")
-    active = (
-        character.last_sign_in
-        and character.last_sign_in >= local_date() - timedelta(days=1)
-    )
-    if active and character.streak >= 7 and keys.intersection({(4, "a"), (4, "b")}):
-        remember(5, "open")
-    return keys
 
 
 @router.get("/story/endings")
 def story_endings():
-    from .game import load_game
-
     with SessionLocal.begin() as session:
         keys = unlock_branches(session, load_game(session))
         return {
@@ -234,9 +213,6 @@ def story_endings():
 
 @router.post("/story/read")
 def read_story(body: StoryRequest, locale: RequestLocale):
-    from .game import load_game, record_activity, snapshot
-    from .v2progress import mark
-
     chapter, branch = body.chapter, body.branch
     ui = bundle(locale)["albumUI"]
     with SessionLocal.begin() as session:

@@ -10,7 +10,7 @@ import { WeatherLayer } from './Life'
 import type { RoomContext } from './lifeScene'
 import { getRoomActions } from './roomActions'
 import { useRoomWalk, WalkFloor } from './RoomMovement'
-import { Wisp } from './Trips'
+import { Wisp } from './GhostCorner'
 import { sceneCopy, useRoomLife, type AnswerState } from './useRoomLife'
 
 export function LifeAnswers({ answer, state }: { answer: (choice: Reply) => void; state?: AnswerState }) {

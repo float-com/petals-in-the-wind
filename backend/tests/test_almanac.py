@@ -2,7 +2,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
-from app import game
+from app import almanac, game
 from app import v2progress as life
 from app.catalog import ACHIEVEMENTS, EVENTS
 from app.db import Base
@@ -19,7 +19,7 @@ class AlmanacTests(unittest.TestCase):
         self.addCleanup(engine.dispose)
         Base.metadata.create_all(engine)
         self.sessions = sessionmaker(engine, expire_on_commit=False)
-        for module in (life, game):
+        for module in (almanac, game):
             self.enterContext(patch.object(module, "SessionLocal", self.sessions))
         actual = datetime.now(UTC)
         with self.sessions.begin() as session:
@@ -46,7 +46,7 @@ class AlmanacTests(unittest.TestCase):
             (72, 130, ["meet"]),
         )
         self.assertTrue(first.atmosphere["season_new"])
-        self.assertFalse(life.acknowledge("en").atmosphere["season_new"])
+        self.assertFalse(almanac.acknowledge("en").atmosphere["season_new"])
         self.assertEqual(game.get_character("en").coins, 130)
         with self.sessions() as s:
             self.assertEqual(len(s.scalars(select(Chat)).all()), 1)
@@ -118,7 +118,7 @@ class AlmanacTests(unittest.TestCase):
             game.snapshot(s, c, locale="en")
             self.assertEqual(c.coins, balance)
             self.assertEqual(len(s.scalars(select(Achievement)).all()), 9)
-        catalog = life.collection_status("en")
+        catalog = almanac.collection_status("en")
         self.assertEqual((catalog["collected"], catalog["total"]), (31, 31))
         self.assertEqual(len(ACHIEVEMENTS), 12)
         self.assertEqual(len(EVENTS), 7)
@@ -128,8 +128,8 @@ class AlmanacTests(unittest.TestCase):
                 self.assertFalse(any("\u4e00" <= ch <= "\u9fff" for ch in item["name"]))
 
     def test_language_preference_and_bilingual_pack(self):
-        self.assertEqual(life.preferences()["language"], "en")
-        life.set_preferences(life.LanguageChoice(language="zh"))
-        self.assertEqual(life.preferences()["language"], "zh")
+        self.assertEqual(almanac.preferences()["language"], "en")
+        almanac.set_preferences(almanac.LanguageChoice(language="zh"))
+        self.assertEqual(almanac.preferences()["language"], "zh")
         for locale in ("zh", "en"):
             self.assertEqual(sum(len(lookup(locale, p)) for p in LINE_COUNTS), 225)

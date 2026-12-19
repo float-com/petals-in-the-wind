@@ -38,8 +38,9 @@ function visitId() {
   return Array.from(bytes, (n, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + n.toString(16).padStart(2, '0')).join('')
 }
 
-export function useCompanion(character: Character | null, language: Language, isActive: () => boolean) {
-  const [status, setStatus] = useState<LifeStatus>()
+export function useCompanion(character: Character | null, language: Language, isActive: () => boolean, seed?: LifeStatus) {
+  const [status, setStatus] = useState<LifeStatus | undefined>(seed)
+  const initial = useRef({ character, language })
   const [arrival, setArrival] = useState<Arrival>()
   const [failure, setFailure] = useState<unknown>()
   const [attempt, refresh] = useState(0)
@@ -51,7 +52,7 @@ export function useCompanion(character: Character | null, language: Language, is
 
   // Polling character, changing languages or opening a still image is not a visit.
   useEffect(() => {
-    if (!initialized) return
+    if (!initialized || (seed && !attempt && initial.current.character === character && initial.current.language === language)) return
     const controller = new AbortController()
     request<LifeStatus>('/life/status', { language, signal: controller.signal })
       .then(data => {

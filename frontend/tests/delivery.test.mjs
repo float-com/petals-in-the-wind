@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 
 test('web portraits retain the original canvas and reduce transfer size', () => {
-  const originals = new URL('../public/assets/hutao/', import.meta.url)
+  const originals = new URL('../../archive/art-originals/assets/hutao/', import.meta.url)
   const names = readdirSync(originals).filter(name => name.endsWith('.png'))
   assert.ok(names.includes('hutao-portrait.png'))
   for (const name of names) {
@@ -17,5 +17,14 @@ test('web portraits retain the original canvas and reduce transfer size', () => 
     assert.deepEqual(size, [png.readUInt32BE(16), png.readUInt32BE(20)], name)
     if (png[25] === 6) assert.ok(header === 'VP8X' && webp[20] & 16, name)
     assert.ok(webp.length < png.length / 2, name)
+  }
+})
+
+test('originals are archived outside the published game', () => {
+  for (const folder of ['art', 'assets/hutao']) {
+    const dir = new URL('../public/' + folder + '/', import.meta.url)
+    assert.equal(readdirSync(dir).some(name => /\.(png|svg)$/.test(name)), false)
+    const archive = new URL('../../archive/art-originals/' + folder + '/', import.meta.url)
+    assert.equal(readdirSync(archive).filter(name => name.endsWith('.png')).length, folder === 'art' ? 8 : 11)
   }
 })

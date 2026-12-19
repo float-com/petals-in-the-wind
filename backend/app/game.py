@@ -1,8 +1,6 @@
-import os
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from math import ceil
 from random import choice
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import func, select
@@ -12,11 +10,23 @@ from sqlalchemy.orm import Session
 from . import life_records, v2progress
 from .auth import LOCAL_USERNAME, invite_required, request_identity, valid_session
 from .catalog import ACHIEVEMENTS, ACTION_LINES, BACKGROUNDS, COOLDOWNS, EVENTS, OUTFITS
+from .chapters import unlock_chapters
+from .cooking import settle_cooking
 from .db import SessionLocal
+from .game_clock import ZONE as LOCAL_ZONE
+from .game_clock import local_date
 from .game_text import localized_diary, say
 from .i18n import Locale, RequestLocale
 from .models import Achievement, Character, Diary, Event, Item, User
-from .quests import track_quest
+from .quest_rules import track_quest
+from .rewards import (
+    achievement_view,
+    change_stats,
+    gain_experience,
+    record_activity,
+    unlock_achievement,
+    update_diary,
+)
 from .schemas import (
     AchievementView,
     BackgroundView,
@@ -30,16 +40,10 @@ from .schemas import (
     UnlockRequest,
     WardrobeView,
 )
-from .story import unlock_chapters
 
 router = APIRouter(prefix="/api")
-LOCAL_ZONE = ZoneInfo(os.getenv("APP_TIMEZONE", "Asia/Shanghai"))
 PASSIVE_PERIOD = timedelta(hours=1)
 INTIMACY_PERIOD = timedelta(hours=6)
-
-
-def local_date(at: datetime | None = None) -> date:
-    return (at or datetime.now(UTC)).astimezone(LOCAL_ZONE).date()
 
 
 def lock_player(session: Session) -> int:
@@ -103,8 +107,6 @@ def load_game(session: Session) -> Character:
     apply_decay(character, now)
     update_diary(session, character, today)
     v2progress.calendar_day(session, character)
-    from .gardenwork import settle_cooking
-
     settle_cooking(session, character, now)
     return character
 
@@ -128,41 +130,6 @@ def apply_decay(character: Character, now: datetime) -> None:
         character.last_intimacy_decay_at = (
             last_intimacy_decay + idle_periods * INTIMACY_PERIOD
         )
-
-
-def update_diary(
-    session: Session, character: Character, day: date, note: str | None = None
-) -> None:
-    entry = session.scalar(
-        select(Diary).where(Diary.user_id == character.user_id, Diary.date == day)
-    )
-    if entry is None:
-        entry = Diary(user_id=character.user_id, date=day, notes=[])
-        session.add(entry)
-    if note:
-        entry.notes = [*entry.notes, note.rstrip("。")]
-    activities = "；".join(entry.notes) + "。" if entry.notes else "今天是安静的一天。"
-    entry.content = (
-        f"亲密度 {character.intimacy} · 等级 Lv.{character.level}\n{activities}"
-    )
-
-
-def record_activity(session: Session, character: Character, note: str) -> None:
-    update_diary(session, character, local_date(), note)
-
-
-def change_stats(character: Character, changes: dict[str, int]) -> None:
-    for stat, amount in changes.items():
-        value = getattr(character, stat) + amount
-        if stat in {"mood", "hunger", "energy", "intimacy"}:
-            value = min(100, max(0, value))
-        setattr(character, stat, value)
-
-
-def gain_experience(character: Character, amount: int) -> int:
-    levels, character.exp = divmod(character.exp + amount, 100)
-    character.level += levels
-    return levels
 
 
 def cooldown_left(character: Character, action: str, now: datetime) -> int:
@@ -244,51 +211,13 @@ def snapshot(
         streak=character.streak if streak_active else 0,
         signed_in_today=character.last_sign_in == today,
         game_date=today,
+        timezone=LOCAL_ZONE.key,
         cooldowns={
             action: cooldown_left(character, action, now) for action in COOLDOWNS
         },
         achievements=[*(achievements or []), *extra_awards],
         message=message,
     )
-
-
-def achievement_view(
-    code: str, unlocked_at: datetime | None, locale: Locale
-) -> AchievementView:
-    spec = ACHIEVEMENTS[code]
-    return AchievementView(
-        code=code,
-        name=spec.name.in_locale(locale),
-        description=spec.description.in_locale(locale),
-        reward=spec.reward,
-        unlocked_at=unlocked_at,
-    )
-
-
-def unlock_achievement(
-    session: Session, character: Character, code: str, locale: Locale
-) -> AchievementView | None:
-    existing = session.scalar(
-        select(Achievement.id).where(
-            Achievement.user_id == character.user_id, Achievement.code == code
-        )
-    )
-    if existing is not None:
-        return None
-
-    spec = ACHIEVEMENTS[code]
-    unlocked_at = datetime.now(UTC)
-    session.add(
-        Achievement(
-            user_id=character.user_id,
-            code=code,
-            name=spec.name.zh,
-            unlocked_at=unlocked_at,
-        )
-    )
-    character.coins += spec.reward
-    record_activity(session, character, f"获得成就「{spec.name.zh}」")
-    return achievement_view(code, unlocked_at, locale)
 
 
 def finish_action(
@@ -679,41 +608,45 @@ def event_result(event: Event, locale: Locale) -> str | None:
 def trigger_event(locale: RequestLocale) -> EventView:
     with SessionLocal.begin() as session:
         character = load_game(session)
-        event = today_event(session, character.user_id)
-        if event is None:
-            event = Event(
-                user_id=character.user_id,
-                event_code=choice(
-                    (
-                        "snack",
-                        "joke",
-                        "lantern",
-                        "season_" + v2progress.season_at(v2progress.clock()),
-                    )
-                ),
-                day=local_date(),
-            )
-            session.add(event)
-            if event.event_code.startswith("season_"):
-                v2progress.mark(
-                    session, character, "season", event.event_code[7:], locale
-                )
-            record_activity(
-                session, character, f"遇到了「{EVENTS[event.event_code].title.zh}」"
-            )
+        return event_view(session, character, locale)
 
-        spec = EVENTS[event.event_code]
-        return EventView(
-            event_code=event.event_code,
-            title=spec.title.in_locale(locale),
-            description=spec.description.in_locale(locale),
-            choices=[
-                EventOptionView(id=key, label=option.label.in_locale(locale))
-                for key, option in spec.choices.items()
-            ],
-            choice=event.choice,
-            result=event_result(event, locale),
+
+def event_view(session: Session, character: Character, locale: Locale) -> EventView:
+    event = today_event(session, character.user_id)
+    if event is None:
+        event = Event(
+            user_id=character.user_id,
+            event_code=choice(
+                (
+                    "snack",
+                    "joke",
+                    "lantern",
+                    "season_" + v2progress.season_at(v2progress.clock()),
+                )
+            ),
+            day=local_date(),
         )
+        session.add(event)
+        if event.event_code.startswith("season_"):
+            v2progress.mark(
+                session, character, "season", event.event_code[7:], locale
+            )
+        record_activity(
+            session, character, f"遇到了「{EVENTS[event.event_code].title.zh}」"
+        )
+
+    spec = EVENTS[event.event_code]
+    return EventView(
+        event_code=event.event_code,
+        title=spec.title.in_locale(locale),
+        description=spec.description.in_locale(locale),
+        choices=[
+            EventOptionView(id=key, label=option.label.in_locale(locale))
+            for key, option in spec.choices.items()
+        ],
+        choice=event.choice,
+        result=event_result(event, locale),
+    )
 
 
 @router.post("/events/choose")

@@ -1,8 +1,8 @@
-# 好友内测服务器手册 · 3.2.2
+# 好友内测服务器手册 · 3.3.0
 
 [回到项目说明](../README.md) · [服务配置](../compose.production.yaml) · [环境变量模板](../.env.production.example) · [反向代理](Caddyfile)
 
-以下是将来决定上线时的操作步骤。命令在 Linux 服务器的项目根目录执行，使用带 Compose v2 的 Docker。开发机继续用原有的 `compose.yaml`。线上项目名默认为 `hutao-friends`，首次启动会新建独立数据库和证书卷。
+以下是将来决定上线时的操作步骤。命令在 Linux 服务器的项目根目录执行，使用带 Compose v2 的 Docker。开发机继续用原有的 `compose.yaml`。线上项目名默认为 `hutao-friends`，首次启动会新建独立数据库、相册和证书卷。
 
 ## 1. 首次配置
 
@@ -23,10 +23,12 @@ openssl rand -hex 32
 | `HUTAO_HTTP_PORT` / `HUTAO_HTTPS_PORT` | 公网使用默认的 80 / 443。域名应指向本机，防火墙和安全组需允许这两个 TCP 端口，确认没有其他程序占用。 |
 | `HUTAO_DB_ADMIN_PASSWORD` | 首次初始化 PostgreSQL 和执行备份的管理员密码。 |
 | `HUTAO_GAME_PASSWORD` | 后端使用的普通数据库角色 `hutao_game` 的密码。仅在创建新数据卷时运行[初始化脚本](init-game.sql)。之后只改环境文件不会更改库内密码。 |
-| `HUTAO_BACKUP_DIR` | 默认 `./var/backups`。使用专用目录，备份脚本会将目录权限设为 `0700`。 |
+| `HUTAO_BACKUP_DIR` | 默认 `./var/backups`。每个项目都要设置独立目录，备份脚本会将目录权限设为 `0700`。同一工作区中仅改 Compose 项目名仍会共用默认宿主路径。 |
 | `BACKUP_RETENTION_DAYS` | 默认 14 天，可填 1 至 3650 的整数。 |
 
 Caddy 提供静态页面并将同域 `/api/*` 转给后端。公网证书申请和续期由 [Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https) 处理。本机 `localhost` 使用本地证书。生产配置固定启用个人访问码及 Secure 会话 Cookie。只有 Web 服务发布端口。后端信任私有网络内的代理头，请保持数据库和后端端口仅在容器网络中可用，不要把不受信任的容器接入。参见 [Caddy 反向代理](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) 和 [Uvicorn 代理设置](https://www.uvicorn.org/settings/)。
+
+两个 Compose 配置都将各自的 `photos` 卷挂到后端的 `HUTAO_PHOTO_DIR=/data/photos`。生产备份服务只读挂载该卷。Web 服务不挂载原图，读取必须经过存档鉴权。Caddy 允许两个照片 PUT 接口最多接收 2 MiB，后端单图限制 1 MiB，其余 API 请求体上限仍为 256 KB。
 
 ## 2. 启动和验收
 
@@ -64,7 +66,9 @@ hutao_friends exec -T backend python -m app.feedback --limit 20
 
 ## 4. 自动备份和恢复演练
 
-[备份服务](backup/backup.sh)按北京时间每天 04:00 生成 PostgreSQL 归档。启动后若最近一次的归档缺失，会用当前数据补做一次。失败后每分钟重试。归档先写入临时文件，校验可读后再更名。只有成功后才会清理超过保留期的自动和手动归档。请定期检查磁盘空间、备份日志和容器健康状态。
+[备份服务](backup/backup.sh)按北京时间每天 04:00 生成一个 `.tar` 文件，内含 PostgreSQL 归档 `database.dump`、`photos/<玩家编号>/<照片编号>.webp` 和 `SHA256SUMS` 校验清单。启动后若最近一次的归档缺失，会用当前数据补做一次。失败后每分钟重试。仅成功生成后才会清理超过保留期的自动和手动归档，包括旧版 `.dump`。
+
+[创建快照时](backup/snapshot.sh)会短暂锁定照片表，防止拍摄、补传或删除与复制同时进行。此时获取原图也可能要等待。只有未删除且归属匹配的原图才会入包。旧卡片可能仍在等待原浏览器上传。归档在备份目录临时组装，校验可读后再更名。请预留至少两份新归档的可用空间，定期检查备份日志和容器健康状态。
 
 ```sh
 hutao_friends exec -T backup sh /scripts/backup.sh now
@@ -72,23 +76,24 @@ hutao_friends exec -T backup sh /scripts/backup.sh health
 hutao_friends exec -T backup ls -lh /backups
 ```
 
-用上一步列出的实际文件名替换下方示例。[恢复演练](backup/restore-check.sh)会新建随机命名的临时库，导入归档、统计表数，最后清理临时库。演练只验证可恢复性，现有游戏存档保持原样。仅对自己可信的备份执行。需要真正回档时，先保留当前库，在独立环境中核对目标日期、玩家数据和版本，再决定切换。
+用上一步列出的实际文件名替换下方示例。仅对自己可信的备份执行[恢复演练](backup/restore-check.sh)。脚本在容器临时目录解包，校验文件清单和每个文件的 SHA-256，把数据库恢复到随机命名的临时库，逐张核对图片与对应玩家的有效卡片，汇报原图和卡片数量，最后清理临时库与目录。旧版 `.dump` 只恢复数据库。演练不会写入相册卷或覆盖原存档。
 
 ```sh
-hutao_friends exec -T backup sh /scripts/restore-check.sh /backups/hutao-daily-2026-12-17.dump
+hutao_friends exec -T backup sh /scripts/restore-check.sh /backups/hutao-daily-2026-12-19.tar
 ```
 
-归档采用 [PostgreSQL 16 自定义格式](https://www.postgresql.org/docs/16/app-pgdump.html)，包含游戏库中的存档、聊天、反馈及会话等数据。默认只保存在同一台主机，建议另存加密的异地副本。证书、配置文件和浏览器中的照片原图需分别保留。
+需要真正回档时，先保留当前数据库和相册卷。在独立项目中用同一份归档恢复 [PostgreSQL 16 自定义格式](https://www.postgresql.org/docs/16/app-pgdump.html)的数据库，并将解包的 `photos/` 目录内容放入该项目空白相册卷根目录。核对日期、迁移版本、玩家存档与照片后再决定切换。
+
+归档含照片、聊天、反馈和会话等私密数据。默认只保存在同一台主机，建议另存加密的异地副本。证书、配置文件和未补传的浏览器原图仍需分别保留。
 
 ## 5. 朋友试玩期间更新
 
-沿用相同的项目名、环境文件和卷。先准备已测试的版本，检查迁移说明。通知朋友先结算限时游戏，避开短暂重启。构建成功后做手动备份，确认备份成功才执行升级。
+沿用相同的项目名、环境文件和卷。先准备已测试的版本，检查迁移说明。通知朋友先结算限时游戏，避开短暂重启。切换版本前先手动备份，确认成功后再切换代码、构建和重启。特别是从 3.2.2 升级时，要在替换挂载的备份脚本之前使用旧版备份命令，新版脚本需要相册卷。
 
 ```sh
-hutao_friends config --quiet &&
-  hutao_friends build &&
-  hutao_friends exec -T backup sh /scripts/backup.sh now &&
-  hutao_friends up -d --wait
+hutao_friends exec -T backup sh /scripts/backup.sh now
+# 确认成功并切换代码后执行后续命令
+hutao_friends config --quiet && hutao_friends up -d --build --wait
 hutao_friends ps
 ```
 
@@ -98,4 +103,8 @@ hutao_friends ps
 
 Run the commands above from the repository root on a Linux host with Docker Compose v2. Copy the template once. Set a bare DNS hostname and distinct database passwords. The template listens on loopback by default. For a public release, point DNS at the host, set `HUTAO_BIND_ADDRESS=0.0.0.0` and allow TCP 80 and 443. Keep the backend and database private. Reuse the project name and volumes on updates.
 
-Section 2 defines the shell helper and starts the four services. Section 3 issues, rotates or revokes personal codes and lists private reports. Section 4 creates a manual archive and tests an existing archive in a temporary database. Daily backups run at 04:00 Beijing time, with 14 days of retention by default. Store an encrypted copy off the server. Keep browser photo originals separately. Section 5 builds the new version and backs up the database before starting the upgrade. Expect a short interruption and check a returning player's save afterward.
+Section 2 defines the shell helper and starts the four services. Section 3 issues, rotates or revokes personal codes and lists private reports. Each Compose project owns a separate `photos` volume at `HUTAO_PHOTO_DIR=/data/photos`. Only the backend can write to it. Caddy accepts up to 2 MiB on the two photo PUT routes and the backend enforces 1 MiB per image.
+
+Section 4 creates a manual archive and tests an existing archive. Daily backups run at 04:00 Beijing time, with 14 days of retention by default. Use a different `HUTAO_BACKUP_DIR` for each project. The backup process briefly blocks photo mutations while taking a snapshot. Each `.tar` contains `database.dump`, active images in `photos/` and a SHA-256 manifest. The drill checks the manifest and photo ownership using a temporary directory and database. It also accepts older database-only `.dump` files. Keep an encrypted copy off the server and retain any browser originals still awaiting upload. To recover, restore the database and the contents of `photos/` from the same bundle into a separate project with an empty photo volume. Verify both before switching.
+
+In Section 5, back up before replacing the mounted scripts or upgrading the application. The 3.2.2 containers lack the photo mount required by the new scripts. Expect a short interruption and check a returning player's save afterward.

@@ -49,9 +49,9 @@ const roomLimit = 8
 type Point = Pick<Furniture, 'x' | 'y'>
 type Changes = Partial<Pick<Furniture, 'x' | 'y' | 'placed' | 'flipped'>>
 
-export function useRoomFurniture() {
+export function useRoomFurniture(seed?: RoomLayout) {
   const { language } = useLanguage()
-  const layout = useLocalizedData<RoomLayout>('/room/layout')
+  const layout = useLocalizedData<RoomLayout>('/room/layout', undefined, seed)
   const [pending, setPending] = useState<FurnitureCode>()
   const [failure, setFailure] = useState<unknown>()
   const [selected, select] = useState<FurnitureCode>()

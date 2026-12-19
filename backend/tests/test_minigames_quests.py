@@ -133,7 +133,7 @@ class DailyProgressTests(unittest.TestCase):
                     last_intimacy_decay_at=now,
                 )
             )
-            with patch.object(quests, "sample", return_value=draw):
+            with patch("app.quest_rules.sample", return_value=draw):
                 rows = quest_rows(session, 1, day)
             self.assertEqual(
                 [(row.progress, row.completed) for row in rows],

@@ -21,7 +21,7 @@ interface GameAccess {
 
 type GateState =
   | { view: 'pending'; operation: Operation }
-  | { view: 'invite'; error?: 'invalid' | 'connection' }
+  | { view: 'invite'; error?: 'invalid' | 'connection' | 'limited' }
   | { view: 'error'; operation: 'status' | 'logout'; saveScope?: string }
   | ({ view: 'game'; sessionVersion: number; inviteLanguage: Language | null } & GameAccess)
 
@@ -77,7 +77,7 @@ export function AccessGate({ children }: { children: (props: GameAccess) => Reac
     } catch (error) {
       if (signal.aborted) return
       if (operation === 'login') {
-        setState({ view: 'invite', error: error instanceof RequestError && error.status === 401 ? 'invalid' : 'connection' })
+        setState({ view: 'invite', error: error instanceof RequestError && error.status === 401 ? 'invalid' : error instanceof RequestError && error.status === 429 ? 'limited' : 'connection' })
       } else if (operation === 'logout' && error instanceof RequestError && error.status === 401) {
         void run('status')
       } else {
@@ -110,12 +110,14 @@ const invitationCopy = {
   en: {
     title: 'Friends beta', prompt: 'Enter your invitation code to open your save.',
     code: 'Invitation code', enter: 'Enter', invalid: 'That invitation code is invalid or has been revoked.',
+    limited: 'Too many attempts. Please wait a minute before trying again.',
     connection: 'Could not reach the access service. Please try again.',
     checking: 'Checking access…', signingIn: 'Opening your save…', signingOut: 'Signing out…',
   },
   zh: {
     title: '好友内测', prompt: '输入你的邀请码，即可打开自己的存档。',
     code: '邀请码', enter: '进入', invalid: '邀请码无效或已被撤销。',
+    limited: '尝试次数过多，请等一分钟再试。',
     connection: '暂时无法连接访问服务，请重试。',
     checking: '正在检查访问权限…', signingIn: '正在打开存档…', signingOut: '正在退出…',
   },

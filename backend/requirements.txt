@@ -5,3 +5,4 @@ alembic>=1.14,<2.0
 pydantic>=2.10,<3.0
 psycopg[binary]>=3.2,<4.0
 tzdata
+Pillow>=11.3,<14

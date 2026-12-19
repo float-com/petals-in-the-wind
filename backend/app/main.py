@@ -1,3 +1,7 @@
+import json
+import logging
+from time import perf_counter
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -5,7 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import albumstory, auth, feedback, gardenwork, letters, life, trips, v2progress
+from . import bootstrap, albumstory, auth, feedback, gardenwork, letters, life, trips, almanac
 from .chat import router as chat_router
 from .db import engine
 from .game import router as game_router
@@ -21,7 +25,7 @@ if auth.invite_required():
 app = FastAPI(
     title="Little Hu Tao / 小胡桃养成所",
     description="A cozy single-player virtual pet game. / 单人陪伴养成游戏。",
-    version="3.2.2",
+    version="3.3.0",
 )
 app.middleware("http")(auth.authenticate)
 app.include_router(auth.router)
@@ -31,8 +35,29 @@ app.include_router(minigames_router)
 app.include_router(quests_router)
 app.include_router(story_router)
 app.include_router(shop_router)
-for feature in (albumstory, feedback, gardenwork, letters, life, trips, v2progress):
+for feature in (bootstrap, albumstory, feedback, gardenwork, letters, life, trips, almanac):
     app.include_router(feature.router)
+
+
+logger = logging.getLogger("uvicorn.error")
+
+
+@app.middleware("http")
+async def request_log(request: Request, call_next):
+    start = perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        # Route templates exclude invitation codes, capture tokens and query data.
+        logger.info(json.dumps({
+            "method": request.method,
+            "route": getattr(request.scope.get("route"), "path", "-"),
+            "status": status,
+            "ms": round((perf_counter() - start) * 1000, 1),
+        }))
 
 
 VALIDATION_MESSAGES = {

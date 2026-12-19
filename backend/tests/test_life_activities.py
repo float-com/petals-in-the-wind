@@ -107,9 +107,8 @@ class LifeActivityTests(unittest.TestCase):
         self.assertEqual(life.garden_status("en")["bag"]["plum"], 4)
 
     def test_recipes_settle_once_and_use_the_homemade_lines(self):
-        with patch.object(
-            quests,
-            "sample",
+        with patch(
+            "app.quest_rules.sample",
             return_value=["harvest_once", "cook_once", "homemade_once"],
         ):
             self.buy("seed", "sugar", "sugar", "hawthorn", "hawthorn")

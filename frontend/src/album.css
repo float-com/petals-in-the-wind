@@ -15,6 +15,12 @@
 }
 .camera-shutter:hover { background: #aa5264; }
 .camera-error { position: absolute; z-index: 7; inset: auto 12px 65px; padding: 12px; background: #fffcf7; border-radius: 12px; }
+.camera-error, .album-tools { display: flex; align-items: center; gap: 10px; }
+.camera-error { color: #763747; font-size: 14px; }
+.camera-error span { flex: 1; }
+.camera-error button { padding: 6px; font-weight: 700; }
+.album-tools { justify-content: flex-end; margin-bottom: 18px; }
+.album-tools button { display: inline-flex; align-items: center; gap: 8px; }
 .album-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr)); }
 .album-print { padding: 12px; width: 100%; max-width: 540px; }
 .album-image { background: #f5eadf; display: grid; place-items: center; width: 100%; border-radius: 12px; overflow: hidden; aspect-ratio: 1.6; cursor: zoom-in; }

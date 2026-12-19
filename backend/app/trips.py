@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from math import ceil
 from random import choice, random, randrange
 from typing import Literal
@@ -12,31 +12,15 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from . import game
 from .db import Base, SessionLocal
 from .i18n import Locale, RequestLocale
-from .life_records import participate, remember
-from .models import Character, Chat
-from .shop import ShopItem, inventory_item
+from .life_records import participate, remember, utc
+from .models import Character, Chat, Outing
+from .inventory import ShopItem, inventory_item
 from .v2data import bundle, note_key
-from .v2progress import as_local, mark
+from .v2progress import mark
 
 router = APIRouter(prefix="/api", tags=["walks and ghost"])
 WALK_COOLDOWN = timedelta(minutes=30)
 HIDE_TIME = timedelta(seconds=30)
-
-
-class Outing(Base):
-    __tablename__ = "outings"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
-    date: Mapped[date]
-    location: Mapped[str]
-    line: Mapped[int]
-    encounter: Mapped[str | None]
-    encounter_line: Mapped[int | None]
-    coins_delta: Mapped[int]
-    intimacy_delta: Mapped[int]
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class GhostPet(Base):
@@ -70,7 +54,7 @@ def walks(session: Session, user_id: int, now: datetime):
     wait = (
         max(
             0,
-            ceil((as_local(rows[0].created_at) + WALK_COOLDOWN - now).total_seconds()),
+            ceil((utc(rows[0].created_at) + WALK_COOLDOWN - now).total_seconds()),
         )
         if rows
         else 0
@@ -190,9 +174,7 @@ def pet_for(session: Session, c: Character) -> GhostPet:
 
 
 def feeds_left(pet: GhostPet, now: datetime) -> int:
-    if pet.last_fed_at and game.local_date(
-        as_local(pet.last_fed_at)
-    ) == game.local_date(now):
+    if pet.last_fed_at and game.local_date(pet.last_fed_at) == game.local_date(now):
         return 3 - pet.feed_count
     return 3
 
@@ -201,11 +183,9 @@ def ghost_view(session: Session, pet: GhostPet, locale: Locale):
     now = datetime.now(UTC)
     cake = inventory_item(session, pet.user_id, "plum_cake")
     homemade = inventory_item(session, pet.user_id, "homemade_plum_cake")
-    played = pet.played_at and game.local_date(
-        as_local(pet.played_at)
-    ) == game.local_date(now)
+    played = pet.played_at and game.local_date(pet.played_at) == game.local_date(now)
     seconds = (
-        max(0, (as_local(pet.played_at) + HIDE_TIME - now).total_seconds())
+        max(0, (utc(pet.played_at) + HIDE_TIME - now).total_seconds())
         if pet.played_at
         else 0
     )

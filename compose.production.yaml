@@ -42,9 +42,12 @@ services:
       APP_TIMEZONE: Asia/Shanghai
       HUTAO_MODE: invite
       HUTAO_COOKIE_SECURE: "true"
+      HUTAO_PHOTO_DIR: /data/photos
       # Only Caddy accepts requests from outside the private networks.
       FORWARDED_ALLOW_IPS: "*"
     networks: [proxy, storage]
+    volumes:
+      - photos:/data/photos
     depends_on:
       db:
         condition: service_healthy
@@ -87,11 +90,13 @@ services:
       PGDATABASE: hutao
       PGPASSWORD: ${HUTAO_DB_ADMIN_PASSWORD:?Set HUTAO_DB_ADMIN_PASSWORD}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      HUTAO_PHOTO_DIR: /data/photos
     depends_on:
       backend:
         condition: service_healthy
     volumes:
       - ./deploy/backup:/scripts:ro
+      - photos:/data/photos:ro
       - ${HUTAO_BACKUP_DIR:-./var/backups}:/backups
     healthcheck:
       test: ["CMD", "sh", "/scripts/backup.sh", "health"]
@@ -109,5 +114,6 @@ networks:
 
 volumes:
   data:
+  photos:
   certificates:
   caddy_config:

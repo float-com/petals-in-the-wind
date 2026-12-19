@@ -1,7 +1,10 @@
 import re
 
 from .catalog import ACHIEVEMENTS, BACKGROUNDS, EVENTS, OUTFITS
+from .chapters import CHAPTERS
 from .i18n import Locale
+from .inventory import PRODUCTS
+from .v2data import render_note
 
 DIARY_HEADER = re.compile(r"亲密度 ([0-9]+) · 等级 Lv\.([0-9]+)")
 QUIET_DAY = "今天是安静的一天。"
@@ -67,8 +70,6 @@ def english_diary_note(note: str) -> str:
             sentence, names = template
             return sentence.format(name=names.get(name, name))
         if prefix == "读完了剧情":
-            from .story import CHAPTERS
-
             title = next(
                 (
                     chapter.title.en
@@ -79,8 +80,6 @@ def english_diary_note(note: str) -> str:
             )
             return f"Finished the chapter “{title}”"
         if prefix in {"给小胡桃喂了", "送给小胡桃"}:
-            from .shop import PRODUCTS
-
             item = next(
                 (
                     product.name.en
@@ -95,8 +94,6 @@ def english_diary_note(note: str) -> str:
 
 
 def localized_diary(content: str, notes: list[str], locale: Locale) -> str:
-    from .v2data import render_note
-
     if locale == "zh":
         if any(note.startswith("@v2/") for note in notes):
             parts = [

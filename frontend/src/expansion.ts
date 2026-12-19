@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage, request, type Character, type OutfitId } from './api'
 import type { Language } from './copy'
 import { roomPoseImage } from './roomActions'
@@ -90,14 +90,17 @@ export interface RewardResult {
   exp_earned: number
 }
 
-export function useLocalizedData<T>(path: string, revision?: unknown) {
+export function useLocalizedData<T>(path: string, revision?: unknown, seed?: T) {
   const { language } = useLanguage()
-  const [value, setValue] = useState<{ data: T; language: Language }>()
+  const [value, setValue] = useState<{ data: T; language: Language } | undefined>(seed ? { data: seed, language } : undefined)
+  const initial = useRef({ seed, language })
   const [failure, setFailure] = useState<{ error: unknown; language: Language }>()
   const [version, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion(current => current + 1), [])
 
   useEffect(() => {
+    if (initial.current.seed && language === initial.current.language && !version) return
+    initial.current.seed = undefined
     const controller = new AbortController()
     request<T>(path, { language, signal: controller.signal })
       .then(data => {

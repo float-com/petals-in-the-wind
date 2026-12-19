@@ -6,7 +6,9 @@ from random import choice
 from sqlalchemy import select
 
 from .catalog import OUTFITS
+from .chapters import CHAPTERS
 from .game_text import say
+from .inventory import PRODUCTS
 from .life_records import LifeMemory, LifeProfile, utc
 from .models import Character
 from .v2data import bundle
@@ -32,9 +34,6 @@ MILESTONES = {
 
 
 def label(kind, key, locale):
-    from .shop import PRODUCTS
-    from .story import CHAPTERS
-
     pack = bundle(locale)
     if kind in ("outfit", "photo") and key in OUTFITS:
         return OUTFITS[key].name.in_locale(locale)

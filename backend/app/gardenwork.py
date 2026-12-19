@@ -1,20 +1,21 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from math import ceil
 from random import randrange
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import DateTime, ForeignKey, UniqueConstraint, select
-from sqlalchemy.orm import Mapped, Session, mapped_column
+from sqlalchemy import select
 
 from . import game
-from .db import Base, SessionLocal
+from .cooking import active_cooking, receive
+from .db import SessionLocal
 from .i18n import RequestLocale
-from .life_records import participate, remember
-from .models import Character
-from .quests import track_quest
-from .shop import ShopItem, inventory_item
+from .inventory import ShopItem, inventory_item
+from .life_records import participate, utc
+from .models import Cooking, GardenPlot, WorkOrder
+from .quest_rules import track_quest
 from .v2data import bundle, note_key
+from .v2progress import mark
 
 router = APIRouter(prefix="/api", tags=["garden, kitchen and work"])
 RECIPES = {
@@ -26,43 +27,6 @@ SHIFTS = {"welcome": (30, 40), "books": (15, 25), "patrol": (45, 60)}
 STEP = timedelta(hours=4)
 
 
-class GardenPlot(Base):
-    __tablename__ = "garden_plots"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    plot: Mapped[int]
-    planted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    harvested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    quantity: Mapped[int] = mapped_column(default=0)
-
-
-class Cooking(Base):
-    __tablename__ = "kitchen_recipes"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    recipe: Mapped[str]
-    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    finished: Mapped[bool] = mapped_column(default=False)
-
-
-class WorkOrder(Base):
-    __tablename__ = "work_orders"
-    __table_args__ = (UniqueConstraint("user_id", "day", name="one_order_daily"),)
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    day: Mapped[date]
-    type: Mapped[str]
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    claimed: Mapped[bool] = mapped_column(default=False)
-    reward_coins: Mapped[int]
-    line: Mapped[int | None]
-
-
-def utc(value):
-    return value if value.tzinfo else value.replace(tzinfo=UTC)
-
-
 def fail(locale, key):
     raise HTTPException(409, bundle(locale)["gardenUI"][key])
 
@@ -72,41 +36,6 @@ def spend(session, uid, code, count, locale):
     if not item or item.owned < count:
         fail(locale, "missing")
     item.owned -= count
-
-
-def receive(session, uid, code, count):
-    item = inventory_item(session, uid, code)
-    if item:
-        item.owned += count
-    else:
-        session.add(
-            ShopItem(
-                user_id=uid,
-                item_type="ingredient" if code == "plum" else "food",
-                item_code=code,
-                owned=count,
-            )
-        )
-
-
-def active_cooking(session, uid):
-    return session.scalar(
-        select(Cooking).where(Cooking.user_id == uid, ~Cooking.finished)
-    )
-
-
-def settle_cooking(session: Session, character: Character, now: datetime):
-    from .v2progress import mark
-
-    job = active_cooking(session, character.user_id)
-    if job and utc(job.ends_at) <= now:
-        job.finished = True
-        receive(session, character.user_id, "homemade_" + job.recipe, 1)
-        track_quest(
-            session, character.user_id, "cook", day=game.local_date(utc(job.ends_at))
-        )
-        mark(session, character, "cook", job.recipe, "en")
-        remember(session, character.user_id, "cook", job.recipe, utc(job.ends_at))
 
 
 def growing(session, uid):
@@ -183,8 +112,6 @@ def plant(body: PlotRequest, locale: RequestLocale):
 
 @router.post("/garden/harvest")
 def harvest(body: PlotRequest, locale: RequestLocale):
-    from .v2progress import mark
-
     with SessionLocal.begin() as session:
         c = game.load_game(session)
         row = growing(session, c.user_id).get(body.plot)
@@ -301,8 +228,6 @@ class ClaimRequest(BaseModel):
 
 @router.post("/work/claim")
 def claim(locale: RequestLocale, body: ClaimRequest | None = None):
-    from .v2progress import mark
-
     with SessionLocal.begin() as session:
         c = game.load_game(session)
         order = work_order(session, c.user_id)

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { translations, type Copy, type Language } from './copy'
+import { gameClock } from './gameClock'
 import { request } from './api'
 import { saveStorageKey } from './saveStorage'
 
@@ -42,6 +43,7 @@ export function LanguageProvider({ children, localOnly = false, rememberLocal = 
   const [language, updateLanguage] = useState(() =>
     inviteLanguage ?? storedLanguage(storageKey) ?? (rememberLocal ? storedLanguage(localLanguageKey) : null) ?? 'en',
   )
+  const [timeZone, setTimeZone] = useState('Asia/Shanghai')
   const chosenLanguage = useRef<Language | null>(inviteLanguage ?? null)
   const queue = useRef(Promise.resolve())
   const activeSync = useRef<AbortController>()
@@ -50,7 +52,8 @@ export function LanguageProvider({ children, localOnly = false, rememberLocal = 
     if (!signal) return
     queue.current = queue.current.catch(()=>{}).then(async()=>{
       if (signal.aborted || isSessionActive?.() === false) return
-      await request('/preferences', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: value }), signal })
+      const prefs = await request<{ timezone?: string }>('/preferences', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: value }), signal })
+      if (!signal.aborted && prefs.timezone) setTimeZone(prefs.timezone)
     }).catch(()=>{})
   }
   const setLanguage = (value: Language) => {
@@ -74,7 +77,8 @@ export function LanguageProvider({ children, localOnly = false, rememberLocal = 
         return
       }
       try {
-        const data = await request<{ language: unknown }>('/preferences', { signal: controller.signal })
+        const data = await request<{ language: unknown; timezone?: string }>('/preferences', { signal: controller.signal })
+        if (!controller.signal.aborted && data.timezone) setTimeZone(data.timezone)
         if (isSessionActive?.() !== false && !controller.signal.aborted && !chosenLanguage.current && (data.language === 'en' || data.language === 'zh')) {
           updateLanguage(data.language)
           if (!saveScope) {
@@ -98,19 +102,12 @@ export function LanguageProvider({ children, localOnly = false, rememberLocal = 
   const context = useMemo<LanguageContextValue>(() => {
     const locale = language === 'zh' ? 'zh-CN' : 'en-US'
     const numbers = new Intl.NumberFormat(locale)
-    const dates = new Intl.DateTimeFormat(locale, {
-      timeZone: 'Asia/Shanghai', year: 'numeric', month: 'long', day: 'numeric',
-    })
-    const times = new Intl.DateTimeFormat(locale, {
-      timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit',
-    })
     return {
       language, setLanguage, copy,
       number: value => numbers.format(value),
-      date: value => dates.format(new Date(value)),
-      time: value => times.format(new Date(value)),
+      ...gameClock(locale, timeZone),
     }
-  }, [language, copy])
+  }, [language, copy, timeZone])
 
   return <LanguageContext.Provider value={context}>{children}</LanguageContext.Provider>
 }

@@ -24,6 +24,9 @@ services:
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Shanghai}
       HUTAO_MODE: ${HUTAO_MODE:-local}
       HUTAO_COOKIE_SECURE: ${HUTAO_COOKIE_SECURE:-true}
+      HUTAO_PHOTO_DIR: /data/photos
+    volumes:
+      - photos:/data/photos
     depends_on:
       db:
         condition: service_healthy
@@ -35,3 +38,4 @@ services:
 
 volumes:
   hutao_data:
+  photos:

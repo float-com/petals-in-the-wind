@@ -6,10 +6,11 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .albumstory import StoryEnding
+from . import game
 from .db import SessionLocal
 from .i18n import RequestLocale
 from .life_records import participate, remember
+from .models import StoryEnding
 from .v2data import bundle, note_key
 
 router = APIRouter(prefix="/api/story", tags=["story"])
@@ -68,18 +69,14 @@ def _view(marks: dict[tuple[int, str], StoryEnding]) -> LetterState:
 
 @router.get("/letters")
 def get_letters() -> LetterState:
-    from .game import load_game
-
     with SessionLocal.begin() as session:
-        return _view(_marks(session, load_game(session).user_id))
+        return _view(_marks(session, game.load_game(session).user_id))
 
 
 @router.post("/letters")
 def save_letter(body: LetterRequest, locale: RequestLocale) -> LetterState:
-    from .game import load_game, record_activity
-
     with SessionLocal.begin() as session:
-        character = load_game(session)
+        character = game.load_game(session)
         marks = _marks(session, character.user_id)
         state = _view(marks)
         n, action = body.chapter, body.action
@@ -113,5 +110,5 @@ def save_letter(body: LetterRequest, locale: RequestLocale) -> LetterState:
         if (action == "finish" and not state.finished) or (
             action in ("a", "b") and not state.choices[str(n)]
         ):
-            record_activity(session, character, note_key(f"letterDiary.{n}"))
+            game.record_activity(session, character, note_key(f"letterDiary.{n}"))
         return _view(marks)

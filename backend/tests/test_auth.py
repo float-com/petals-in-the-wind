@@ -17,6 +17,7 @@ from app.models import PlayerInvite, PlayerSession, User
 
 class InviteAccessTest(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.object(auth, "login_window", auth.LoginWindow()))
         self.engine = create_engine(
             "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
         )
@@ -148,6 +149,20 @@ class InviteAccessTest(unittest.TestCase):
             self.assertEqual(self.client.post("/api/future-game").status_code, 200)
             with self.sessions() as session:
                 self.assertEqual(session.scalar(select(User.username)), "local-player")
+
+    def test_login_limit_is_per_client_and_expires(self):
+        with patch.object(auth, "monotonic", return_value=100.0):
+            for _ in range(10):
+                self.assertEqual(self.login("invalid").status_code, 401)
+            for language, message in [("zh", "频繁"), ("en", "Too many")]:
+                response = self.client.post("/api/auth/login", json={"code": "invalid"},
+                                            headers={"Accept-Language": language})
+                self.assertEqual(response.status_code, 429)
+                self.assertEqual(response.headers["Retry-After"], "60")
+                self.assertIn(message, response.json()["detail"])
+            self.assertEqual(auth.login_window.reserve("another")[1], 0)
+        with patch.object(auth, "monotonic", return_value=160.0):
+            self.assertEqual(self.login(self.issue()).status_code, 200)
 
     def test_unknown_mode_does_not_serve_local_game(self):
         with patch.dict(os.environ, HUTAO_MODE="unknown"):

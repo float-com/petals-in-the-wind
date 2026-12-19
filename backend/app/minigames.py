@@ -7,31 +7,22 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import (
-    CheckConstraint,
-    DateTime,
-    ForeignKey,
-    Index,
-    String,
-    UniqueConstraint,
-    func,
-    select,
-)
-from sqlalchemy.orm import Mapped, Session, mapped_column
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from . import game
-from .db import Base, SessionLocal
+from .db import SessionLocal
 from .game_text import say
 from .i18n import Locale, RequestLocale
 from .life_records import participate
-from .quests import track_quest
+from .models import GameRecord, Move
+from .quest_rules import track_quest
 from .schemas import CharacterView
 
 router = APIRouter(prefix="/api/games", tags=["minigames"])
 
 GameType = Literal["ghost", "rps", "blossom"]
 TimedGame = Literal["ghost", "blossom"]
-Move = Literal["rock", "paper", "scissors"]
 Outcome = Literal["win", "loss", "draw"]
 
 DAILY_LIMITS: dict[GameType, int] = {"ghost": 5, "rps": 10, "blossom": 5}
@@ -45,37 +36,6 @@ DIARY_NOTES = {
     "rps": "和小胡桃猜了一局拳",
     "blossom": "完成了一局梅花收集",
 }
-
-
-class GameRecord(Base):
-    __tablename__ = "game_records"
-    __table_args__ = (
-        Index(
-            "ix_game_records_user_game_played_at", "user_id", "game_type", "played_at"
-        ),
-        CheckConstraint(
-            "game_type IN ('ghost', 'rps', 'blossom')", name="game_records_type_valid"
-        ),
-        CheckConstraint(
-            "score >= 0 AND coins_earned >= 0 AND exp_earned >= 0 AND hunger_earned >= 0",
-            name="game_records_reward_range",
-        ),
-        UniqueConstraint("user_id", "request_id", name="game_records_request_unique"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    game_type: Mapped[str] = mapped_column(String(16))
-    score: Mapped[int] = mapped_column(default=0)
-    coins_earned: Mapped[int] = mapped_column(default=0)
-    exp_earned: Mapped[int] = mapped_column(default=0)
-    hunger_earned: Mapped[int] = mapped_column(default=0)
-    played_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    round_id: Mapped[str | None] = mapped_column(String(32), unique=True)
-    request_id: Mapped[str | None] = mapped_column(String(32))
-    player_move: Mapped[Move | None] = mapped_column(String(8))
-    hutao_move: Mapped[Move | None] = mapped_column(String(8))
 
 
 class GameLimit(BaseModel):

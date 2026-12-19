@@ -1,4 +1,3 @@
-from dataclasses import dataclass, field
 from datetime import datetime
 from random import choice
 from typing import Literal
@@ -6,7 +5,6 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import (
-    CheckConstraint,
     DateTime,
     ForeignKey,
     String,
@@ -16,47 +14,33 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from .catalog import LocalizedText as Text
 from .db import Base, SessionLocal
+from .game import change_stats, finish_action, load_game, snapshot, start_cooldown
 from .game_text import say
 from .i18n import Locale, RequestLocale
+from .inventory import (
+    FOOD_LINES,
+    GIFT_LINES,
+    PRODUCTS,
+    ItemEffect,
+    ItemType,
+    Product,
+    ShopItem,
+    inventory_item,
+)
 from .life_records import participate, remember
+from .quest_rules import track_quest
 from .schemas import CharacterView
 from .v2data import bundle
+from .v2progress import mark
 
 router = APIRouter(prefix="/api", tags=["shop and room"])
 
-ItemType = Literal["food", "gift", "furniture", "ingredient"]
-ItemEffect = Literal["hunger", "mood", "intimacy"]
 RoomPosition = Literal[
     "left_floor", "right_upper", "right_floor", "left_wall", "center_floor",
     "sleeping_area", "reading_area", "tea_area"
 ]
 MAX_PLACED_FURNITURE = 8
-
-
-class ShopItem(Base):
-    __tablename__ = "shop_items"
-    __table_args__ = (
-        UniqueConstraint("user_id", "item_code", name="shop_item_unique"),
-        CheckConstraint(
-            "item_type IN ('food', 'gift', 'furniture', 'ingredient')",
-            name="shop_item_type",
-        ),
-        CheckConstraint(
-            "owned >= 0 AND (item_type <> 'furniture' OR owned <= 1)",
-            name="shop_item_owned_range",
-        ),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    item_type: Mapped[str] = mapped_column(String(16))
-    item_code: Mapped[str] = mapped_column(String(32))
-    owned: Mapped[int] = mapped_column(default=0)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
 
 
 class RoomLayout(Base):
@@ -77,203 +61,6 @@ class RoomLayout(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
-
-
-@dataclass(frozen=True)
-class Product:
-    item_type: ItemType
-    name: Text
-    description: Text
-    price: int
-    effects: dict[ItemEffect, int] = field(default_factory=dict)
-
-
-PRODUCTS = {
-    "plum_cake": Product(
-        "food",
-        Text("梅花糕", "Plum Blossom Cake"),
-        Text(
-            "软糯的花形小糕，吃了增加 15 点饱食度。",
-            "A soft flower-shaped cake. Restores 15 fullness.",
-        ),
-        30,
-        {"hunger": 15},
-    ),
-    "tanghulu": Product(
-        "food",
-        Text("糖葫芦", "Tanghulu"),
-        Text(
-            "脆糖壳裹着酸甜山楂，增加 10 点饱食度和 5 点心情。",
-            "Tart hawthorns in a crunchy sugar shell. Restores 10 fullness and adds 5 mood.",
-        ),
-        40,
-        {"hunger": 10, "mood": 5},
-    ),
-    "milk_tea": Product(
-        "food",
-        Text("奶茶", "Milk Tea"),
-        Text(
-            "可以摇出气泡的甜奶茶，增加 5 点饱食度和 10 点心情。",
-            "Sweet milk tea with bubbles if you shake it. Restores 5 fullness and adds 10 mood.",
-        ),
-        50,
-        {"hunger": 5, "mood": 10},
-    ),
-    "plum_hairpin": Product(
-        "gift",
-        Text("梅花发卡", "Plum Blossom Hairpin"),
-        Text(
-            "一朵能戴在头发上的梅花，送出后增加 10 点亲密度。",
-            "A little blossom she can wear in her hair. Adds 10 bond when gifted.",
-        ),
-        80,
-        {"intimacy": 10},
-    ),
-    "ghost_plush": Product(
-        "gift",
-        Text("小幽灵玩偶", "Little Ghost Plush"),
-        Text(
-            "抱起来软乎乎的幽灵，送出后增加 15 点亲密度。",
-            "A soft ghost to hug. Adds 15 bond when gifted.",
-        ),
-        120,
-        {"intimacy": 15},
-    ),
-    "parlor_lantern": Product(
-        "gift",
-        Text("往生堂灯笼", "Wangsheng Parlor Lantern"),
-        Text(
-            "一盏暖暖的小灯，送出后增加 10 点心情和 5 点亲密度。",
-            "A little lantern with a warm glow. Adds 10 mood and 5 bond when gifted.",
-        ),
-        100,
-        {"mood": 10, "intimacy": 5},
-    ),
-    "wooden_table": Product(
-        "furniture",
-        Text("木桌", "Wooden Table"),
-        Text(
-            "正好放一盘点心的小木桌。点一下，看看谁来喝茶。",
-            "A little table for snacks. Tap to take a tea break.",
-        ),
-        60,
-    ),
-    "red_lantern": Product(
-        "furniture",
-        Text("红灯笼", "Red Lantern"),
-        Text(
-            "暖融融的红纸灯笼，点一下就亮起来。",
-            "Tap the red paper lantern for a warm glow.",
-        ),
-        80,
-    ),
-    "plum_bonsai": Product(
-        "furniture",
-        Text("梅花盆栽", "Potted Plum Blossom"),
-        Text(
-            "一盆初开的梅花，轻轻一碰就落下几片花瓣。",
-            "Brush the little plum tree to send petals drifting.",
-        ),
-        50,
-    ),
-    "bookshelf": Product(
-        "furniture",
-        Text("小书架", "Little Bookshelf"),
-        Text(
-            "摆满诗集的小书架，点一下让小胡桃念两句。",
-            "Tap this shelf of poetry for a rhyme from Little Hu Tao.",
-        ),
-        100,
-    ),
-    "rug": Product(
-        "furniture",
-        Text("地毯", "Rug"),
-        Text(
-            "踩起来软软的，最适合小憩。", "A soft rug for a little nap."
-        ),
-        70,
-    ),
-    "bed": Product(
-        "furniture", Text("梅纹小床", "Plum Quilt Bed"),
-        Text("盖好梅花被，听一会儿风。", "Tuck in under the plum quilt and listen to the wind."), 0,
-    ),
-    "chair": Product(
-        "furniture", Text("软垫椅", "Cushioned Chair"),
-        Text("适合坐下来慢慢翻几页书。", "A cushioned seat for reading a few pages."), 0,
-    ),
-    "tea_table": Product(
-        "furniture", Text("圆茶几", "Round Tea Table"),
-        Text("摆着两只茶杯，阿飘也有份。", "Two cups are ready, even when the guest is Wisp."), 0,
-    ),
-}
-
-
-def supply_text(key: str) -> Text:
-    return Text(bundle("zh")["gardenUI"][key], bundle("en")["gardenUI"][key])
-
-
-for code, price in {"seed": 20, "sugar": 5, "water": 3, "hawthorn": 5}.items():
-    PRODUCTS[code] = Product(
-        "ingredient", supply_text(code), supply_text(code + "Info"), price
-    )
-
-for recipe, effects in {
-    "plum_cake": {"hunger": 15},
-    "plum_tea": {"mood": 12},
-    "tanghulu": {"hunger": 10, "mood": 5},
-}.items():
-    PRODUCTS["homemade_" + recipe] = Product(
-        "food", supply_text(recipe), supply_text(recipe + "Info"), 0, effects
-    )
-
-
-FOOD_LINES = {
-    "plum_cake": (
-        Text(
-            "我最喜欢边上那朵小梅花！嗯……已经被我吃掉了。",
-            "The little blossom on the edge is my favorite! Oh… I just ate it.",
-        ),
-        Text(
-            "梅花糕闻着很香。可是肚子已经坐满啦，下一块我想留着慢慢吃。",
-            "Plum cake smells lovely. I'm all out of room, though, so I'd like to save the next piece.",
-        ),
-    ),
-    "tanghulu": (
-        Text(
-            "咔嚓！你听，糖葫芦还会帮我给冷笑话配音呢。",
-            "Crunch! Hear that? My tanghulu does its own sound effects for my terrible jokes.",
-        ),
-        Text(
-            "嘶，这颗山楂酸得我眼睛都闭起来了。下次挑颗甜一点的给我嘛。",
-            "Oof, that hawthorn was so sour I shut both eyes. Pick me a sweeter one next time?",
-        ),
-    ),
-    "milk_tea": (
-        Text(
-            "这一口我数到三颗珍珠！第四颗肯定是在杯底和小幽灵躲猫猫。",
-            "Three pearls in that sip! The fourth must be hiding at the bottom with my ghost.",
-        ),
-        Text(
-            "这杯有点甜过头啦。下回少放糖，我就能尝出茶是什么味道了。",
-            "A little too sweet for me. Less sugar next time so I can taste the tea?",
-        ),
-    ),
-}
-
-GIFT_LINES = {
-    "plum_hairpin": Text(
-        "你帮我别好发卡了吗？快看，我一摇头，春天就跟着晃！",
-        "Is the hairpin on straight? Look, now spring wiggles whenever I shake my head!",
-    ),
-    "ghost_plush": Text(
-        "小幽灵有同伴啦！喂，你可别装成玩偶偷懒，我认得出哪一个在眨眼。",
-        "My ghost has a friend! Hey, don't pretend to be the plush to get out of chores. I know which one blinks.",
-    ),
-    "parlor_lantern": Text(
-        "我把这盏灯笼挂在门口。下次你晚归，远远看见它就知道我在等你啦。",
-        "I'll hang this lantern by the front door. Come home late and you'll see from down the street that I'm waiting for you.",
-    ),
-}
 
 
 class ShopRequest(BaseModel):
@@ -377,16 +164,8 @@ def find_product(code: str, locale: Locale) -> Product:
     return product
 
 
-def inventory_item(session: Session, user_id: int, code: str) -> ShopItem | None:
-    return session.scalar(
-        select(ShopItem).where(ShopItem.user_id == user_id, ShopItem.item_code == code)
-    )
-
-
 @router.get("/shop")
 def get_shop(locale: RequestLocale) -> ShopView:
-    from .game import load_game
-
     with SessionLocal.begin() as session:
         character = load_game(session)
         ensure_starter_furniture(session, character.user_id)
@@ -415,8 +194,6 @@ def get_shop(locale: RequestLocale) -> ShopView:
 
 @router.post("/shop/buy")
 def buy_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
-    from .game import load_game, snapshot
-
     product = find_product(request.code, locale)
     if not product.price and request.code not in STARTER_FURNITURE:
         raise HTTPException(409, bundle(locale)["gardenUI"]["invalid"])
@@ -455,8 +232,6 @@ def buy_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
         else:
             item.owned += 1
         if product.item_type == "food":
-            from .v2progress import mark
-
             mark(session, character, "food", request.code, locale)
         participate(session, character.user_id)
         label = product.name.in_locale(locale)
@@ -470,8 +245,6 @@ def buy_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
 
 @router.post("/shop/use")
 def use_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
-    from .game import change_stats, finish_action, load_game, start_cooldown
-
     product = find_product(request.code, locale)
     if product.item_type == "ingredient":
         raise HTTPException(409, bundle(locale)["gardenUI"]["invalid"])
@@ -495,8 +268,6 @@ def use_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
         if feeding:
             start_cooldown(character, "feed", locale)
             if request.code.startswith("homemade_"):
-                from .quests import track_quest
-
                 track_quest(session, character.user_id, "homemade")
                 recipe = request.code.removeprefix("homemade_")
                 reaction = choice(bundle(locale)["homemade"][recipe])
@@ -608,8 +379,6 @@ def room_view(session: Session, user_id: int, locale: Locale) -> LayoutView:
 
 @router.get("/room/layout")
 def get_room_layout(locale: RequestLocale) -> LayoutView:
-    from .game import load_game
-
     with SessionLocal.begin() as session:
         character = load_game(session)
         ensure_starter_furniture(session, character.user_id)
@@ -618,8 +387,6 @@ def get_room_layout(locale: RequestLocale) -> LayoutView:
 
 @router.post("/room/layout")
 def save_room_layout(request: LayoutRequest, locale: RequestLocale) -> LayoutView:
-    from .game import load_game
-
     bounds = PLACEMENTS.get(request.code)
     if bounds is None:
         raise HTTPException(

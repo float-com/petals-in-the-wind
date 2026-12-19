@@ -12,6 +12,18 @@ https://{$HUTAO_SITE} {
 		X-Frame-Options SAMEORIGIN
 	}
 
+	@upload {
+		method PUT
+		path /api/photos/*/image /api/photos/capture/*
+	}
+	handle @upload {
+		# Leave room for the API's localized 1 MiB quota error.
+		request_body {
+			max_size 2MiB
+		}
+		reverse_proxy backend:8000
+	}
+
 	@api path /api /api/*
 	handle @api {
 		request_body {

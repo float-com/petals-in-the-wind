@@ -1,12 +1,9 @@
 """Calendar, milestones and collections for the locked local player's transaction."""
 
 import re
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from random import choice
-from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter
-from pydantic import BaseModel
 from sqlalchemy import (
     JSON,
     Date,
@@ -19,13 +16,13 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .catalog import OUTFITS
-from .db import Base, SessionLocal
-from .i18n import Locale, RequestLocale
+from .db import Base
+from .game_clock import ZONE, as_local, clock
+from .inventory import PRODUCTS, ShopItem
 from .models import Achievement, Chat, Diary, Item
+from .rewards import change_stats, gain_experience, record_activity, unlock_achievement
 from .v2data import bundle, note_key
 
-router = APIRouter(prefix="/api")
-ZONE = ZoneInfo("Asia/Shanghai")
 SEASONS = ("spring", "summer", "autumn", "winter")
 WEATHER = ("sun", "cloud", "rain", "snow", "petals")
 COLLECTION = {
@@ -46,7 +43,9 @@ TOTAL = sum(map(len, COLLECTION.values()))
 
 class CalendarDay(Base):
     __tablename__ = "calendar_days"
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     weather: Mapped[str] = mapped_column(String(12))
     morning_bonus: Mapped[bool] = mapped_column(default=False)
@@ -55,7 +54,9 @@ class CalendarDay(Base):
 
 class Progress(Base):
     __tablename__ = "almanac"
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
     milestones: Mapped[dict] = mapped_column(JSON, default=dict)
     counts: Mapped[dict] = mapped_column(JSON, default=dict)
     last_season: Mapped[str] = mapped_column(String(12), default="")
@@ -65,14 +66,10 @@ class Collection(Base):
     __tablename__ = "collections"
     __table_args__ = (UniqueConstraint("user_id", "type", "key"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     type: Mapped[str] = mapped_column(String(16))
     key: Mapped[str] = mapped_column(String(40))
     unlocked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-
-
-def clock():
-    return datetime.now(ZONE)
 
 
 def season_at(now):
@@ -92,16 +89,8 @@ def period_at(now):
     )
 
 
-def as_local(timestamp):
-    return (
-        timestamp if timestamp.tzinfo else timestamp.replace(tzinfo=UTC)
-    ).astimezone(ZONE)
-
-
 def calendar_day(session, c, now=None):
-    from .game import change_stats
-
-    day = (now or clock()).date()
+    day = as_local(now or clock()).date()
     row = session.get(CalendarDay, (c.user_id, day))
     if row is None:
         weather = choice(WEATHER)
@@ -136,8 +125,6 @@ def collect(session, c, category, key, at=None):
 
 
 def profile(session, c):
-    from .shop import ShopItem
-
     p = session.get(Progress, c.user_id)
     if p is None:
         dates = {"meet": as_local(c.created_at).date().isoformat()}
@@ -183,8 +170,6 @@ def profile(session, c):
 
 
 def award(session, c, code, locale):
-    from .game import unlock_achievement
-
     view = unlock_achievement(session, c, code, locale)
     if view:
         session.info.setdefault("v2_awards", []).append(view.code)
@@ -245,8 +230,6 @@ def remember_bond(session, c):
 
 
 def observe(session, c, locale):
-    from .game import record_activity
-
     now = clock()
     day = calendar_day(session, c, now)
     remember_bond(session, c)
@@ -291,8 +274,6 @@ def observe(session, c, locale):
 
 
 def morning(session, c, activity):
-    from .game import gain_experience
-
     now = clock()
     if period_at(now) == "morning" and activity in (
         "feed",
@@ -307,25 +288,7 @@ def morning(session, c, activity):
             gain_experience(c, 5)
 
 
-class SeasonNotice(BaseModel):
-    token: str
-
-
-@router.post("/calendar/season")
-def acknowledge(locale: RequestLocale, body: SeasonNotice | None = None):
-    from .game import load_game, snapshot
-
-    with SessionLocal.begin() as session:
-        c = load_game(session)
-        token = observe(session, c, locale)["season_token"]
-        if body is None or body.token == token:
-            profile(session, c).last_season = token
-        return snapshot(session, c, locale=locale)
-
-
 def entry_name(group, key, locale):
-    from .shop import PRODUCTS
-
     data = bundle(locale)
     if group == "outfit":
         return OUTFITS[key].name.in_locale(locale)
@@ -338,55 +301,3 @@ def entry_name(group, key, locale):
     if key in SEASONS:
         return data["common2"]["seasonEvents"][6 * SEASONS.index(key)]
     return data["tripsUI"][key].split(" · ")[0]
-
-
-@router.get("/collection/status")
-def collection_status(locale: RequestLocale):
-    from .game import load_game
-
-    with SessionLocal.begin() as session:
-        c = load_game(session)
-        info = observe(session, c, locale)
-        rows = {
-            (r.type, r.key): r.unlocked_at
-            for r in session.scalars(
-                select(Collection).where(Collection.user_id == c.user_id)
-            )
-        }
-        return {
-            "collected": info["collected"],
-            "total": TOTAL,
-            "groups": {
-                group: [
-                    {
-                        "key": key,
-                        "name": entry_name(group, key, locale),
-                        "unlocked_at": rows.get((group, key)),
-                    }
-                    for key in keys
-                ]
-                for group, keys in COLLECTION.items()
-            },
-        }
-
-
-class LanguageChoice(BaseModel):
-    language: Locale
-
-
-@router.get("/preferences")
-def preferences():
-    from .game import load_game
-
-    with SessionLocal.begin() as session:
-        return {"language": load_game(session).language}
-
-
-@router.post("/preferences")
-def set_preferences(body: LanguageChoice):
-    from .game import load_game
-
-    with SessionLocal.begin() as session:
-        c = load_game(session)
-        c.language = body.language
-        return {"language": c.language}

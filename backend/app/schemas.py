@@ -27,6 +27,7 @@ class CharacterView(BaseModel):
     streak: int
     signed_in_today: bool
     game_date: date
+    timezone: str
     cooldowns: dict[str, int]
     achievements: list[AchievementView] = Field(default_factory=list)
     message: str | None = None

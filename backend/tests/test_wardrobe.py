@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from app import game, v2progress
+from app import almanac, game, v2progress
 from app.db import Base
 from app.main import app  # noqa: F401 - register all feature tables
 from app.models import Achievement, Character, User
@@ -29,7 +29,7 @@ class WardrobeTests(unittest.TestCase):
         self.addCleanup(engine.dispose)
         Base.metadata.create_all(engine)
         self.sessions = sessionmaker(engine, expire_on_commit=False)
-        for module in (game, v2progress):
+        for module in (game, almanac):
             self.enterContext(patch.object(module, "SessionLocal", self.sessions))
         with self.sessions.begin() as session:
             session.add(User(username=game.LOCAL_USERNAME))
@@ -48,7 +48,7 @@ class WardrobeTests(unittest.TestCase):
         self.assertEqual([item.id for item in en if item.owned], ["default"])
         self.assertEqual([item.price for item in en[:4]], [0, 100, 180, 260])
         for locale, items in (("en", en), ("zh", zh)):
-            status = v2progress.collection_status(locale)
+            status = almanac.collection_status(locale)
             self.assertEqual(status["total"], 31)
             self.assertEqual(
                 [(row["key"], row["name"]) for row in status["groups"]["outfit"]],
@@ -95,7 +95,7 @@ class WardrobeTests(unittest.TestCase):
                 if group != "outfit":
                     for key in keys:
                         v2progress.collect(session, character, group, key)
-        original = v2progress.collection_status("en")
+        original = almanac.collection_status("en")
         self.assertEqual((original["collected"], original["total"]), (23, 31))
         balance = state.coins
         for item in game.get_outfits("en").outfits[4:]:
@@ -107,7 +107,7 @@ class WardrobeTests(unittest.TestCase):
             state = game.get_character("en")
             self.assertEqual((state.outfit, state.background), (item.id, "cyber"))
             self.assertIn(item.name, game.get_diary("en")[0].content)
-        final = v2progress.collection_status("en")
+        final = almanac.collection_status("en")
         self.assertEqual((final["collected"], final["total"]), (31, 31))
         self.assertEqual(
             final["groups"]["outfit"][:4], original["groups"]["outfit"][:4]

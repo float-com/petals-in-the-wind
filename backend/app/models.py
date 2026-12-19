@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 
 from sqlalchemy import (
     JSON,
@@ -179,3 +180,119 @@ class Event(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class Photo(Base):
+    __tablename__ = "photos"
+    __table_args__ = (
+        UniqueConstraint("user_id", "token", name="photos_user_token_key"),
+        Index("ix_photos_user_date", "user_id", "date"),
+        Index("ix_photos_album", "user_id", "deleted", "favorite", "created_at", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    token: Mapped[str]
+    date: Mapped[date]
+    outfit: Mapped[str]
+    background: Mapped[str]
+    weather: Mapped[str]
+    line_id: Mapped[int]
+    favorite: Mapped[bool] = mapped_column(default=False)
+    deleted: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class StoryEnding(Base):
+    __tablename__ = "story_endings"
+    __table_args__ = (UniqueConstraint("user_id", "chapter", "branch"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    chapter: Mapped[int]
+    branch: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class GardenPlot(Base):
+    __tablename__ = "garden_plots"
+    __table_args__ = (Index("ix_garden_plots_user_harvested", "user_id", "harvested_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    plot: Mapped[int]
+    planted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    harvested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    quantity: Mapped[int] = mapped_column(default=0)
+
+
+class Cooking(Base):
+    __tablename__ = "kitchen_recipes"
+    __table_args__ = (Index("ix_kitchen_recipes_user_finished", "user_id", "finished"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    recipe: Mapped[str]
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished: Mapped[bool] = mapped_column(default=False)
+
+
+class WorkOrder(Base):
+    __tablename__ = "work_orders"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="one_order_daily"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    day: Mapped[date]
+    type: Mapped[str]
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    claimed: Mapped[bool] = mapped_column(default=False)
+    reward_coins: Mapped[int]
+    line: Mapped[int | None]
+
+
+class Outing(Base):
+    __tablename__ = "outings"
+    __table_args__ = (Index("ix_outings_user_date", "user_id", "date"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    date: Mapped[date]
+    location: Mapped[str]
+    line: Mapped[int]
+    encounter: Mapped[str | None]
+    encounter_line: Mapped[int | None]
+    coins_delta: Mapped[int]
+    intimacy_delta: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+Move = Literal["rock", "paper", "scissors"]
+
+
+class GameRecord(Base):
+    __tablename__ = "game_records"
+    __table_args__ = (
+        Index(
+            "ix_game_records_user_game_played_at", "user_id", "game_type", "played_at"
+        ),
+        Index("ix_game_records_user_played", "user_id", "played_at"),
+        CheckConstraint(
+            "game_type IN ('ghost', 'rps', 'blossom')", name="game_records_type_valid"
+        ),
+        CheckConstraint(
+            "score >= 0 AND coins_earned >= 0 AND exp_earned >= 0 AND hunger_earned >= 0",
+            name="game_records_reward_range",
+        ),
+        UniqueConstraint("user_id", "request_id", name="game_records_request_unique"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    game_type: Mapped[str] = mapped_column(String(16))
+    score: Mapped[int] = mapped_column(default=0)
+    coins_earned: Mapped[int] = mapped_column(default=0)
+    exp_earned: Mapped[int] = mapped_column(default=0)
+    hunger_earned: Mapped[int] = mapped_column(default=0)
+    played_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    round_id: Mapped[str | None] = mapped_column(String(32), unique=True)
+    request_id: Mapped[str | None] = mapped_column(String(32))
+    player_move: Mapped[Move | None] = mapped_column(String(8))
+    hutao_move: Mapped[Move | None] = mapped_column(String(8))

@@ -1,6 +1,6 @@
 import { requestId } from './requestId'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Clock3, Coins, Music2, Flower2, Gamepad2, Ghost, GalleryVerticalEnd, Sparkles, Star } from 'lucide-react'
+import { Clock3, Coins, Grid2X2, Music2, Flower2, Gamepad2, Ghost, GalleryVerticalEnd, Sparkles, Star } from 'lucide-react'
 import type { GameControls } from './App'
 import { errorMessage, post, request } from './api'
 import { backgrounds, CharacterArt } from './art/CharacterArt'
@@ -8,6 +8,8 @@ import type { Language } from './copy'
 import { comboAt, nextHand, type GameAllowance, type GameResult, type GameRound, type GameSubmission, type GameType, type MemoryRound, type Move, type Series, type TimedGame } from './gamesQuests'
 import type { Difficulty, RhythmRound } from './lanternPlay'
 import { LanternArt, LanternIntro, LanternGame, LanternResult } from './LanternGame'
+import MergeBoard, { MergeArt, MergeResult } from './MergeBoard'
+import type { PlumRound } from './mergePlay'
 import MemoryBoard from './MemoryBoard'
 import { arcadeCopy } from './gamesQuestsCopy'
 import { useLanguage } from './i18n'
@@ -15,8 +17,8 @@ import { useSound } from './Sound'
 import { saveStorageKey } from './saveStorage'
 import './games-quests.css'
 
-const gameIcons = { ghost: Ghost, rps: Gamepad2, blossom: Flower2, memory: GalleryVerticalEnd, rhythm: Music2 }
-const games: GameType[] = ['rhythm', 'ghost', 'rps', 'blossom', 'memory']
+const gameIcons = { ghost: Ghost, rps: Gamepad2, blossom: Flower2, memory: GalleryVerticalEnd, rhythm: Music2, merge: Grid2X2 }
+const games: GameType[] = ['rhythm', 'merge', 'ghost', 'rps', 'blossom', 'memory']
 const moves: Move[] = ['rock', 'paper', 'scissors']
 
 type Phase =
@@ -25,6 +27,7 @@ type Phase =
   | { step: 'timed'; game: TimedGame; round: GameRound; started: number; hits: string[] }
   | { step: 'tune'; game: 'rhythm' }
   | { step: 'song'; game: 'rhythm'; round: RhythmRound; started: number }
+  | { step: 'merge'; game: 'merge'; round: PlumRound }
   | { step: 'memory'; game: 'memory'; round: MemoryRound }
   | { step: 'settling'; game: GameType }
   | { step: 'failed'; game: GameType; submission: GameSubmission }
@@ -153,6 +156,11 @@ export default function Games({ game }: { game: GameControls }) {
         setPhase({ step: 'song', game: id, round, started: performance.now() - round.elapsed_ms })
         return
       }
+      if (id === 'merge') {
+        const round = await post<PlumRound>('/games/start', { game_type: id, request_id: requestId() }, requestLanguage.current)
+        setPhase({ step: 'merge', game: id, round })
+        return
+      }
       if (id === 'memory') {
         const round = await post<MemoryRound>('/games/start', { game_type: id }, requestLanguage.current)
         setPhase({ step: 'memory', game: id, round })
@@ -250,6 +258,8 @@ export default function Games({ game }: { game: GameControls }) {
           {phase.step === 'tune' && <LanternIntro start={difficulty => void start('rhythm', difficulty)} busy={!!starting} leave={exit}/>}
           {phase.step === 'song' && <LanternGame round={phase.round} started={phase.started} pending={!!game.pending}
             onFinish={() => void settle({ game_type: 'rhythm', round_id: phase.round.round_id })}/>}
+          {phase.step === 'merge' && <MergeBoard initial={phase.round} pending={!!game.pending} leave={exit}
+            finish={revision => void settle({ game_type: 'merge', round_id: phase.round.round_id, revision })}/>}
           {phase.step === 'memory' && <MemoryBoard initial={phase.round} onExit={exit} pending={!!game.pending}
             onFinish={() => void settle({ game_type: 'memory', round_id: phase.round.round_id })} />}
           {phase.step === 'timed' && (
@@ -296,8 +306,9 @@ export default function Games({ game }: { game: GameControls }) {
                   <MoveResult move={phase.result.move} label={text.yourMove} name={text.moves[phase.result.move]} />
                   <MoveResult move={phase.result.hutao_move} label={text.herMove} name={text.moves[phase.result.hutao_move]} />
                 </div>
-              ) : <p className="arcade-result-points">{phase.game === 'memory' ? text.pairs : phase.game === 'rhythm' ? text.score : text.points} <strong>{number(phase.result.score)}</strong>
-                {phase.game !== 'memory' && <> · {text.best} <strong>{number(phase.result.best_combo)}</strong></>}</p>}
+              ) : <p className="arcade-result-points">{phase.game === 'memory' ? text.pairs : phase.game === 'rhythm' || phase.game === 'merge' ? text.score : text.points} <strong>{number(phase.result.score)}</strong>
+                {phase.game !== 'memory' && phase.game !== 'merge' && <> · {text.best} <strong>{number(phase.result.best_combo)}</strong></>}</p>}
+              {phase.result.merge && <MergeResult board={phase.result.merge}/>}
               {phase.result.grades && <LanternResult grades={phase.result.grades}/>}
               <dl className="arcade-rewards">
                 <div><dt><Coins size={16} aria-hidden="true" />{text.coins}</dt><dd>+{number(phase.result.coins_earned)}</dd></div>
@@ -317,11 +328,11 @@ export default function Games({ game }: { game: GameControls }) {
       {!phase && roundError && <p className="inline-error" role="alert">{errorMessage(roundError.cause, language)}</p>}
       {(!available && !loadError) && <p className="empty-state" role="status">{text.loading}</p>}
       <div className="arcade-card-grid">
-        {games.filter(id => id !== 'rhythm' || (phase?.step !== 'tune' && phase?.step !== 'song')).map(id => {
+        {games.filter(id => !inProgress || (id !== 'rhythm' && id !== 'merge')).map(id => {
           const Icon = gameIcons[id]
           const { allowance, wait } = allowed(id)
           return <article key={id} className={'surface arcade-card arcade-' + id}>
-            {id === 'rhythm' ? <LanternArt/> : <span className="arcade-emblem" aria-hidden="true"><Icon size={27} /></span>}
+            {id === 'rhythm' ? <LanternArt/> : id === 'merge' ? <MergeArt/> : <span className="arcade-emblem" aria-hidden="true"><Icon size={27} /></span>}
             <h2>{text.games[id].name}</h2>
             <p>{text.games[id].rules}</p>
             {(id === 'blossom' || id === 'ghost') && <p>{text.comboHint}</p>}

@@ -4,22 +4,9 @@
 }
 
 .arcade-card.arcade-rhythm {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0 23px;
   background-image: radial-gradient(ellipse at 0 20%, var(--gold-wash), transparent 58%), linear-gradient(108deg, transparent 62%, var(--wood));
 }
 .arcade-rhythm .lantern-art { width: 118px; grid-row: 1 / 4; }
-.arcade-card.arcade-rhythm h2 { margin: 0; }
-.arcade-card.arcade-rhythm footer {
-  grid-area: 1 / 3 / 4 / 4;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-}
-
 .lantern-intro {
   display: flex;
   align-items: center;
@@ -136,9 +123,7 @@
 .lantern-keys .lit b, .lantern-keys button:active b { color: #713430; background: #ffe9a8; box-shadow: 0 0 23px #ffca72; }
 
 @media (max-width: 700px) {
-  .arcade-card.arcade-rhythm { grid-template-columns: auto 1fr; gap: 8px 12px; }
   .arcade-card.arcade-rhythm .lantern-art { grid-row: 1; width: 67px; }
-  .arcade-card.arcade-rhythm p, .arcade-card.arcade-rhythm footer { grid-area: auto / 1 / auto / -1; flex-direction: row; margin-top: 0; align-items: center; }
   .lantern-intro .lantern-art { display: none; }
   .lantern-status { font-size: 12px; }
   .lantern-status strong { font-size: 14px; }

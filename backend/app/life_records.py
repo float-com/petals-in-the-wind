@@ -144,6 +144,19 @@ def profile_for(session: Session, uid: int, character: Character | None) -> Life
     return profile
 
 
+def diary_items() -> dict[str, tuple[str, str]]:
+    actions = {
+        "给小胡桃准备了点心": ("food", "basic"),
+        **{f"给小胡桃换上了「{v.name.zh}」": ("outfit", k) for k, v in OUTFITS.items()},
+    }
+    for key, item in PRODUCTS.items():
+        if item.item_type == "gift":
+            actions[f"送给小胡桃「{item.name.zh}」"] = ("gift", key)
+        elif item.item_type == "food":
+            actions[f"给小胡桃喂了「{item.name.zh}」"] = ("food", key)
+    return actions
+
+
 def _inherit(session: Session, profile: LifeProfile, c: Character):
     uid = c.user_id
     days: dict[date, set[str]] = {}
@@ -221,15 +234,7 @@ def _inherit(session: Session, profile: LifeProfile, c: Character):
         save("letter" if 6 <= row.chapter <= 9 else "story", key, row.created_at)
 
     # Only exact, successful action notes count. The index preserves ordering within a date.
-    actions = {
-        "给小胡桃准备了点心": ("food", "basic"),
-        **{f"给小胡桃换上了「{v.name.zh}」": ("outfit", k) for k, v in OUTFITS.items()},
-    }
-    for key, item in PRODUCTS.items():
-        if item.item_type == "gift":
-            actions[f"送给小胡桃「{item.name.zh}」"] = ("gift", key)
-        elif item.item_type == "food":
-            actions[f"给小胡桃喂了「{item.name.zh}」"] = ("food", key)
+    actions = diary_items()
     for day, notes in session.execute(
         select(Diary.date, Diary.notes).where(Diary.user_id == uid)
     ):

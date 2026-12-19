@@ -69,6 +69,7 @@ export const arcadeCopy: Record<Language, ArcadeCopy> = {
     title: 'Mini Games',
     subtitle: 'Pick a game with Little Hu Tao. Wisp has hidden a pair of cards just for you.',
     games: {
+      merge: { name: '2048 · Wisp Merge', rules: 'Slide matching blossoms together. Meet Wisp at 64 and light a golden lantern at 2048. Pick up your board anytime.', points: 'Top tile sets the prize · Up to 64 coins and 8 XP' },
       ghost: { name: 'Ghost Catch', rules: 'Tap the little ghosts before they hide. You have 30 seconds. Tapping an empty spot costs nothing.', points: '+5 coins and +2 XP per ghost' },
       rps: { name: 'Rock, Paper, Scissors', rules: 'Pick a hand and find out what Little Hu Tao has up her sleeve.', points: 'Win +10 coins and +3 XP · Draw +5 coins · Loss +1 XP' },
       blossom: { name: 'Plum Blossom Pick', rules: 'Gather falling blossoms for 30 seconds. Little Hu Tao is only joking when she says they’re snacks.', points: '+3 coins and +1 fullness per blossom' },
@@ -123,6 +124,7 @@ export const arcadeCopy: Record<Language, ArcadeCopy> = {
     title: '小游戏',
     subtitle: '和小胡桃挑一局游戏吧。阿飘也悄悄藏进了两张牌里。',
     games: {
+      merge: { name: '2048 · 往生幽幽合合成', rules: '滑动相同的梅花，合到 64 遇见阿飘，合到 2048 点亮金梅灯。棋盘自动保存，随时续玩。', points: '按最大合成结算，最高 64 金币和 8 经验' },
       ghost: { name: '抓小幽灵', rules: '小幽灵一冒头就点它，限时 30 秒，点到空地也没关系。', points: '每抓到 1 只，+5 金币、+2 经验' },
       rps: { name: '猜拳', rules: '选石头、剪刀或布，看看小胡桃这回打算出什么。', points: '胜 +10 金币、+3 经验 · 平 +5 金币 · 负 +1 经验' },
       blossom: { name: '梅花收集', rules: '在 30 秒内收集飘落的梅花。小胡桃说梅花能吃，只是在开玩笑。', points: '每收集 1 朵，+3 金币、+1 饱食度' },

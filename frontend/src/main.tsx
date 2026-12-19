@@ -21,3 +21,10 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+if (import.meta.env.PROD && window.isSecureContext && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    // Registration is optional. Private browsing may disallow persistent storage.
+    void navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
+  }, { once: true })
+}

@@ -1,8 +1,9 @@
+import type { PlumBoard } from './mergePlay'
 import type { SongResult } from './lanternPlay'
 import type { Character } from './api'
 import type { Language } from './copy'
 
-export type GameType = 'ghost' | 'rps' | 'blossom' | 'memory' | 'rhythm'
+export type GameType = 'ghost' | 'rps' | 'blossom' | 'memory' | 'rhythm' | 'merge'
 export type TimedGame = 'ghost' | 'blossom'
 export type Move = 'rock' | 'paper' | 'scissors'
 export type Outcome = 'win' | 'loss' | 'draw'
@@ -59,6 +60,7 @@ export type GameSubmission =
   | { game_type: TimedGame; round_id: string; hits: string[] }
   | { game_type: 'rhythm'; round_id: string }
   | { game_type: 'memory'; round_id: string }
+  | { game_type: 'merge'; round_id: string; revision: number }
   | { game_type: 'rps'; move: Move; request_id: string }
 
 export interface GameResult {
@@ -66,6 +68,7 @@ export interface GameResult {
   score: number
   best_combo: number
   grades?: SongResult | null
+  merge?: PlumBoard | null
   coins_earned: number
   exp_earned: number
   hunger_earned: number

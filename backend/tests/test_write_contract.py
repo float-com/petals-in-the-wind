@@ -9,7 +9,7 @@ from uuid import uuid4
 import httpx
 from sqlalchemy import func, select
 
-from app import auth, game, gardenwork, minigames, quest_rules, shop, trips, v2progress
+from app import auth, game, gardenwork, merge_game, minigames, quest_rules, shop, trips, v2progress
 from app.focus import Study
 from app.main import app
 from app.models import (
@@ -91,6 +91,7 @@ class WriteContract(IsolatedPostgres):
             ("games/play", {"game_type": "rps", "move": "rock"}),
             ("focus/control", {"action": "stop", "revision": False, "token": token()}),
             ("garden/water", {"plot": 4, "plant_id": 2**32, "step": -1}),
+            ("games/merge", {"revision": True, "direction": "down", "cells": [2048]}),
             ("games/rhythm/tap", {"index": -1, "round_id": -1, "offset_ms": -1, "lane": 9}),
         ):
             result = await self.client.post("/api/" + path, json=data)
@@ -222,6 +223,17 @@ class WriteContract(IsolatedPostgres):
             self.assertEqual({r["grade"] for r in grades}, {"perfect"})
             now.return_value += timedelta(seconds=song["duration_seconds"])
             await act("games/play", {"game_type": "rhythm", "round_id": song["round_id"]})
+        opening = merge_game.deal() | {"cells": [4, 4] + [0] * 14}
+        with patch.object(merge_game, "deal", return_value=opening):
+            puzzles = await act("games/start", {"game_type": "merge", "request_id": token()})
+        self.assertEqual(len({r["round_id"] for r in puzzles}), 1)
+        puzzle = puzzles[0]["round_id"]
+        boards = await act("games/merge", {"round_id": puzzle, "revision": 0, "direction": "left"})
+        self.assertTrue(all(b == boards[0] for b in boards))
+        self.assertEqual((boards[0]["revision"], boards[0]["score"]), (1, 8))
+        before = self.balance()
+        await act("games/play", {"game_type": "merge", "round_id": puzzle, "revision": 1})
+        self.assertEqual(self.balance(), before + 1)
         memory = (await act("games/start", {"game_type": "memory"}))[0]
         await act("games/flip", {"round_id": memory["round_id"], "turn": 0, "index": 0}, allowed=(200, 409))
 

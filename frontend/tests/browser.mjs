@@ -361,7 +361,101 @@ async function fireflyBook(page) {
   await page.locator('[data-chapter="11"]:enabled').waitFor()
 }
 
+async function mergePuzzle(page) {
+  const start = async () => (await (await submit(page, '.arcade-card.arcade-merge button', 'games/start')).json())
+  const round = await start()
+  const area = page.locator('.merge-frame')
+  await area.waitFor()
+  const index = round.merge.cells.findIndex(Boolean)
+  const left = index % 4 > 0
+  const move = left ? 'Left' : 'Right'
+  const played = page.waitForResponse(r => r.url().endsWith('/api/games/merge'))
+  if (phone(page)) {
+    const touch = await page.context().newCDPSession(page)
+    const {x,y,width,height} = await area.boundingBox()
+    for (const [type, step] of [['touchStart', 0], ['touchMove', 1], ['touchEnd', 1]]) {
+      await touch.send('Input.dispatchTouchEvent', { type,
+        touchPoints: type === 'touchEnd' ? [] : [{x: x + width / 2 + step * (left ? -70 : 70), y: y + height / 2}] })
+    }
+    await touch.detach()
+  } else {
+    await area.focus()
+    await page.keyboard.press('Arrow' + move)
+  }
+  const board = await (await played).json()
+  assert.equal(board.revision, round.merge.revision + 1)
+  await page.locator('.merge-leave').click()
+  const again = await start()
+  assert.equal(again.round_id, round.round_id)
+  assert.deepEqual(again.merge, board)
+  await page.locator('.merge-collect').click()
+  const result = await (await submit(page, '.merge-confirm', 'games/play')).json()
+  assert.equal(result.coins_earned, board.coins)
+  assert.equal(result.exp_earned, board.exp)
+  await page.locator('.merge-summary').waitFor()
+  await capture(page, 'merge-result')
+  await page.locator('.arcade-result .arcade-back').click()
+}
+
+async function weeklyCard(page) {
+  const [res] = await Promise.all([
+    page.waitForResponse(r => r.url().endsWith('/api/diary/weekly')),
+    page.locator('.journal-tabs a[href$=weekly]').click(),
+  ])
+  const week = await res.json()
+  assert.equal(week.days.length, 7)
+  assert.ok(week.highlight?.id)
+  assert.ok(week.games > 0)
+  await page.locator('.week-days time').last().waitFor()
+  assert.equal(await page.locator('.week-days time').count(), 7)
+  const filename = 'petals-week-' + week.days[6].date + '.png'
+  const first = await download(page, '.week-export button', filename)
+  assert.equal(first.subarray(1, 4).toString(), 'PNG')
+  assert.deepEqual([first.readUInt32BE(16), first.readUInt32BE(20)], [1080, 1440])
+  await capture(page, 'digest')
+  await page.locator('.week-picture input').uncheck()
+  const second = await download(page, '.week-export button', filename)
+  assert.ok(!first.equals(second))
+}
+
+async function offlineNotice(page) {
+  const context = page.context()
+  const names = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+    if (!navigator.serviceWorker.controller) {
+      await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }))
+    }
+    const paths = []
+    for (const name of await caches.keys()) {
+      for (const request of await (await caches.open(name)).keys()) paths.push(new URL(request.url).pathname)
+    }
+    return paths.sort()
+  })
+  assert.deepEqual(names, ['/offline.css', '/offline.html', '/plum-app.svg'])
+  const tab = await context.newPage()
+  if (phone(page)) await tab.emulateMedia({ colorScheme: 'dark' })
+  try {
+    await context.setOffline(true)
+    const response = await tab.goto('/diary')
+    assert.equal(response.fromServiceWorker(), true)
+    assert.match(await tab.locator('h1').innerText(), /小屋暂时离线/)
+    assert.match(await tab.locator('h1').innerText(), /Cottage offline/)
+    assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
+    await tab.locator('img').evaluate(img => img.decode())
+    const read = await tab.evaluate(() => fetch('/api/character').then(() => 'unexpected').catch(() => 'offline'))
+    assert.equal(read, 'offline')
+    await capture(tab, 'offline')
+    await context.setOffline(false)
+    await tab.locator('a').click()
+    await tab.locator('.room-date').waitFor()
+  } finally {
+    await context.setOffline(false)
+    await tab.close()
+  }
+}
+
 async function games(page) {
+  await mergePuzzle(page)
   await page.locator('.arcade-card.arcade-rhythm button').click()
   await page.locator('.lantern-modes [data-level=calm]').waitFor()
   assert.equal(await page.locator('.lantern-modes button').count(), 2)
@@ -747,6 +841,7 @@ async function check(browser, viewport, lang, code) {
       await page.locator('[data-title=first_feed][aria-pressed=true]').waitFor()
       await capture(page, 'titles')
       await card(page)
+      await weeklyCard(page)
       await feedback(page)
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
@@ -783,6 +878,7 @@ async function check(browser, viewport, lang, code) {
     await page.locator('.rain-language').click()
   }
   await capture(page, 'rain')
+  await offlineNotice(page)
   await context.close()
   console.log(viewport.width + '×' + viewport.height, lang, Object.keys(pages).length, 'routes passed')
 }

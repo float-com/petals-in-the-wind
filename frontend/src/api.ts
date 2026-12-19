@@ -164,7 +164,7 @@ export async function request<T>(path: string, options: RequestOptions & { respo
       response = await send()
     } catch (error) {
       // Replay the exact receipt once if the connection dropped before acknowledgment.
-      const receipted = ['/shop/buy', '/shop/use', '/ghost/feed'].includes(path)
+      const receipted = ['/shop/buy', '/shop/use', '/ghost/feed', '/games/merge'].includes(path)
       if (!receipted || init.method !== 'POST' || typeof init.body !== 'string' ||
         !(error instanceof TypeError) || signal?.aborted || options.signal?.aborted) throw error
       response = await send()

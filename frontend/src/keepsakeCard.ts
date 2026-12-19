@@ -74,7 +74,7 @@ function oval(ctx: Pen, x: number, y: number, rx: number, ry: number, fill: stri
   ctx.fill()
 }
 
-function motif(ctx: Pen, frame: Frame, x: number, y: number, scale: number, turn: number) {
+export function motif(ctx: Pen, frame: Frame, x: number, y: number, scale: number, turn: number) {
   const { ink, paint, wash } = frames[frame]
   ctx.save()
   ctx.translate(x, y)
@@ -124,7 +124,7 @@ function motif(ctx: Pen, frame: Frame, x: number, y: number, scale: number, turn
   ctx.restore()
 }
 
-function framePaper(ctx: Pen, frame: Frame) {
+export function framePaper(ctx: Pen, frame: Frame) {
   const { ink, wash } = frames[frame]
   const paper = ctx.createLinearGradient(0, 0, 700, 1400)
   paper.addColorStop(0, wash)
@@ -163,6 +163,26 @@ export function drawCard(ctx: Pen, frame: Frame, title: Bilingual, excerpt: Bili
   const { ink, wash } = frames[frame]
   framePaper(ctx, frame)
   paragraph(ctx, title, 49, 550, 140, 54, ink)
+  pictureWindow(ctx, frame, image, date)
+  paragraph(ctx, excerpt, 861, 852, verse ? 288 : 438, 44, '#5b342e')
+  if (verse) {
+    ctx.fillStyle = wash
+    ctx.fillRect(110, 1173, 860, 141)
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 1.4
+    ctx.strokeRect(118, 1181, 844, 125)
+    motif(ctx, frame, 122, 1245, .77, .18)
+    motif(ctx, frame, 958, 1245, .77, -.18)
+    paragraph(ctx, verse, 1187, 760, 112, 42, ink)
+  }
+  ctx.fillStyle = ink
+  ctx.font = 'italic 30px' + fontFamily
+  ctx.fillText('风中落梅  ·  Petals in the Wind', 540, 1360)
+  ctx.restore()
+}
+
+export function pictureWindow(ctx: Pen, frame: Frame, image: HTMLImageElement | null, date?: string) {
+  const { ink, wash } = frames[frame]
   ctx.fillStyle = '#7e423327'
   ctx.fillRect(107, 223, 872, 606)
   ctx.fillStyle = '#fffcf7'
@@ -207,19 +227,4 @@ export function drawCard(ctx: Pen, frame: Frame, title: Bilingual, excerpt: Bili
     ctx.font = '30px' + fontFamily
     ctx.fillText(date, 818, 815, 215)
   }
-  paragraph(ctx, excerpt, 861, 852, verse ? 288 : 438, 44, '#5b342e')
-  if (verse) {
-    ctx.fillStyle = wash
-    ctx.fillRect(110, 1173, 860, 141)
-    ctx.strokeStyle = ink
-    ctx.lineWidth = 1.4
-    ctx.strokeRect(118, 1181, 844, 125)
-    motif(ctx, frame, 122, 1245, .77, .18)
-    motif(ctx, frame, 958, 1245, .77, -.18)
-    paragraph(ctx, verse, 1187, 760, 112, 42, ink)
-  }
-  ctx.fillStyle = ink
-  ctx.font = 'italic 30px' + fontFamily
-  ctx.fillText('风中落梅  ·  Petals in the Wind', 540, 1360)
-  ctx.restore()
 }

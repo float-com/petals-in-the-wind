@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import game, memory_game, rhythm
+from . import game, memory_game, merge_game, rhythm
 from .db import SessionLocal
 from .game_text import say
 from .i18n import Locale, RequestLocale
@@ -21,11 +21,11 @@ from .schemas import CharacterView
 
 router = APIRouter(prefix="/api/games", tags=["minigames"])
 
-GameType = Literal["ghost", "rps", "blossom", "memory", "rhythm"]
+GameType = Literal["ghost", "rps", "blossom", "memory", "rhythm", "merge"]
 TimedGame = Literal["ghost", "blossom"]
 Outcome = Literal["win", "loss", "draw"]
 
-DAILY_LIMITS: dict[GameType, int] = {"ghost": 5, "rps": 10, "blossom": 5, "memory": 5, "rhythm": 3}
+DAILY_LIMITS: dict[GameType, int] = {"ghost": 5, "rps": 10, "blossom": 5, "memory": 5, "rhythm": 3, "merge": 3}
 GHOST_COOLDOWN = timedelta(hours=1)
 ROUND_DURATION_SECONDS = 30
 ROUND_EXPIRY = timedelta(minutes=2)
@@ -37,6 +37,7 @@ DIARY_NOTES = {
     "blossom": "完成了一局梅花收集",
     "memory": "完成了一局梅花记忆翻翻乐",
     "rhythm": "奏完一曲檐下节拍灯笼",
+    "merge": "玩了一局往生幽幽合合成",
 }
 
 
@@ -60,15 +61,16 @@ class Target(BaseModel):
 
 
 class StartRound(BaseModel, extra="forbid"):
-    game_type: Literal["ghost", "blossom", "memory", "rhythm"]
+    game_type: Literal["ghost", "blossom", "memory", "rhythm", "merge"]
     difficulty: rhythm.Difficulty | None = None
     request_id: UUID | None = None
 
     @model_validator(mode="after")
     def chart_options(self) -> "StartRound":
         music = self.game_type == "rhythm"
-        if music != (self.difficulty is not None) or music != (self.request_id is not None):
-            raise ValueError("A rhythm chart requires difficulty and a request ID.")
+        needs_id = self.game_type in ("rhythm", "merge")
+        if music != (self.difficulty is not None) or needs_id != (self.request_id is not None):
+            raise ValueError("Unexpected or missing round options.")
         return self
 
 
@@ -79,23 +81,27 @@ class StartedRound(BaseModel):
     targets: list[Target]
     memory: memory_game.Board | None = None
     chart: rhythm.Chart | None = None
+    merge: merge_game.Board | None = None
 
 
 class PlayRound(BaseModel, extra="forbid"):
     game_type: GameType
     round_id: str | None = Field(default=None, min_length=32, max_length=32)
+    revision: int | None = Field(None, strict=True, ge=1, le=merge_game.MOVES)
     hits: list[str] = Field(default_factory=list, max_length=TARGET_COUNT)
     move: Move | None = None
     request_id: UUID | None = None
 
     @model_validator(mode="after")
     def matches_game_type(self) -> "PlayRound":
+        if (self.game_type == "merge") != (self.revision is not None):
+            raise ValueError("Only Wisp Merge requires a board revision.")
         if self.game_type == "rps":
             if self.move is None or self.request_id is None or self.hits or self.round_id is not None:
                 raise ValueError("This game requires a move and a request ID.")
         elif (
             self.round_id is None
-            or (self.game_type in ("memory", "rhythm") and self.hits)
+            or (self.game_type in ("memory", "rhythm", "merge") and self.hits)
             or self.move is not None
             or self.request_id is not None
         ):
@@ -121,6 +127,7 @@ class RoundResult(BaseModel):
     message: str
     message_translations: ReactionText
     grades: rhythm.Score | None = None
+    merge: merge_game.Board | None = None
     character: CharacterView
 
 
@@ -331,6 +338,7 @@ def round_result(
         message=say(locale, zh, en),
         message_translations=ReactionText(zh=zh, en=en),
         grades=rhythm.score(record.details) if kind == "rhythm" else None,
+        merge=merge_game.board(record.details) if kind == "merge" else None,
         character=character,
     )
 
@@ -359,6 +367,10 @@ def start_round(request: StartRound, locale: RequestLocale) -> StartedRound:
                 GameRecord.user_id == character.user_id, GameRecord.request_id == request_id
             ))
             if prior:
+                if request.game_type == "merge":
+                    if prior.game_type != "merge" or prior.played_at:
+                        raise merge_game.conflict(locale)
+                    return started_round(prior, now)
                 if (prior.game_type != request.game_type or prior.played_at or not prior.started_at
                         or as_utc(prior.started_at) <= now - ROUND_EXPIRY
                         or prior.details["difficulty"] != request.difficulty):
@@ -368,13 +380,16 @@ def start_round(request: StartRound, locale: RequestLocale) -> StartedRound:
             select(GameRecord).where(
                 GameRecord.user_id == character.user_id,
                 GameRecord.game_type == request.game_type,
-                GameRecord.started_at > now - ROUND_EXPIRY,
+                GameRecord.started_at.is_not(None) if request.game_type == "merge"
+                else GameRecord.started_at > now - ROUND_EXPIRY,
                 GameRecord.played_at.is_(None),
             )
         )
         if record is None:
             round_id = uuid4().hex
             details = memory_game.deal() if request.game_type == "memory" else None
+            if request.game_type == "merge":
+                details = merge_game.deal()
             if request.difficulty:
                 details = rhythm.compose(request.difficulty, round_id)
             record = GameRecord(
@@ -391,6 +406,11 @@ def start_round(request: StartRound, locale: RequestLocale) -> StartedRound:
 
 def started_round(record: GameRecord, now: datetime) -> StartedRound:
     assert record.round_id is not None and record.started_at is not None
+    if record.game_type == "merge":
+        return StartedRound(
+            round_id=record.round_id, duration_seconds=0, elapsed_ms=0, targets=[],
+            merge=merge_game.board(record.details),
+        )
     memory = record.game_type == "memory"
     chart = rhythm.view(record.details) if record.game_type == "rhythm" else None
     duration = memory_game.SECONDS if memory else ROUND_DURATION_SECONDS
@@ -444,6 +464,25 @@ def tap_note(tap: rhythm.Tap, locale: RequestLocale):
         details, grade = rhythm.register(record.details, tap, int(age.total_seconds() * 1000), locale)
         record.details = details
         return {"index": tap.index, "grade": grade}
+
+
+@router.post("/merge")
+def slide(request: merge_game.Slide, locale: RequestLocale) -> merge_game.Board:
+    with SessionLocal.begin() as session:
+        uid = game.lock_player(session)
+        record = get_round(session, uid, "merge", request.round_id, locale)
+        if record.played_at is not None:
+            raise HTTPException(409, say(locale, "这一局已结束。", "This round has ended."))
+        record.details = merge_game.advance(record.details, request, locale)
+        return merge_game.board(record.details)
+
+
+def merge_rewards(details) -> RoundRewards:
+    board = merge_game.board(details)
+    return RoundRewards(
+        outcome="win" if board.highest >= 64 else "draw" if board.highest >= 8 else "loss",
+        score=board.score, coins=board.coins, exp=board.exp,
+    )
 
 
 def music_rewards(details) -> RoundRewards:
@@ -508,9 +547,13 @@ def play_round(request: PlayRound, locale: RequestLocale) -> RoundResult:
         else:
             assert request.round_id is not None
             record = get_round(session, character.user_id, kind, request.round_id, locale)
+            if kind == "merge" and request.revision != record.details["revision"]:
+                raise merge_game.conflict(locale)
             if record.played_at is not None:
                 win = record.score == memory_game.PAIRS if kind == "memory" else bool(record.score)
                 outcome = music_rewards(record.details).outcome if kind == "rhythm" else ("win" if win else "loss")
+                if kind == "merge":
+                    outcome = merge_rewards(record.details).outcome
                 return round_result(
                     kind,
                     record,
@@ -523,12 +566,12 @@ def play_round(request: PlayRound, locale: RequestLocale) -> RoundResult:
             duration = memory_game.SECONDS if board else ROUND_DURATION_SECONDS
             if kind == "rhythm":
                 duration = record.details["duration"]
-            if age < timedelta(seconds=duration) and not (board and board.finished):
+            if kind != "merge" and age < timedelta(seconds=duration) and not (board and board.finished):
                 raise HTTPException(
                     409,
                     say(locale, "倒计时还没结束呢！", "The timer is still running!"),
                 )
-            if age >= ROUND_EXPIRY:
+            if kind != "merge" and age >= ROUND_EXPIRY:
                 raise HTTPException(
                     409,
                     say(
@@ -540,7 +583,9 @@ def play_round(request: PlayRound, locale: RequestLocale) -> RoundResult:
             require_available(
                 today_limits(session, character.user_id, now)[kind], locale
             )
-            if kind == "rhythm":
+            if kind == "merge":
+                rewards = merge_rewards(record.details)
+            elif kind == "rhythm":
                 rewards = music_rewards(record.details)
                 record.details = {**record.details, "best_combo": rewards.best_combo}
             elif board:

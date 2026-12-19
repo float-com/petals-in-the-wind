@@ -24,7 +24,7 @@ test('every minigame, card and challenge label has a bilingual counterpart', () 
     assert.match(en[key], /[a-z]/i)
     assert.match(zh[key], /\p{Script=Han}/u)
   }
-  for (const game of ['rhythm', 'memory', 'ghost', 'blossom', 'rps']) {
+  for (const game of ['merge', 'rhythm', 'memory', 'ghost', 'blossom', 'rps']) {
     for (const key of ['name', 'rules', 'points']) {
       assert.match(en.games[game][key], /[a-z]/i)
       assert.match(zh.games[game][key], /\p{Script=Han}/u)

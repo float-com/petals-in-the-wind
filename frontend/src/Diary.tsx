@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
 import { Award, BookOpen, ChevronDown, RotateCcw, Search } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { DiaryEntry } from './api'
 import type { LifeStatus } from './companion'
 import { useLocalizedData } from './expansion'
 import { useLanguage } from './i18n'
+import WeeklyDigest from './WeeklyDigest'
 import AchievementWall from './AchievementWall'
 import { bookCopy } from './bookCopy'
 import CompanionBook, { categories } from './CompanionBook'
@@ -12,7 +13,24 @@ import { filterDays, timeline } from './diaryTimeline'
 import KeepsakeEditor from './KeepsakeEditor'
 import './diary.css'
 
-export default function Diary() {
+export default function Diary({ today }: { today?: string }) {
+  const { copy: { diary }, language } = useLanguage()
+  const { hash } = useLocation()
+  const weekly = hash === '#weekly'
+  return <>
+    <div className="room-heading">
+      <div><h1>{diary.title}</h1><p>{diary.subtitle}</p></div>
+      <Link className="secondary-button" to="/diary#achievements"><Award size={17} aria-hidden="true"/>{diary.achievements}</Link>
+    </div>
+    <nav className="journal-tabs" aria-label={diary.title}>
+      <Link to="/diary" aria-current={!weekly ? 'page' : undefined}>{language === 'zh' ? '回忆手账' : 'Journal'}</Link>
+      <Link to="/diary#weekly" aria-current={weekly ? 'page' : undefined}>{language === 'zh' ? '陪伴周报' : 'Weekly digest'}</Link>
+    </nav>
+    {weekly ? <WeeklyDigest today={today}/> : <DiaryPages/>}
+  </>
+}
+
+function DiaryPages() {
   const { copy, day, date, language, number } = useLanguage()
   const diary = copy.diary
   const t = (zh: string, en: string) => language === 'zh' ? zh : en
@@ -41,10 +59,6 @@ export default function Diary() {
   }
 
   return <>
-    <div className="room-heading">
-      <div><h1>{diary.title}</h1><p>{diary.subtitle}</p></div>
-      <Link className="secondary-button" to="/diary#achievements"><Award size={17} aria-hidden="true"/>{diary.achievements}</Link>
-    </div>
     <CompanionBook Card={KeepsakeEditor} life={life} />
     <div className="diary-grid">
       <section aria-labelledby="diary-heading">

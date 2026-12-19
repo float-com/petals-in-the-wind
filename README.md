@@ -72,7 +72,13 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0017` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0018` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+
+### 4.6.0 · Wisp Merge, weekly diary and home screen
+
+- In [Games](http://localhost:5173/games), swipe, press an arrow key or tap an arrow to combine matching tiles on a 4×4 board. Wisp appears at 64 and lights a lantern at 2048. Save and leave anytime. Collect after a valid move, up to three rounds a day. The top tile pays up to 64 coins and 8 XP.
+- Open the [weekly digest](http://localhost:5173/diary#weekly) for today and the previous six game dates. Check active days, messages sent, finished games, new badges, photos kept and favorite food and outfit. Ties favor the most recent choice. Preview the latest available starred photo or an illustration and save a bilingual 1080×1440 PNG locally.
+- On the production build over HTTPS or localhost, use the browser’s install or home screen command where available. The worker caches only a bilingual offline notice, its stylesheet and the plum icon. Connecting to the server is required to view or play a save.
 
 ### 4.5.0 · A Lantern Rite Promise
 
@@ -260,14 +266,16 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET | `/api/outfits` | List outfits, prices, required levels, ownership, and backgrounds. |
 | POST | `/api/outfits/unlock` | Buy an outfit by ID. For example, `{"outfit":"pajamas"}` buys the Shrine Maiden outfit. |
 | POST | `/api/outfits/equip` | Save an `outfit`, a `background`, or both. |
+| GET | `/api/diary/weekly` | Last seven game dates, totals, bilingual picks and optional photo reference. |
 | GET | `/api/diary` | Read journal entries with recorded daily `activities`, newest first. |
 | GET | `/api/achievements` | List achievement descriptions, rewards, and unlock dates. |
 | POST | `/api/events/trigger` | Create or retrieve today's event and choices. |
 | POST | `/api/events/choose` | Send a `choice` ID and apply its result. |
 | GET | `/api/games/today` | Read turns left and remaining cooldowns. |
-| POST | `/api/games/start` | Start or resume a timed game with `game_type` set to `ghost`, `blossom` or `memory`. For `rhythm` also send a UUID `request_id` and `difficulty` (`calm` or `flurry`). |
+| POST | `/api/games/start` | Start or resume a timed game with `game_type` set to `ghost`, `blossom` or `memory`. For untimed `merge`, send a UUID `request_id`. For `rhythm` also send a UUID `request_id` and `difficulty` (`calm` or `flurry`). |
 | POST | `/api/games/rhythm/tap` | Submit `round_id`, zero-based `index` and `lane` and integer `offset_ms` since the start. Each note accepts one judgement. |
-| POST | `/api/games/play` | Settle memory or rhythm by type and round ID. Settle a catch round with its `round_id` and `hits`, or play `rps` with a `move` and a required UUID `request_id`. Reuse it for retries. |
+| POST | `/api/games/merge` | Send `round_id`, current `revision` and `direction` (left, right, up or down). No client scores. |
+| POST | `/api/games/play` | For `merge` send type, round ID and final `revision`. Settle memory or rhythm by type and round ID. Settle a catch round with its `round_id` and `hits`, or play `rps` with a `move` and a required UUID `request_id`. Reuse it for retries. |
 | GET | `/api/quests/today` | Read today's three quests, progress, and reward status. |
 | POST | `/api/quests/claim` | Claim a completed quest by `code`, optionally including its `date`. |
 | GET | `/api/story` | List chapter metadata and unlocked dialogue. |
@@ -400,7 +408,13 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0017` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0018` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 4.6.0 · 幽幽合成、陪伴周报和桌面入口
+
+- 在[小游戏](http://localhost:5173/games)里滑动、按方向键或点箭头，在 4×4 棋盘合并相同数字。合到 64 遇见阿飘，2048 点灯。随时保存离开，有效移动后可结算，每天 3 局。按最大合成奖励，最高 64 金币与 8 经验。
+- [陪伴周报](http://localhost:5173/diary#weekly)汇总今天和此前六个游戏日的相伴天数、发言、已结算游戏、新成就和保留的照片。常喂食物和常换服装同次数时选最近一次。可用最近的收藏原图或插画，在本机导出 1080×1440 双语 PNG。
+- 生产构建通过 HTTPS 或 localhost 打开，支持安装的浏览器可从菜单添加到桌面。仅缓存静态双语离线提示、样式和梅花图标，查看存档及操作仍需连接服务器。
 
 ### 4.5.0 · 海灯节的约定
 
@@ -584,14 +598,16 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET | `/api/outfits` | 查看服装、等级要求、售价、已拥有状态以及背景列表。 |
 | POST | `/api/outfits/unlock` | 传入服装 ID 购买服装，例如用 `{"outfit":"pajamas"}` 购买巫女服。 |
 | POST | `/api/outfits/equip` | 传入 `outfit`、`background` 或两者，保存装扮。 |
+| GET | `/api/diary/weekly` | 近七个游戏日、累计项、双语偏好与可选照片引用。 |
 | GET | `/api/diary` | 从新到旧读取日记及当天记录的活动列表 `activities`。 |
 | GET | `/api/achievements` | 查看成就、奖励和达成日期。 |
 | POST | `/api/events/trigger` | 创建或读回当天事件和选项。 |
 | POST | `/api/events/choose` | 传入 `{"choice":"选项 ID"}`，保存选择并结算状态。 |
 | GET | `/api/games/today` | 查看每日剩余次数与冷却。 |
-| POST | `/api/games/start` | 按 `game_type` 开始或继续一局限时游戏，支持 `ghost`、`blossom`、`memory` 或 `rhythm`。音游另传 UUID `request_id` 和难度 `difficulty`（`calm` 或 `flurry`）。 |
+| POST | `/api/games/start` | 按 `game_type` 开始或继续一局限时游戏，支持 `ghost`、`blossom`、`memory` 或 `rhythm`。不限时合成 `merge` 另传 UUID `request_id`。音游另传 UUID `request_id` 和难度 `difficulty`（`calm` 或 `flurry`）。 |
 | POST | `/api/games/rhythm/tap` | 传 `round_id`、从 0 开始的音符 `index` 和灯笼 `lane`，以及相对开局的整数毫秒 `offset_ms`。每音只判一次。 |
-| POST | `/api/games/play` | 翻翻乐和音游只用游戏类型和局号结算，抓幽灵与收集梅花另传 `hits`，或用 `move` 进行猜拳 `rps`，必填 UUID 格式的 `request_id`，重试沿用原编号。 |
+| POST | `/api/games/merge` | 传 `round_id`、当前 `revision` 和方向 `direction`（left、right、up、down）。服务器计算得分。 |
+| POST | `/api/games/play` | 合成局用类型、局号和最后的 `revision` 结算。翻翻乐和音游只用游戏类型和局号结算，抓幽灵与收集梅花另传 `hits`，或用 `move` 进行猜拳 `rps`，必填 UUID 格式的 `request_id`，重试沿用原编号。 |
 | GET | `/api/quests/today` | 查看今天的三项任务、进度和领奖状态。 |
 | POST | `/api/quests/claim` | 按 `code` 领取已完成任务的奖励，可附带 `date`。 |
 | GET | `/api/story` | 查看章节信息和已解锁对话。 |

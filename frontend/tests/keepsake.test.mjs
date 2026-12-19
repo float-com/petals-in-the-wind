@@ -41,6 +41,7 @@ function scrapbook(language, stage, poems, photos) {
       './keepsakeCard': cards,
       './bookCopy': bookCopy,
       './api': {},
+      './usePicture': { usePicture: () => ({ image: undefined }) },
     }
     const exports = {}
     runInNewContext(outputText, { exports, require: id => id.endsWith('.css') ? {} : modules[id] ?? require(id) })

@@ -26,7 +26,7 @@ type Player = Pick<GameControls, 'saveScope' | 'isActive' | 'shortcut'>
 
 // A room read may finish after a write or a switch to another save.
 // Keep the request guard and the write generation together for every route.
-export function usePlayerState({ saveScope, isActive, shortcut }: Player, inRoom: boolean) {
+export function usePlayerState({ saveScope, isActive, shortcut }: Player, inRoom: boolean, inChat = false) {
   const { language } = useLanguage()
   const { mixer, play } = useSound()
   const [character, setCharacter] = useState<Character | null>(null)
@@ -52,7 +52,7 @@ export function usePlayerState({ saveScope, isActive, shortcut }: Player, inRoom
   currentLanguage.current = language
   const hasCharacter = character !== null
   const gameDate = character?.game_date
-  const weather = inRoom ? weatherSound(character?.atmosphere) : null
+  const weather = inRoom || inChat ? weatherSound(character?.atmosphere) : null
   useEffect(() => { mixer.weather(weather) }, [mixer, weather])
 
   const loadEvent = useCallback(async () => {

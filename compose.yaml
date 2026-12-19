@@ -29,8 +29,16 @@ services:
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-}
       DEEPSEEK_DAILY_LIMIT: ${DEEPSEEK_DAILY_LIMIT:-}
+      HUTAO_TTS_CACHE_DIR: /data/voice
+      TTS_ENDPOINT: ${TTS_ENDPOINT:-}
+      TTS_API_KEY: ${TTS_API_KEY:-}
+      TTS_VOICE: ${TTS_VOICE:-}
+      TTS_MODEL: ${TTS_MODEL:-}
+      TTS_CACHE_MB: ${TTS_CACHE_MB:-}
+      TTS_DAILY_LIMIT: ${TTS_DAILY_LIMIT:-}
     volumes:
       - photos:/data/photos
+      - voice:/data/voice
     depends_on:
       db:
         condition: service_healthy
@@ -42,4 +50,5 @@ services:
 
 volumes:
   hutao_data:
+  voice:
   photos:

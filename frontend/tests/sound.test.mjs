@@ -1,3 +1,4 @@
+import { chime, voiceChoice } from '../src/voiceQueue.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSoundscape, readSound, soundText, storeSound, weatherSound } from '../src/soundscape.ts'
@@ -248,4 +249,88 @@ test('stale song cleanup cannot stop a newer performance during a device state c
   assert.equal(failures, 1)
   second()
   mixer.close()
+})
+
+test('voice consent is opt-in for each tab and save, chimes have bounded non-silent waveforms', t => {
+  const records = new Map()
+  install(t, 'sessionStorage', { getItem: key => records.get(key), setItem: (key, val) => records.set(key, val) })
+  assert.equal(voiceChoice('one'), 'off')
+  assert.equal(voiceChoice('one', 'server'), 'server')
+  assert.equal(voiceChoice('two'), 'off')
+  assert.equal(voiceChoice('one'), 'server')
+  const ctx = { sampleRate: 44100, createBuffer(n, size) {
+    assert.equal(n, 1)
+    const data = new Float32Array(size)
+    return { getChannelData: () => data }
+  } }
+  const lengths = new Set()
+  for (const emotion of ['warm', 'happy', 'sleepy', 'shy', 'calm']) {
+    const samples = chime(ctx, { text: '风起，梅落。再来一碗羹？'.repeat(10), emotion }, false).getChannelData(0)
+    const short = chime(ctx, { text: 'Tea?', emotion }, true).getChannelData(0)
+    const peak = samples.reduce((a, x) => Math.max(a, Math.abs(x)), 0)
+    const rms = Math.sqrt(samples.reduce((a, x) => a + x * x, 0) / samples.length)
+    lengths.add(samples.length)
+    assert.equal(samples[0], 0)
+    assert.ok(Math.abs(samples.at(-1)) < .0002)
+    assert.ok(peak < .3 && rms > .01 && rms < .12)
+    assert.ok(samples.length < 44100 * 2.3 && short.length < 44100 * .4)
+  }
+  assert.equal(lengths.size, 3)
+})
+
+test('speech ducks the weather without altering master, queues in order and restores on stop/end', async t => {
+  const { devices, voices } = audioDevice(t)
+  const state = []
+  const mixer = createSoundscape({ enabled: true, volume: 60 }, assert.fail, s => state.push(s))
+  mixer.weather('rain')
+  mixer.activate({ isTrusted: true })
+  devices[0].decodeAudioData = async () => ({ duration: 3 })
+  const air = voices[0].output.output
+  const full = air.gain.value
+  const line = { text: 'Tea?', emotion: 'happy' }
+  mixer.speech.speak(line)
+  mixer.speech.speak({ ...line, load: async () => new ArrayBuffer(44) })
+  assert.equal(voices.length, 2)
+  assert.equal(air.output.gain.value, .6)
+  assert.ok(air.gain.value < full * .25)
+  voices[1].onended()
+  assert.equal(air.gain.value, full)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(state, ['chime', 'waiting', 'server'])
+  assert.equal(voices.length, 3)
+  assert.ok(air.gain.value < full * .25)
+  mixer.speech.stop()
+  assert.equal(voices[2].stopTime, 0)
+  assert.equal(air.gain.value, full)
+  assert.equal(state.at(-1), 'idle')
+  mixer.speech.speak(line)
+  voices.at(-1).onended()
+  assert.equal(air.gain.value, full)
+  mixer.close()
+})
+
+test('canceled downloads cannot restart playback and an invalid response falls back to a local buffer', async t => {
+  const { voices } = audioDevice(t)
+  const state = []
+  const mixer = createSoundscape({ enabled: true, volume: 60 }, assert.fail, s => state.push(s))
+  mixer.activate({ isTrusted: true })
+  const line = { text: '晚安', emotion: 'sleepy' }
+  let signal, complete
+  mixer.speech.speak({ ...line, load: s => {
+    signal = s
+    return new Promise(resolve => { complete = resolve })
+  } })
+  mixer.visibility(true)
+  assert.equal(signal.aborted, true)
+  complete(new ArrayBuffer(64))
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(voices.length, 0)
+  mixer.visibility(false)
+  mixer.speech.speak({ ...line, load: async () => { throw new Error('offline') } })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(voices.length, 1)
+  assert.equal(state.at(-1), 'fallback')
+  mixer.configure({ enabled: false, volume: 60 })
+  assert.equal(state.at(-1), 'idle')
+  assert.equal(voices[0].stopTime, 0)
 })

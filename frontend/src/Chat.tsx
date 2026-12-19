@@ -1,3 +1,4 @@
+import { ChatVoice } from './ChatVoice'
 import { EnginePicker } from './EnginePicker'
 import { poses, type Emotion } from './chatEngine'
 import { CharacterArt } from './art/CharacterArt'
@@ -113,7 +114,7 @@ export default function Chat({ game }: { game: GameControls }) {
   }
 
   return <>
-    <div className="room-heading"><div><h1>{chat.title}</h1><p>{chat.subtitle}</p></div></div>
+    <div className="room-heading"><div><h1>{chat.title}</h1><p>{chat.subtitle}</p></div><ChatVoice/></div>
     <section className="surface chat-panel" aria-label={chat.conversation}>
       <div className="chat-header">
         <Avatar outfit={outfit} emotion={outbox ? 'shy' : feed.items.at(-1)?.emotion}/>

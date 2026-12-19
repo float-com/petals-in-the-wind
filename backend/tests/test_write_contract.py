@@ -17,6 +17,7 @@ from app.models import (
 )
 from tests.test_concurrent_actions import IsolatedPostgres
 from tests.test_photo_storage import webp
+from tests.test_voice import mock_audio, setup_audio
 
 
 def token():
@@ -43,7 +44,8 @@ class WriteContract(IsolatedPostgres):
         codes = [r.status_code for r in responses]
         for result in responses:
             self.assertIn(result.status_code, allowed, (route or path, codes, result.text[:140]))
-        ok = [r.json() for r in responses if r.is_success]
+        ok = [r.content if r.headers.get("content-type") == "audio/wav" else r.json()
+              for r in responses if r.is_success]
         self.assertGreater(len(ok), 0, (route or path, codes, responses[0].text[:140]))
         if once:
             self.assertEqual(len(ok), 1, path)
@@ -123,7 +125,11 @@ class WriteContract(IsolatedPostgres):
         await act("outfits/equip", {"outfit": "reindeer"})
         event = (await act("events/trigger"))[0]
         await act("events/choose", {"choice": event["choices"][0]["id"]})
-        await act("chat/send", {"message": label}, once=True, allowed=(200, 429))
+        turn = await act("chat/send", {"message": label}, once=True, allowed=(200, 429))
+        setup_audio(self, mock_audio)
+        audio = await act(f"voice/{turn[0]['id']}", {"consent": True}, route="voice/{message_id}")
+        self.assertEqual(len(set(audio)), 1)
+        self.assertEqual(audio[0][:4], b"RIFF")
         await act("feedback", {"message": label, "request_id": uuid4().hex,
                                "category": "idea", "page": "/", "version": app.version})
         await act("blessings", {"request_id": uuid4().hex, "motif": "plum", "wish": "peace"})

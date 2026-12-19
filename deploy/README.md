@@ -2,7 +2,7 @@
 
 [回到项目说明](../README.md) · [服务配置](../compose.production.yaml) · [环境变量模板](../.env.production.example) · [反向代理](Caddyfile)
 
-以下是将来决定上线时的操作步骤。命令在 Linux 服务器的项目根目录执行，使用带 Compose v2 的 Docker。开发机继续用原有的 `compose.yaml`。线上项目名默认为 `hutao-friends`，首次启动会新建独立数据库、相册和证书卷。
+以下是将来决定上线时的操作步骤。命令在 Linux 服务器的项目根目录执行，使用带 Compose v2 的 Docker。开发机继续用原有的 `compose.yaml`。线上项目名默认为 `hutao-friends`，首次启动会新建独立数据库、相册、语音缓存和证书卷。
 
 ## 1. 首次配置
 
@@ -29,6 +29,8 @@ openssl rand -hex 32
 可选的 AI 聊天默认关闭。只有后端接入单独的 `providers` 出站网络，密钥仅通过服务端环境注入。请先向好友说明发送范围和计费，再按[聊天说明](../README.md#小胡桃养成所)配置。不要复制或分享包含变量值的 Compose 配置输出。
 
 Caddy 提供静态页面并将同域 `/api/*` 转给后端。公网证书申请和续期由 [Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https) 处理。本机 `localhost` 使用本地证书。生产配置固定启用个人访问码及 Secure 会话 Cookie。只有 Web 服务发布端口。后端信任私有网络内的代理头，请保持数据库和后端端口仅在容器网络中可用，不要把不受信任的容器接入。参见 [Caddy 反向代理](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) 和 [Uvicorn 代理设置](https://uvicorn.dev/settings/)。
+
+可选语音默认关闭。只给后端设置语音环境变量。两个 Compose 项目的独立 `voice` 卷只挂载到各自后端的 `/data/voice`，可能包含私人回复。缓存可重新生成，不随数据库和相册归档。仅在停服时按需清理该缓存，保留相册和数据库卷。
 
 两个 Compose 配置都将各自的 `photos` 卷挂到后端的 `HUTAO_PHOTO_DIR=/data/photos`。生产备份服务只读挂载该卷。Web 服务不挂载原图，读取必须经过存档鉴权。Caddy 允许两个照片 PUT 接口最多接收 2 MiB，后端单图限制 1 MiB，其余 API 请求体上限仍为 256 KB。
 
@@ -122,7 +124,7 @@ hutao_friends ps
 
 Run the commands above from the repository root on a Linux host with Docker Compose v2. Copy the template once. Set a bare DNS hostname and distinct database passwords. The template listens on loopback by default. For a public release, point DNS at the host, set `HUTAO_BIND_ADDRESS=0.0.0.0` and allow TCP 80 and 443. Keep the backend and database private. Reuse the project name and volumes on updates.
 
-Optional AI chat defaults to off. Only the backend joins the separate `providers` network for outbound requests. Inject secrets into its environment privately. Review [chat settings](../README.md) with players before enabling the service. Never share interpolated Compose output.
+Optional speech is off by default. Only the backend mounts its private `voice` cache volume. Treat it as private dialogue. It can be regenerated and is excluded from joint backups. Optional AI chat defaults to off. Only the backend joins the separate `providers` network for outbound requests. Inject secrets into its environment privately. Review [chat settings](../README.md) with players before enabling the service. Never share interpolated Compose output.
 
 Section 2 defines the shell helper and starts the four services. Section 3 issues, rotates or revokes personal codes and lists private reports. Each Compose project owns a separate `photos` volume at `HUTAO_PHOTO_DIR=/data/photos`. Only the backend can write to it. Caddy accepts up to 2 MiB on the two photo PUT routes and the backend enforces 1 MiB per image.
 

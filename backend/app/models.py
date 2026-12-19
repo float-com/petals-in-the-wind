@@ -392,3 +392,15 @@ class ChatBudget(Base):
     used: Mapped[int]
     reservation: Mapped[str | None] = mapped_column(String(32))
     expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class VoiceBudget(Base):
+    __tablename__ = "voice_budgets"
+    __table_args__ = (CheckConstraint("used >= 0 AND requests >= 0", name="voice_usage_positive"),)
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date]
+    used: Mapped[int]
+    window: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    requests: Mapped[int]
+    attempted: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

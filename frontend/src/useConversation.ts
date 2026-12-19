@@ -1,3 +1,4 @@
+import { useSound } from './Sound'
 import { preferAI, type Availability, type Engine } from './chatEngine'
 import { requestId } from './requestId'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -19,6 +20,10 @@ function mark(view: HTMLDivElement): Mark | null {
 
 export function useConversation(game: GameControls, initialText: string) {
   const { language } = useLanguage()
+  const { mixer, voice } = useSound()
+  const mode = useRef(voice)
+  mode.current = voice
+  useEffect(() => () => mixer.speech.stop(), [mixer])
   const [prefer, setPrefer] = useState(() => preferAI(game.saveScope))
   const [last, setLast] = useState<Engine>()
   const [status, setStatus] = useState<Availability>()
@@ -145,6 +150,20 @@ export function useConversation(game: GameControls, initialText: string) {
       if (controller.signal.aborted) return
       const view = scroll.current
       restore.current = view && view.scrollHeight - view.scrollTop - view.clientHeight > 48 ? mark(view) : 'bottom'
+      // Require the same opt-in both when the turn started and when it arrives.
+      if (voice !== 'off' && voice === mode.current) {
+        mixer.speech.speak({
+          text: done.text, emotion: done.emotion,
+          load: voice === 'server' ? async signal => {
+            const audio = await request('/voice/' + done.id, {
+              method: 'POST', language, signal, responseType: 'blob',
+              headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ consent: true }),
+            })
+            if (audio.type !== 'audio/wav' || audio.size > 2097152) throw new Error('Voice unavailable')
+            return audio.arrayBuffer()
+          } : undefined,
+        })
+      }
       setLast(done.engine)
       if (prefer) refresh()
       setFeed(withTurn(feed, { ...pending, id: done.sent_id, created_at: done.created_at }, {

@@ -12,6 +12,14 @@ You stop at the door of Wangsheng Hall to look at a plum blossom. By the time yo
 
 **Petals in the Wind** is a single-player 2D browser game about keeping Little Hu Tao company. Tap the floor and she’ll walk over. Tap the tea table and she’ll tell you which cup she saved for you. Play in English or Simplified Chinese on your phone or computer.
 
+## 5.3.0 · A voice at the window
+
+Open **Chat voice** beside the [Chat](http://localhost:5173/chat) heading or in [Our memories](http://localhost:5173/diary#memories) → Settings. The default is **Off**. **Chimes** makes little melodic syllables locally with Web Audio. **Server voice** requires explicit selection for this save and tab. It sends only new assistant replies to a configured speech provider on a cache miss. The provider may charge the operator. Tap the stop button to interrupt. Muting, leaving chat or hiding the page clears the queue. The weather grows quieter as each line plays. Unavailable speech falls back to chimes.
+
+**Optional backend settings**　Privately set `TTS_ENDPOINT` to the full trusted HTTPS speech URL, `TTS_API_KEY` and `TTS_VOICE`. To use a local adapter, the backend also accepts an HTTP loopback URL. Restart the backend or recreate its container. The adapter accepts a bearer-authenticated POST with `model` (`TTS_MODEL` defaults to `tts-1`), `voice`, `input` and `response_format` set to `wav`. Return a complete PCM WAV, 16-bit mono or stereo at 8–48 kHz, 0.05–40 seconds and at most 2 MiB. Never put credentials in a URL.
+
+The private `voice` volume uses `HUTAO_TTS_CACHE_DIR=/data/voice`. Outside Compose, the default is `~/.petals/tts`. Only use a dedicated directory. The cache may contain personal dialogue. Keep it private. Entries use the reply language, voice and text digest. Change the voice ID when replacing its model. `TTS_CACHE_MB` defaults to 64 MiB (2–512). The oldest clips go first. `TTS_DAILY_LIMIT` counts synthesis attempts per player and game day, 30 in invite mode and 120 locally by default, at most 1,000. Zero turns the service off. Allow 2 seconds between new clips and 30 requests per minute including cache hits.
+
 ## 5.2.0 · Two ways to chat
 
 Open [Chat](http://localhost:5173/chat) and tap **Local only** to see the options. Local chat is the default and needs no key. With **Prefer AI**, a DeepSeek-compatible service receives this message, up to eight recent messages (including local turns), your nickname, up to three diary excerpts and a summary of this save. Leave private information out of chat. This choice stays with this save in the current tab. The portrait follows the reply’s mood. Local replies take over on timeout, invalid output or exhausted allowance.
@@ -94,7 +102,7 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL and the matching album originals together. Keep the original Compose project and both volumes, then run the startup commands above. Avoid `docker compose down -v`, which deletes the volumes. Migrations through `0020` keep existing progress and add wall frames, flowers, invitations, story bookmarks, spending receipts, the 2048 board, the curio cabinet and per-save chat allowances. Older saves can replay tea. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL and the matching album originals together. Keep the original Compose project and both volumes, then run the startup commands above. Avoid `docker compose down -v`, which deletes the volumes. Migrations through `0021` keep existing progress and add wall frames, flowers, invitations, story bookmarks, spending receipts, the 2048 board, the curio cabinet and per-save chat and voice allowances. Older saves can replay tea. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
 
 ### 4.9.0 · Quest shortcuts and lost connections
 
@@ -307,6 +315,8 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/character/rest` | Restore energy. |
 | POST | `/api/character/signin` | Collect the daily check-in reward. |
 | GET | `/api/chat/history` | Read 40 messages in order by default. Pass `limit` (1–80) and optionally `before_id` or `after_id` for an exclusive cursor. |
+| GET | `/api/voice` | Server voice availability and synthesis allowance. |
+| POST | `/api/voice/{message_id}` | With `consent` set to true, get private WAV audio for one of this save’s assistant replies. |
 | GET | `/api/chat/engine` | Availability, daily limit and remaining attempts for this save. |
 | POST | `/api/chat/send` | Send `message`, optional boolean `prefer_ai` (default false) and optional UUID `request_id`. Returns one turn with `engine` and `emotion`. |
 | GET | `/api/outfits` | List outfits, prices, required levels, ownership, and backgrounds. |
@@ -417,6 +427,14 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 
 [看 15 秒实机演示](#a-light-for-wisp) · 从茶桌走到灯下，小胡桃还抽空换了条缀满星星的裙子。
 
+### 5.3.0 · 听她接话
+
+在[聊天](http://localhost:5173/chat)标题旁或[我们的回忆](http://localhost:5173/diary#memories)的设置里选择语音。默认关闭。轻音拟声用 Web Audio 在本机合成起伏的铃音。服务端语音须为当前标签页的存档主动开启，缓存未命中时会把新回复正文发给配置的语音服务，服务商可能向运营者收费。点停止可打断，静音、离开聊天或隐藏页面会清空队列。播报时雨雪声变轻，服务不可用时由拟声接替。
+
+**服务端可选配置**　仅在后端私有环境设置完整的可信 HTTPS 合成地址 `TTS_ENDPOINT`、`TTS_API_KEY` 和音色 `TTS_VOICE`，再重启后端或重建容器。本机适配器可用 HTTP 回环地址。接口须支持 Bearer 认证的 POST，接收 `model`（`TTS_MODEL` 默认为 `tts-1`）、`voice`、`input` 及固定为 `wav` 的 `response_format`。返回完整 PCM WAV，16 位，单或双声道，8–48 kHz，0.05–40 秒，最大 2 MiB。不要将密钥放进地址。
+
+独立私有卷 `voice` 对应 `HUTAO_TTS_CACHE_DIR=/data/voice`。直接运行后端时默认使用 `~/.petals/tts`。请用专用目录并保护缓存中的私人对话。相同语言、音色与正文摘要复用缓存，替换模型时请换音色标识。`TTS_CACHE_MB` 默认 64 MiB，范围 2–512，先清理最旧的音频。`TTS_DAILY_LIMIT` 按玩家和游戏日统计合成尝试，默认好友 30 次、单机 120 次，最高 1,000 次，设为 0 关闭。两次新合成至少间隔 2 秒，含缓存命中每分钟最多请求 30 次。
+
 ### 5.2.0 · 有共同回忆的双引擎聊天
 
 在[聊天](http://localhost:5173/chat)页点「仅用本地」，就能查看可用方式。默认不需要密钥。选择「优先 AI」后，服务端会将这次消息、最近至多 8 条聊天（含本地对话）、昵称、最近至多 3 篇日记节选和本档经历摘要发送给配置的 DeepSeek 兼容服务。请勿输入隐私信息。选择只对本标签页的这份存档生效。回复会带动头像变换动作，超时、输出异常或次数用完时由本地词库接话。
@@ -499,7 +517,7 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先把 PostgreSQL 和对应的相册原图一起备份。沿用原来的 Compose 项目和两个数据卷，再运行上面的启动命令。请勿执行 `docker compose down -v`，它会删除数据卷。迁移至 `0020` 会保留既有进度，新增挂画、花艺、邀约、外传书签、消费回执、2048 棋盘、奇物架和每档聊天额度。旧档可用「重看喝茶」。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先把 PostgreSQL 和对应的相册原图一起备份。沿用原来的 Compose 项目和两个数据卷，再运行上面的启动命令。请勿执行 `docker compose down -v`，它会删除数据卷。迁移至 `0021` 会保留既有进度，新增挂画、花艺、邀约、外传书签、消费回执、2048 棋盘、奇物架和每档聊天与语音额度。旧档可用「重看喝茶」。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
 
 ### 4.9.0 · 任务引导和断线核对
 
@@ -582,7 +600,7 @@ npm run dev
 
 ### 3.4.0 · 小屋声景
 
-从顶栏或陪伴设置开启「声音」并调节音量，手机先打开「菜单」。默认关闭，偏好按浏览器和存档记忆。声音在操作后由浏览器本地合成。减弱动态模式会缩短音效并关闭雨雪环境声。
+从顶栏或陪伴设置开启「声音」并调节音量，手机先打开「菜单」。默认关闭，偏好按浏览器和存档记忆。默认音效在操作后由浏览器本地合成。减弱动态模式会缩短音效并关闭雨雪环境声。
 
 ### 3.3.0 · 小屋与相册
 
@@ -708,6 +726,8 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/character/rest` | 恢复精力。 |
 | POST | `/api/character/signin` | 每日签到。 |
 | GET | `/api/chat/history` | 按时间顺序返回当前存档最近 40 条。`limit` 可取 1–80，`before_id` 与 `after_id` 二选一，不含游标本身。 |
+| GET | `/api/voice` | 查看语音服务是否开启及合成额度。 |
+| POST | `/api/voice/{message_id}` | 传入布尔值 `consent` 为真，获取本档一条角色回复的 WAV 音频。 |
 | GET | `/api/chat/engine` | 本档能否启用 AI、每日限额和剩余次数。 |
 | POST | `/api/chat/send` | 接收 `message`，可选布尔值 `prefer_ai`（默认关闭）与 UUID `request_id`。一次返回完整回复、`engine` 与 `emotion`。 |
 | GET | `/api/outfits` | 查看服装、等级要求、售价、已拥有状态以及背景列表。 |

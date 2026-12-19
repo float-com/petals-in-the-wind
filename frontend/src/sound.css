@@ -63,3 +63,74 @@
   .sound-compact .sound-level { flex: 1; }
   .sound-level input, .sound-settings button { min-height: 44px; }
 }
+
+.voice-device {
+  margin: auto;
+  width: min(444px, calc(100vw - 32px));
+  max-height: calc(100dvh - 36px);
+  padding: clamp(16px, 3vw, 24px);
+  color: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.voice-device::backdrop { background: rgb(43 16 29 / 58%); }
+.voice-device header, .voice-options > div, .voice-device header button,
+.voice-trigger, .voice-options button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.voice-device header, .voice-options > div:first-child {
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+.voice-device header h2 { font-size: 21px; }
+.voice-device header button {
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: var(--soft-ink);
+  background: var(--paper);
+}
+.voice-device .sound-settings { display: flex; }
+.voice-options { width: 100%; padding-top: 10px; border-top: 1px dashed var(--rim); }
+.voice-options > div:first-child { min-height: 34px; color: var(--ink); font-size: 16px; }
+.voice-trigger, .voice-options button {
+  justify-content: center;
+  flex: none;
+  border: 1px solid var(--rim);
+  background: var(--paper);
+  border-radius: 15px;
+  color: var(--soft-ink);
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 6px 13px;
+}
+.voice-trigger { border-radius: 24px; align-self: center; }
+.voice-buttons { flex-wrap: wrap; }
+.voice-buttons button { padding-inline: 9px; flex: 1 0 auto; }
+.voice-buttons button:disabled { cursor: default; opacity: .58; }
+.voice-buttons button[aria-pressed=true], .voice-trigger:not([data-mode=off]) {
+  background: var(--rose-wash);
+  color: var(--berry);
+  border-color: var(--strong-rim);
+}
+.voice-trigger:not([data-speaking=idle]), .voice-options .voice-stop {
+  color: var(--paper);
+  background: var(--berry);
+}
+.voice-options .voice-stop { min-height: 38px; }
+.voice-device .bond-note, .voice-options .bond-note {
+  font-size: 14px;
+  line-height: 1.54;
+  margin: 8px 0 0;
+  color: var(--soft-ink);
+}
+.voice-options button:hover:not(:disabled), .voice-device header button:hover, .voice-trigger:hover { border-color: var(--berry); }
+@media (max-width: 650px) {
+  .page-shell:has(> .chat-panel) .room-heading { flex-wrap: nowrap; gap: 6px; }
+  .voice-trigger { width: 44px; padding: 5px; }
+  .voice-trigger span { display: none; }
+}

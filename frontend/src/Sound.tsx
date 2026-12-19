@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { voiceChoice, type VoiceMode, type Speaking } from './voiceQueue'
+import { VoiceSettings } from './VoiceSettings'
 import { Volume2, VolumeX } from 'lucide-react'
 import { useLanguage } from './i18n'
 import { createSoundscape, readSound, soundText, storeSound, type SoundSettings } from './soundscape'
@@ -9,6 +11,9 @@ const SoundContext = createContext<{
   mixer: Mixer
   play: Mixer['play']
   settings: SoundSettings
+  voice: VoiceMode
+  speaking: Speaking
+  chooseVoice: (value: VoiceMode, gesture: Event) => void
   reduced: boolean
   failed: boolean
   change: (next: SoundSettings, gesture?: Event) => void
@@ -24,7 +29,9 @@ export function SoundProvider({ scope, children }: { scope: string | null; child
   const [settings, setSettings] = useState(() => readSound(scope))
   const [reduced, setReduced] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [mixer] = useState(() => createSoundscape(settings, () => setFailed(true)))
+  const [voice, setVoice] = useState<VoiceMode>(() => voiceChoice(scope))
+  const [speaking, setSpeaking] = useState<Speaking>('idle')
+  const [mixer] = useState(() => createSoundscape(settings, () => setFailed(true), setSpeaking))
 
   useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -55,6 +62,7 @@ export function SoundProvider({ scope, children }: { scope: string | null; child
   }, [mixer])
 
   function change(next: SoundSettings, gesture?: Event) {
+    if (!next.enabled || !next.volume) setVoice(voiceChoice(scope, 'off'))
     setSettings(next)
     storeSound(scope, next)
     mixer.configure(next)
@@ -66,14 +74,23 @@ export function SoundProvider({ scope, children }: { scope: string | null; child
       }
     }
   }
-  return <SoundContext.Provider value={{ mixer, play: mixer.play, settings, reduced, failed, change }}>
+  function chooseVoice(value: VoiceMode, gesture: Event) {
+    mixer.speech.stop()
+    setVoice(voiceChoice(scope, value))
+    if (value === 'off') return
+    change({ enabled: true, volume: settings.volume || 35 })
+    setFailed(false)
+    mixer.activate(gesture)
+    if (value === 'chime') mixer.speech.speak({ text: '♪', emotion: 'happy' })
+  }
+  return <SoundContext.Provider value={{ mixer, play: mixer.play, settings, reduced, failed, change, voice, speaking, chooseVoice }}>
     {children}
   </SoundContext.Provider>
 }
 
 export function SoundControls({ compact = false }: { compact?: boolean }) {
   const { language } = useLanguage()
-  const { settings, failed, reduced, change } = useSound()
+  const { settings, failed, reduced, change, voice, speaking, chooseVoice, mixer } = useSound()
   const words = soundText[language]
   const { enabled, volume } = settings
   const unsupported = typeof AudioContext === 'undefined'
@@ -96,5 +113,6 @@ export function SoundControls({ compact = false }: { compact?: boolean }) {
     {!compact && <p className="bond-note" role="status">
       {failed || unsupported ? words.unavailable : words.hint + (reduced ? ' ' + words.reduced : '')}
     </p>}
+    {!compact && <VoiceSettings mode={voice} state={speaking} choose={chooseVoice} stop={mixer.speech.stop} disabled={unsupported}/>}
   </div>
 }

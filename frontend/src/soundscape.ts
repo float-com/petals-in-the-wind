@@ -1,3 +1,4 @@
+import { createVoiceQueue, type Speaking } from './voiceQueue.ts'
 import { pentatonic, scheduleSong, type Song } from './lanternScore.ts'
 import type { Atmosphere } from './api'
 import { saveStorageKey } from './saveStorage.ts'
@@ -44,7 +45,7 @@ export function weatherSound(sky?: Sky): Weather {
 
 // One mixer per signed-in game. No audio device or noise buffer is allocated
 // until an opted-in player interacts with the page.
-export function createSoundscape(initial: SoundSettings, unavailable: () => void) {
+export function createSoundscape(initial: SoundSettings, unavailable: () => void, onVoice: (state: Speaking) => void = () => {}) {
   let settings = initial
   let reduced = false
   let hidden = false
@@ -53,6 +54,20 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
   let master: GainNode
   let noise: AudioBuffer | undefined
   let ambience: AudioBufferSourceNode | undefined
+  let air: GainNode | undefined
+  let speaking = false
+
+  function airLevel() {
+    return (outside === 'snow' ? .115 : .085) * (speaking ? .22 : 1)
+  }
+  const speech = createVoiceQueue(
+    () => context && settings.enabled && settings.volume && !hidden ? { ctx: context, master, reduced } : undefined,
+    active => {
+      if (speaking === active) return
+      speaking = active
+      if (context && air) air.gain.setTargetAtTime(airLevel(), context.currentTime, active ? .04 : .26)
+    }, onVoice,
+  )
   const voices = new Set<AudioScheduledSourceNode>()
 
   const envelopes: GainNode[] = []
@@ -84,12 +99,14 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
   }
 
   function stop() {
+    speech.stop()
     cancel?.()
     cancel = undefined
     for (const voice of voices) voice.stop()
     voices.clear()
     ambience?.stop()
     ambience = undefined
+    air = undefined
   }
 
   function close() {
@@ -121,12 +138,14 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
   function refreshWeather() {
     ambience?.stop()
     ambience = undefined
+    air = undefined
     if (!outside || !context || hidden || reduced || !settings.enabled || !settings.volume) return
     const snow = outside === 'snow'
     const { source, filter } = hiss(context, snow ? 680 : 3200, 'lowpass')
     const breeze = context.createGain()
     breeze.gain.value = 0
-    breeze.gain.setTargetAtTime(snow ? .115 : .085, context.currentTime, .35)
+    air = breeze
+    breeze.gain.setTargetAtTime(airLevel(), context.currentTime, .35)
     filter.connect(breeze).connect(master)
     source.loop = true
     source.start()
@@ -245,7 +264,7 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
   }
 
   return {
-    activate, visibility, configure, close, play, perform,
+    activate, visibility, configure, close, play, perform, speech,
     weather(value: Weather) {
       if (outside === value) return
       outside = value

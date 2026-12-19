@@ -86,7 +86,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   const {
     game, bootstrap, dailyEvent, eventError, loadEvent, loadError, loading, reload,
     notice, setNotice, awards, setAwards,
-  } = usePlayerState({ saveScope, isActive, shortcut: commands.shortcut }, inRoom)
+  } = usePlayerState({ saveScope, isActive, shortcut: commands.shortcut }, inRoom, pathname === '/chat')
   const { character, pending, mutate } = game
   const checkIn = inRoom && location.hash === '#checkin' && !!character && !character.signed_in_today
   const focusedCheckIn = useRef<string>()

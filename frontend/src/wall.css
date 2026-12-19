@@ -1,0 +1,120 @@
+.wall-photo {
+  position: absolute;
+  z-index: 4;
+  padding: 0;
+  translate: -50% 0;
+  pointer-events: auto;
+  cursor: zoom-in;
+  filter: drop-shadow(1px 3px 2px #341724a6);
+  transition: filter .18s;
+}
+.wall-photo:disabled { pointer-events: none; opacity: 1; }
+.wall-photo svg, .wall-pair svg { width: 100%; display: block; }
+.wall-photo:is(:focus-visible, :hover) { filter: drop-shadow(0 0 5px #ffdf9f) brightness(1.1); }
+.wall-photo::after { content: ""; position: absolute; inset: min(0px, 3.82cqw - 21px) -2px; }
+.room-page .cottage[data-framed] .actor-plane .character-dialogue {
+  max-width: 66%;
+  --bubble-shift: clamp(17cqw - var(--feet-x), -50%, 83cqw - var(--feet-x) - 100%);
+}
+.room-page .cottage[data-framed] .actor-plane .character-dialogue::after {
+  left: clamp(12px, calc(-1 * var(--bubble-shift) - 5px), 100% - 22px);
+}
+.room-page .cottage[data-framed] .tale-caption { top: 16%; }
+.scene-chrome .short-label { display: none; }
+@container (max-width: 540px) {
+  .room-page .cottage[data-framed] .scene-chrome:not(.scene-chrome-bottom) { top: 3px; }
+  .room-page .cottage[data-framed] .scene-chrome .wide-label,
+  .room-page .cottage[data-framed] .scene-label svg { display: none; }
+  .room-page .cottage[data-framed] .scene-chrome .short-label { display: inline; }
+  .room-page .cottage[data-framed] .scene-decorate { gap: 3px; padding-inline: 5px; }
+}
+.decorate-album {
+  display: inline-flex; align-items: center; min-height: 42px; font-weight: 750;
+  font-size: 14px; color: #893b50; text-decoration: underline; text-underline-offset: 4px;
+}
+.wall-view {
+  pointer-events: auto;
+  color: #603942;
+  background: #fff8e9;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid #dcb18e;
+  margin: auto;
+  width: min(920px, 94vw);
+  max-height: 92dvh;
+}
+.wall-view::backdrop { background: #26142ccc; }
+.wall-view > img {
+  width: 100%; max-height: 65dvh; object-fit: contain; border-radius: 9px;
+}
+.wall-view > div, .wall-view :is(a,button), .wall-rails, .wall-rails button,
+.wall-actions button, .album-tools > a, .wall-pair { display: flex; align-items: center; gap: 7px; }
+.wall-view :is(button,a), .wall-rails button, .wall-actions button {
+  justify-content: center;
+  padding: 9px 14px;
+  border: 1px solid #dfbda0;
+  background: #fffbf1;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #733845;
+  min-height: 44px;
+}
+.wall-view > div .wall-close { flex: 0 0 44px; border-radius: 50%; margin-left: auto; padding: 0; }
+.wall-view > div { padding: 12px 2px 0; flex-wrap: wrap; }
+.wall-view p { flex: 1 1 230px; padding: 4px; line-height: 1.55; }
+.wall-view > p { padding: 14px 56px 14px 14px; }
+.wall-view p strong { display: block; font-size: 13px; }
+.album-tools { flex-wrap: wrap; }
+.album-wall {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+  padding: 18px 24px;
+  background: linear-gradient(125deg, #fffaec, #f9e7cc 52%, #fffaee);
+  border-color: #edd0ad;
+}
+.album-wall-heading h2 { color: #60323a; font-size: 20px; font-weight: 800; }
+.album-wall-heading p { color: #774647; font-size: 14px; margin-top: 4px; text-wrap: pretty; }
+.wall-rails { justify-self: end; flex-wrap: wrap; }
+.wall-rails button span { display: flex; justify-content: space-between; width: 24px; height: 18px; border: 1px solid; padding: 2px; border-radius: 4px; align-items: center; }
+.wall-rails button i { width: 6px; height: 5px; border-radius: 1px; background: currentColor; }
+.wall-rails button[data-rail="beam"] span { justify-content: space-evenly; align-items: flex-start; }
+.wall-pair { justify-content: center; gap: 16px; }
+.wall-pair button { width: clamp(92px, 11vw, 134px); color: #713831; font-size: 13px; font-weight: 700; }
+.wall-pair svg { filter: drop-shadow(0 2px 2px #63303540); margin-bottom: 5px; }
+.wall-pair button:not(:disabled) { cursor: zoom-in; }
+.wall-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: auto; }
+.wall-actions button { font-size: 13px; padding: 6px; }
+.wall-actions [data-mounted], .wall-rails button[aria-pressed=true] { background: #88394b; color: #fff6dd; border-color: #793141; }
+:is(.wall-actions, .wall-view, .wall-rails) :is(a,button):enabled:hover, .wall-view a:hover { box-shadow: inset 0 0 0 2px #e4a569; }
+.album-grid .album-print { display: flex; flex-direction: column; }
+.album-print .album-image { aspect-ratio: 1.75; }
+@media(max-width: 930px) {
+  .album-wall { grid-template-columns: 1fr auto; }
+  .wall-pair { grid-area: 1 / 2 / 3 / 3; }
+  .wall-rails { justify-self: start; }
+}
+@media(max-width: 660px) {
+  .album-wall { grid-template-columns: 1fr 1fr; padding: 14px; gap: 12px; }
+  .wall-pair { grid-area: auto; gap: 6px; }
+  .wall-pair button { width: 20vw; }
+  .wall-rails { grid-column: 1 / -1; width: 100%; flex-wrap: nowrap; }
+  .wall-view > div p { flex-basis: 100%; font-size: 14px; }
+  .wall-rails button, .wall-view > div :is(a,.wall-remove) { flex: 1; padding: 6px 4px; font-size: 13px; }
+  .album-wall-heading p { font-size: 13px; }
+  .album-wall-heading h2 { font-size: 17px; }
+  .album-tools > :is(a,button) { font-size: 13px; padding: 8px; min-height: 44px; }
+  .album-tools { gap: 6px; justify-content: space-between; }
+}
+.table-bouquet {
+  width: 7.6%;
+  position: absolute;
+  transform: translate(-50%, -201%);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px #4d1e2666);
+}
+.table-bouquet[data-table=tea_table] { transform: translate(-50%, -145%); }
+.table-bouquet svg { display: block; width: 100%; }

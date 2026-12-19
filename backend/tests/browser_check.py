@@ -74,7 +74,7 @@ def run():
         from app.auth import manage_invite
         from app.db import SessionLocal, engine as game_engine
         from app.inventory import ShopItem
-        from app.models import PlayerFeedback, User
+        from app.models import FlowerBox, PlayerFeedback, User
         from app.v2progress import Collection
         from app.trips import GhostPet
 
@@ -90,6 +90,8 @@ def run():
             with SessionLocal.begin() as db:
                 uid = db.scalar(select(User.id).where(User.username == name))
                 db.add(GhostPet(user_id=uid, level=4 + i % 2))
+                db.add(FlowerBox(user_id=uid, snow=2, ink=1))
+                db.add(ShopItem(user_id=uid, item_code="plum", item_type="ingredient", owned=1))
                 for item in ("plum_bonsai", "wooden_table", "bookshelf"):
                     db.add(ShopItem(user_id=uid, item_code=item, item_type="furniture", owned=1))
                 for item in ("plum_cake", "tanghulu"):
@@ -114,13 +116,13 @@ def run():
                 raise AssertionError("Expected a single receipt per save")
         cli = [sys.executable, "-X", "utf8", "-m", "app.diagnostics", "--lang", "en"]
         report = json.loads(subprocess.check_output(cli, cwd=BACKEND))
-        if (report["activity"]["players"] != 4 or report["storage"]["verified"] != 4
+        if (report["activity"]["players"] != 4 or report["storage"]["verified"] != 12
                 or report["feedback"]["by_category"]["idea"] != 4):
             raise AssertionError("Unexpected diagnostic report")
         csv = subprocess.check_output([*cli, "--format", "csv"], cwd=BACKEND)
         if b"idea,Suggestion,4" not in csv or b"Draw a blossom" in csv:
             raise AssertionError("Expected only category totals")
-        print("Verified 4 separate saves, 4 photos, 4 receipts and aggregate diagnostics")
+        print("Verified 4 separate saves, 12 photos, 4 receipts and aggregate diagnostics")
 
 
 if __name__ == "__main__":

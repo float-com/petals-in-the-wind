@@ -16,7 +16,7 @@ const messageLimit = 1000
 
 const wording = {
   zh: {
-    title: '内测反馈', version: '好友内测', changes: '成长日记可以按月份、活动和关键词翻找了。点一下勋章，读读胡桃给你留的小记。',
+    title: '内测反馈', version: '好友内测', changes: '把相片挂上小屋，看看窗外的月色。给梅花浇水，扎一束双色梅送给小胡桃。',
     category: '反馈类型', options: { bug: '问题', idea: '建议', other: '其他' }, message: '反馈内容',
     placeholder: '例如发生了什么、在哪一步遇到问题，或希望增加什么。',
     privacy: '请勿填写访问码、联系方式或其他个人信息。',
@@ -25,7 +25,7 @@ const wording = {
     error: '未能提交反馈，内容已保留，可以重试。', success: '谢谢你的反馈！', receipt: '反馈编号',
   },
   en: {
-    title: 'Beta feedback', version: 'Friends beta', changes: 'Find diary entries by month, activity or keyword. Tap a badge to read a note from Hu Tao.',
+    title: 'Beta feedback', version: 'Friends beta', changes: 'Frame a photo under the moonlight. Tend rare plum blossoms and tie a bouquet for Hu Tao.',
     category: 'Feedback type', options: { bug: 'Bug', idea: 'Suggestion', other: 'Other' }, message: 'Your feedback',
     placeholder: 'Tell us what happened, how to reproduce it, or what you would like to see.',
     privacy: 'Please leave out access codes, contact details, and other personal information.',

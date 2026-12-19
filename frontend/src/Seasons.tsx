@@ -22,10 +22,11 @@ export function drawLantern() {
   window.dispatchEvent(new Event(event))
 }
 
-export function SeasonOrnament({ game, furniture }: { game: GameControls; furniture: Furniture[] }) {
+export function SeasonOrnament({ game, furniture, reserved }: { game: GameControls; furniture: Furniture[]; reserved?: string }) {
   const season = game.character?.atmosphere.keepsakes?.ornament
   if (!season) return null
-  const table = furniture.find(f => f.code === 'wooden_table') ?? furniture.find(f => f.code === 'tea_table')
+  const table = furniture.find(f => f.code === 'wooden_table' && f.code !== reserved)
+    ?? furniture.find(f => f.code === 'tea_table')
   const shift = table?.code === 'wooden_table' ? 4.8 : 3.7
   const style = table ? {
     left: (table.x + (table.flipped ? -shift : shift)) + '%',

@@ -1,0 +1,124 @@
+.florist {
+  margin: 22px 0;
+  padding: clamp(14px, 2vw, 26px);
+  color: #61383a;
+  background: linear-gradient(120deg,#fff9e9, #fffbf6 57%, #fff4e4);
+  border-color: #eed3b3;
+}
+.flower-shelf { display: grid; grid-template-columns: minmax(190px, 30%) 1fr; gap: 24px; }
+.flower-sketch {
+  display: grid; justify-items: center; align-content: center;
+  text-align: center; padding: 18px;
+  border: 1px solid #ebd0a5;
+  border-radius: 80px 80px 16px 16px;
+  background: radial-gradient(ellipse at 50% 42%, #fff9d7 21%, transparent 68%),
+    linear-gradient(174deg,#f0d3ac,#faecce 59%,#e3b785 59.4%,#f6d4b0 66%, #feeacc);
+}
+.flower-sketch svg { width: min(88%, 175px); margin-bottom: 6px; }
+.flower-sketch h3, .flower-journal h3 { font-size: 18px; font-weight: 800; }
+.flower-sketch p, .flower-work p { font-size: 14px; color: #774645; line-height: 1.5; text-wrap: pretty; }
+.flower-work { display: grid; gap: 12px; align-content: center; }
+.flower-work header, .flower-counts, .flower-buttons, .flower-tables, .flower-counts > span,
+.flower-tables button, .flower-pairs button, .flower-journal button {
+  display: flex; align-items: center; gap: 7px;
+}
+.flower-work header { justify-content: space-between; }
+.flower-work header h2 { font-size: 22px; font-weight: 800; }
+.flower-work header small { font-size: 13px; color: #754751; }
+.flower-tables, .flower-counts, .flower-buttons { flex-wrap: wrap; }
+.flower-tables, .flower-buttons span { font-size: 14px; font-weight: 650; }
+.flower-counts > span {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 3px 11px 3px 5px;
+  background: #f8eada;
+  border-radius: 20px;
+}
+.flower-counts svg { width: 26px; }
+.flower-pairs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.flower-pairs svg { width: 25px; flex-shrink: 0; }
+.flower-pairs svg + svg { margin: -6px 0 0 -7px; }
+.flower-pairs button > span:first-child { display: flex; }
+.flower-pairs button, .flower-tables button {
+  min-height: 46px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 750;
+  justify-content: center;
+  border-radius: 13px;
+  border: 1px solid #e1c4a6;
+  background: #fffbf5;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.flower-pairs button[aria-pressed=true], .flower-tables button[aria-pressed=true] {
+  background: #fce4d7; color: #822f44; box-shadow: inset 0 0 0 1px #ad5261; border-color: #ad5261;
+}
+.flower-missing { color: #88394b; text-decoration: underline; text-underline-offset: 3px; }
+.flower-buttons > :is(a,button) { min-height: 44px; }
+.flower-odds { padding: 9px 12px; background: #edf2e5; border-radius: 12px; }
+.flower-odds p { color: #365c50; font-size: 13px; }
+.flower-odds p + p { font-weight: 750; }
+.flower-journal {
+  border-top: 1px dashed #dabb99;
+  margin-top: 18px;
+  padding-top: 15px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto repeat(3,minmax(0,1fr));
+  gap: 10px;
+}
+.flower-journal button { padding: 6px; line-height: 1.45; font-size: 14px; font-weight: 750; text-align: left; border-radius: 10px; }
+.flower-journal button:disabled { color: #886459; opacity: 1; }
+.flower-journal button:disabled svg { filter: sepia(.8); opacity: .65; }
+.flower-journal button[aria-pressed=true] { background: #f8e4ce; }
+.flower-journal svg { width: 44px; flex: none; }
+.flower-journal small { display: block; font-size: 12px; font-weight: 500; }
+.flower-journal blockquote { grid-column: 1/-1; background: #fae8de; padding: 14px 16px; border-radius: 12px; line-height: 1.6; }
+@media(max-width: 950px) {
+  .flower-shelf { gap: 14px; grid-template-columns: 1fr 3fr; }
+  .flower-pairs button { flex-direction: column; font-size: 13px; padding: 9px 4px; }
+  .flower-journal { grid-template-columns: repeat(3,1fr); }
+  .flower-journal h3 { grid-column: 1/-1; }
+}
+@media(max-width: 700px) {
+  .gw .garden-beds { gap: 8px; }
+  .gw .garden-beds .gw-card {
+    padding: 10px;
+    display: grid;
+    grid-template-columns: min(22%, 88px) 1fr;
+    align-items: center;
+    gap: 3px 10px;
+  }
+  .garden-beds .gw-card h2 { font-size: 15px; }
+  .garden-beds .gw-card p, .garden-beds .gw-card small { font-size: 12px; }
+  .garden-beds .gw-card .primary-button { padding: 7px 9px; min-height: 44px; justify-self: start; font-size: 13px; }
+  .garden-beds .gw-plot { grid-row: 1 / span 4; height: 100%; min-height: 65px; }
+  .garden-beds .gw-plot .item-art { height: 68px; }
+  .florist { margin-top: 14px; }
+  .flower-shelf { grid-template-columns: 1fr; }
+  .flower-sketch {
+    grid-template-columns: 90px 1fr;
+    padding: 5px 10px;
+    align-items: end;
+    border-radius: 16px;
+    background: linear-gradient(145deg,#f8e7c8,#f8d1ab);
+  }
+  .flower-sketch svg { grid-row: span 2; margin: 0; }
+  .flower-sketch p { align-self: start; font-size: 13px; }
+  .flower-work { gap: 9px; }
+  .flower-work header h2 { font-size: 19px; }
+  .flower-counts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+  .flower-counts > span {
+    display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center;
+    font-size: 12px; padding: 5px 0; gap: 2px 4px; border-radius: 12px;
+  }
+  .flower-counts > span span { grid-area: 2 / 1 / 3 / 3; }
+  .flower-counts svg { width: 23px; justify-self: end; }
+  .flower-counts b { justify-self: start; }
+  .flower-buttons > :is(a,button), .flower-tables button { font-size: 13px; padding: 9px 10px; }
+  .flower-tables span { width: 100%; font-size: 13px; }
+  .flower-journal { gap: 5px; align-items: start; }
+  .flower-journal h3 { font-size: 16px; }
+  .flower-journal button { flex-direction: column; font-size: 13px; padding: 5px; text-align: center; text-wrap: balance; }
+}

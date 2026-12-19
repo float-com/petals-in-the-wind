@@ -8,6 +8,9 @@ import { furnitureOverlaps, obstacle } from './roomGeometry'
 import { expansionCopy } from './expansionCopy'
 import { duetText, duetTypes, pairFor, type Duet } from './furnitureDuets'
 import { useLanguage } from './i18n'
+import { WallPhotos } from './WallPhotos'
+import { Bouquet } from './art/Bouquet'
+import { useV2 } from './v2'
 import './room-furniture-art.css'
 import './furnitureDuets.css'
 
@@ -126,6 +129,7 @@ export function useRoomFurniture(seed?: RoomLayout) {
   }
 
   return {
+    wall: layout.lastData?.wall, bouquet: layout.lastData?.bouquet, refresh: layout.refresh,
     furniture, placed, pending, save, select, active, loading: !layout.lastData && !layout.error,
     retry: draft ? () => save(draft.item, draft.changes) : undefined,
     discard() {
@@ -143,6 +147,7 @@ const effects: Record<FurnitureCode, string> = {
 }
 
 interface FurnitureProps {
+  scope: string | null
   layout: ReturnType<typeof useRoomFurniture>
   decorating: boolean
   savedCake?: boolean
@@ -172,7 +177,7 @@ interface Drag {
   scene: DOMRect
 }
 
-export function RoomFurniture({ layout, decorating, savedCake, activeCode, onReact, duet, lampLit }: FurnitureProps) {
+export function RoomFurniture({ layout, scope, decorating, savedCake, activeCode, onReact, duet, lampLit }: FurnitureProps) {
   const { language } = useLanguage()
   const room = expansionCopy[language].room
   const drag = useRef<Drag>()
@@ -242,6 +247,7 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
 
   // Paint the rug below the other pieces, both in the room and in album snapshots.
   const ordered = [...layout.placed].sort((a, b) => Number(b.code === 'rug') - Number(a.code === 'rug') || a.y - b.y)
+  const lantern = drag.current?.code === 'red_lantern' && preview ? preview : ordered.find(item => item.code === 'red_lantern')
   const bounds = layout.active?.placement
   const pair = duet && !decorating ? pairFor(duet, ordered) : undefined
   const desk = duet === 'reading' && lampLit && activeCode === 'wooden_table' ? pair?.[1] : undefined
@@ -251,6 +257,8 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
   } as CSSProperties : undefined
   return <div className={'room-furniture' + (decorating ? ' is-editing' : '')}
     data-duet={pair && duet} data-lit={desk ? true : undefined} style={light}>
+    {layout.wall && (layout.wall.left || layout.wall.right) && <WallPhotos wall={layout.wall} scope={scope}
+      lantern={lantern} editing={decorating} refresh={layout.refresh}/>}
     {decorating && bounds && <div className="furniture-placement-area" aria-hidden="true"
       style={{ left: bounds.min_x + '%', top: bounds.min_y + '%',
         width: bounds.max_x - bounds.min_x + '%', height: bounds.max_y - bounds.min_y + '%' }} />}
@@ -295,6 +303,10 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
           {[0, 1, 2].map(index => <i key={index}>{effects[item.code]}</i>)}
         </span>}
       </button>
+      {layout.bouquet?.table === item.code && <div className="table-bouquet" data-table={item.code}
+        style={{ ...style, left: (point.x + (item.flipped ? -1 : 1) * (item.code === 'tea_table' ? -3.9 : 5)) + '%', zIndex: layer + 22 }}>
+        <Bouquet pair={layout.bouquet.pair}/>
+      </div>}
       {playing && (item.code === 'bed' || item.code === 'chair' || item.code === 'tea_table' || item.code === 'wooden_table') &&
         <div className={'furniture-piece furniture-overlay furniture-' + item.code}
           style={{ ...style, zIndex: layer + 20 }} aria-hidden="true">
@@ -339,12 +351,14 @@ export function DecorationPanel({ layout }: { layout: ReturnType<typeof useRoomF
   const text = expansionCopy[language]
   const room = text.room
   const item = layout.active
+  const album = useV2().albumUI
   return (
     <section className="surface room-tray decoration-tray" id="decorate" aria-labelledby="decoration-heading">
       <div className="room-tray-header">
         <h2 id="decoration-heading"><Armchair size={20} aria-hidden="true" />{room.decorate}</h2>
         <span className="decoration-count">{room.placed(number(layout.placed.length), number(roomLimit))}</span>
       </div>
+      <Link className="decorate-album" to="/album">{album.frames} · {album.chooseFrames}</Link>
       {layout.error && <p className="inline-error" role="alert">{layout.error}</p>}
       {layout.retry && <div className="furniture-tools">
         <button type="button" className="secondary-button retry-placement" onClick={layout.retry}>{networkWords[language].retry}</button>

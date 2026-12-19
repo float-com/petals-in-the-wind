@@ -8,6 +8,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     String,
     Text,
@@ -186,6 +187,7 @@ class Photo(Base):
     __tablename__ = "photos"
     __table_args__ = (
         UniqueConstraint("user_id", "token", name="photos_user_token_key"),
+        UniqueConstraint("user_id", "id", name="photos_owner_id"),
         Index("ix_photos_user_date", "user_id", "date"),
         Index("ix_photos_album", "user_id", "deleted", "favorite", "created_at", "id"),
     )
@@ -201,6 +203,25 @@ class Photo(Base):
     favorite: Mapped[bool] = mapped_column(default=False)
     deleted: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class WallGallery(Base):
+    __tablename__ = "wall_galleries"
+    __table_args__ = (
+        ForeignKeyConstraint(["user_id", "left_photo_id"], ["photos.user_id", "photos.id"],
+                             name="wall_owner_left", ondelete="CASCADE"),
+        ForeignKeyConstraint(["user_id", "right_photo_id"], ["photos.user_id", "photos.id"],
+                             name="wall_owner_right", ondelete="CASCADE"),
+        CheckConstraint("left_photo_id <> right_photo_id", name="distinct_frames"),
+        CheckConstraint("rail IN ('sides','beam')", name="known_rail"),
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    left_photo_id: Mapped[int | None]
+    right_photo_id: Mapped[int | None]
+    rail: Mapped[str] = mapped_column(String(8), default="sides")
+    revision: Mapped[int] = mapped_column(default=0)
+    edited_day: Mapped[date | None]
+    edits: Mapped[int] = mapped_column(default=0)
 
 
 class StoryEnding(Base):
@@ -224,6 +245,26 @@ class GardenPlot(Base):
     growth_seconds: Mapped[int] = mapped_column(default=0, server_default="0")
     harvested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     quantity: Mapped[int] = mapped_column(default=0)
+    rare: Mapped[str | None] = mapped_column(String(8))
+
+
+class FlowerBox(Base):
+    __tablename__ = "flower_boxes"
+    __table_args__ = (
+        CheckConstraint("snow >= 0 AND ink >= 0", name="flower_counts"),
+        CheckConstraint("pair IN ('red_snow','red_ink','snow_ink')", name="bouquet_pair"),
+        CheckConstraint("displayed_on IS NULL OR (pair IS NOT NULL AND displayed_on IN ('tea_table','wooden_table'))",
+                        name="bouquet_table"),
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    snow: Mapped[int] = mapped_column(default=0)
+    ink: Mapped[int] = mapped_column(default=0)
+    pair: Mapped[str | None] = mapped_column(String(16))
+    displayed_on: Mapped[str | None] = mapped_column(String(16))
+    revision: Mapped[int] = mapped_column(default=0)
+    rare_day: Mapped[date | None]
+    rare_count: Mapped[int] = mapped_column(default=0)
+    gift_day: Mapped[date | None]
 
 
 class Cooking(Base):

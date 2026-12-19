@@ -7,6 +7,7 @@ import type { Character } from './api'
 import { useLocalizedData } from './expansion'
 import { useLanguage } from './i18n'
 import { useV2 } from './v2'
+import { Florist, type FlowerBox } from './Florist'
 import './gardenwork.css'
 
 type Props = { game: GameControls }
@@ -15,8 +16,9 @@ type Shift = 'welcome' | 'books' | 'patrol'
 interface Garden {
   plots: {
     stage: 'empty' | 'seed' | 'sprout' | 'bud' | 'ripe' | 'dry'
-    seconds: number; step?: number; plant_id?: number; watered?: boolean
+    seconds: number; step?: number; plant_id?: number; watered?: boolean; chance?: number
   }[]
+  florist: FlowerBox
   bag: Record<string, number>
   recipes: Record<Recipe, Record<string, number>>
   last_recipe_id: number
@@ -84,7 +86,7 @@ export function GardenPage({game}: Props) {
   return <Frame page="garden" error={error} retry={refresh}>
     {data && <>
       <Stock data={data} items={['seed','plum']} />
-      <div className="feature-grid">{data.plots.map(({stage,step,seconds,plant_id,watered}, index) => {
+      <div className="feature-grid garden-beds">{data.plots.map(({stage,step,seconds,plant_id,watered,chance}, index) => {
         const plot = index + 1
         const ready = stage === 'ripe' || stage === 'dry'
         const empty = stage === 'empty'
@@ -92,6 +94,7 @@ export function GardenPage({game}: Props) {
           <div className={'gw-plot gw-' + stage}><GardenPot stage={stage}/></div>
           <h2>{t.plot} {plot} · {t[stage]}</h2>
           {seconds > 0 && <p>{ready ? t.dry : (step || 0) + ' / 3'} · {clock(seconds - elapsed)}</p>}
+          {chance !== undefined && <small>{t.chance} · {chance}%</small>}
           {!ready && !empty ?
             <button className="primary-button gw-water" disabled={!!game.pending || watered || elapsed >= seconds}
               onClick={() => void act('/garden/water', {plot, plant_id, step})}>
@@ -99,11 +102,12 @@ export function GardenPage({game}: Props) {
             </button>
             : empty && !data.bag.seed ? <Link to="/shop" className="primary-button">{t.buy} · {t.seed}</Link> :
             <button className="primary-button" disabled={!!game.pending}
-              onClick={() => void act(ready ? '/garden/harvest' : '/garden/plant', {plot})}>
+              onClick={() => void act(ready ? '/garden/harvest' : '/garden/plant', ready ? {plot, plant_id} : {plot})}>
               {ready ? t.harvest + (stage === 'dry' ? ' × 1' : ' × 3') : t.plant}
             </button>}
         </article>
       })}</div>
+      <Florist box={data.florist} red={data.bag.plum || 0} busy={!!game.pending} act={act}/>
     </>}
   </Frame>
 }

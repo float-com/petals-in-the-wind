@@ -14,8 +14,9 @@ async function inlineLayer(svg: SVGSVGElement) {
   if (!matrix) throw new Error('Missing room layer')
   const { x, y, width, height } = svg.viewBox.baseVal
   const clone = svg.cloneNode(true) as SVGSVGElement
-  clone.setAttribute('width', String(width * 2))
-  clone.setAttribute('height', String(height * 2))
+  const density = Math.max(2, Math.min(5, 480 / width))
+  clone.setAttribute('width', String(width * density))
+  clone.setAttribute('height', String(height * density))
   const parts = clone.querySelectorAll<SVGGraphicsElement>('g, image')
   svg.querySelectorAll<SVGGraphicsElement>('g, image').forEach((part, index) => {
     const style = getComputedStyle(part)
@@ -31,6 +32,7 @@ async function inlineLayer(svg: SVGSVGElement) {
   })
   for (const image of clone.querySelectorAll('image')) {
     if (image.getAttribute('opacity') === '0') { image.remove(); continue }
+    if (image.href.baseVal.startsWith('data:image/webp;base64,')) continue
     const response = await fetch(image.href.baseVal)
     if (!response.ok) throw new Error()
     const blob = await response.blob()
@@ -64,7 +66,7 @@ async function photograph(scene: HTMLElement) {
   if (!bg.naturalWidth) await bg.decode()
   const frame = scene.getBoundingClientRect()
   const canvas = document.createElement('canvas')
-  const scale = Math.min(2, 840 / Math.max(frame.width, frame.height))
+  const scale = Math.min(3.5, 1440 / Math.max(frame.width, frame.height))
   canvas.width = Math.round(frame.width * scale)
   canvas.height = Math.round(frame.height * scale)
   const ctx = canvas.getContext('2d')!
@@ -94,7 +96,7 @@ async function photograph(scene: HTMLElement) {
   ctx.restore()
   const hugging = scene.classList.contains('is-hugging') ||
     !!scene.querySelector('.room-character:is([data-pose="doze"],[data-pose="hug"])')
-  const layers = [...scene.querySelectorAll<SVGSVGElement>('.furniture-piece svg, .season-ornament svg, .room-character, .wisp-corner svg')]
+  const layers = [...scene.querySelectorAll<SVGSVGElement>('.wall-photo svg, .table-bouquet svg, .furniture-piece svg, .season-ornament svg, .room-character, .wisp-corner svg')]
     .filter(svg => !(hugging && svg.closest('.wisp-corner')) && svg.getClientRects().length &&
       getComputedStyle(svg).visibility === 'visible')
     .map(svg => ({ svg, ...layerStyle(svg, scene) }))
@@ -114,23 +116,25 @@ async function photograph(scene: HTMLElement) {
     ctx.drawImage(image, x, y, width, height)
     ctx.restore()
   }
-  return new Promise<Blob>((resolve, reject) => {
+  const encode = (quality: number) => new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(blob => {
       if (blob?.type === 'image/webp') resolve(blob)
       else reject(new Error('WebP unavailable'))
-    }, 'image/webp', .81)
+    }, 'image/webp', quality)
   })
+  const shot = await encode(.88)
+  return shot.size <= 1024 * 1024 ? shot : encode(.72)
 }
 
 interface Shot { token: string; image: Blob }
 
-export function CameraButton({ game }: { game: GameControls }) {
+export function CameraButton({ game, onSynced }: { game: GameControls; onSynced: () => void }) {
   const { play } = useSound()
   const ui = useV2().albumUI
   const { language, copy } = useLanguage()
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<{ error: unknown; shot?: Shot }>()
-  usePhotoSync(game)
+  usePhotoSync(game, { onSynced })
 
   async function capture(scene: HTMLElement | null, shot?: Shot) {
     setBusy(true)

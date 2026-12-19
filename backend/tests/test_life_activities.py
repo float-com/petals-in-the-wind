@@ -87,10 +87,13 @@ class LifeActivityTests(unittest.TestCase):
         body = life.PlotRequest(plot=plot)
         life.plant(body, "en")
         self.reject(life.plant, body, "en")
-        self.reject(life.harvest, body, "en")
+        with self.sessions.begin() as session:
+            crop = life.growing(session, self.uid)[plot]
+            request = life.HarvestRequest(plot=plot, plant_id=crop.id)
+        self.reject(life.harvest, request, "en")
         with self.sessions.begin() as session:
             life.growing(session, self.uid)[plot].planted_at -= timedelta(hours=hours)
-        return body
+        return request
 
     def test_garden_maturity_wilting_and_no_double_harvest(self):
         self.buy("seed", "seed", "seed")
@@ -106,6 +109,61 @@ class LifeActivityTests(unittest.TestCase):
         self.assertEqual(life.harvest(wilted, "en")["quantity"], 1)
         self.reject(life.harvest, ripe, "en")
         self.assertEqual(life.garden_status("en")["bag"]["plum"], 4)
+
+    def test_rare_blossoms_require_care_and_are_bound_to_each_harvest(self):
+        self.buy(*(["seed"] * 8))
+        old = self.plant_and_age(1, 12)
+        with patch.object(life, "randrange", side_effect=AssertionError):
+            self.assertIsNone(life.harvest(old, "zh")["rare"])
+        for mask, roll, flavor, expected in (
+            (1, 20, 0, None), (1, 19, 1, "snow"), (3, 45, 1, None), (3, 44, 0, "ink"),
+            (7, 80, 0, None), (7, 79, 2, "snow"), (7, 0, 1, None),
+        ):
+            request = self.plant_and_age(1, 12)
+            self.reject(life.harvest, old, "zh")
+            with self.sessions.begin() as s:
+                life.growing(s, self.uid)[1].watered_steps = mask
+            with patch.object(life, "randrange", side_effect=[roll, flavor]):
+                self.assertEqual(life.harvest(request, "en")["rare"], expected)
+            self.reject(life.harvest, request, "en")
+        data = life.garden_status("zh")
+        box = data["florist"]
+        self.assertEqual((data["bag"]["plum"], box["snow"], box["ink"], box["found"]), (24, 2, 1, 3))
+
+    def test_bouquet_revision_table_storage_gift_and_keepsake(self):
+        self.buy("seed")
+        life.harvest(self.plant_and_age(1, 12), "en")
+        with self.sessions.begin() as s:
+            box = life.flower_box(s, self.uid)
+            box.snow, box.ink = 2, 1
+        shop.get_room_layout("zh")
+        tie = life.Tie(action="tie", pair="red_snow", revision=0)
+        self.assertEqual(life.bouquet(tie, "zh")["florist"]["snow"], 1)
+        self.reject(life.bouquet, tie, "zh")
+        self.reject(life.bouquet, tie.model_copy(update={"revision": 1}), "en")
+        place = life.Place(action="place", table="tea_table", revision=1)
+        self.reject(life.bouquet, place.model_copy(update={"table": "wooden_table"}), "zh")
+        life.bouquet(place, "en")
+        self.assertEqual(shop.get_room_layout("zh").bouquet, {"pair": "red_snow", "table": "tea_table"})
+        self.assertIsNone(shop.save_room_layout(shop.LayoutRequest(code="tea_table", placed=False), "zh").bouquet)
+        self.reject(life.bouquet, life.UseBouquet(action="gift", revision=2), "en")
+        gift = life.UseBouquet(action="gift", revision=3)
+        before = life.garden_status("en")["character"]
+        result = life.bouquet(gift, "zh")
+        self.assertEqual(result["character"].message, bundle("zh")["gardenUI"]["line_red_snow"])
+        self.assertEqual(result["character"].intimacy, before.intimacy + 3)
+        self.assertEqual(result["character"].mood, before.mood + 5)
+        self.assertEqual(result["florist"]["keepsakes"], {"red_snow": game.local_date()})
+        self.assertIsNone(result["florist"]["pair"])
+        self.reject(life.bouquet, gift, "zh")
+        life.bouquet(life.Tie(action="tie", pair="snow_ink", revision=4), "en")
+        self.reject(life.bouquet, life.UseBouquet(action="gift", revision=5), "en")
+        data = life.garden_status("en")
+        self.assertTrue(data["florist"]["gifted"])
+        self.assertEqual(data["florist"]["pair"], "snow_ink")
+        self.assertEqual(data["bag"]["plum"], 2)
+        for locale in ("en", "zh"):
+            self.assertIn(bundle(locale)["gardenUI"]["note_red_snow"], game.get_diary(locale)[0].content)
 
     def test_water_once_per_stage_across_wilting_and_replant(self):
         self.buy("seed", "seed")
@@ -131,7 +189,7 @@ class LifeActivityTests(unittest.TestCase):
             clock.now.return_value = now + timedelta(hours=24)
             self.assertEqual(life.harvest(planted, "en")["quantity"], 1)
             self.reject(life.water, body, "en")
-            life.plant(planted, "en")
+            life.plant(life.PlotRequest(plot=planted.plot), "en")
             self.reject(life.water, body.model_copy(update={"step": 0}), "en")
             self.assertFalse(life.garden_status("zh")["plots"][0]["watered"])
         for locale in ("zh", "en"):

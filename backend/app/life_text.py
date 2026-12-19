@@ -44,6 +44,8 @@ def label(kind, key, locale):
     if kind in ("outfit", "photo") and key in OUTFITS:
         return OUTFITS[key].name.in_locale(locale)
     if kind in ("food", "gift"):
+        if kind == "gift" and key in ("red_snow", "red_ink", "snow_ink"):
+            return pack["gardenUI"][key]
         if key == "basic":
             return say(locale, "普通点心", "Everyday snack")
         if key in PRODUCTS:

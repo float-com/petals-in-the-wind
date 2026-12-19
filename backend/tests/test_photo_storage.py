@@ -1,5 +1,6 @@
 import os
 import unittest
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -74,6 +75,39 @@ class PhotoStorageTests(unittest.TestCase):
         self.client.post("/api/auth/logout")
         self.assertEqual(self.client.get(image).status_code, 401)
         self.assertEqual(self.upload(image, data).status_code, 401)
+
+    def test_two_frames_legacy_restore_stale_revision_and_owner(self):
+        first = self.upload(self.shot, webp()).json()["photo"]
+        second = self.client.post("/api/photos/save", json={"token": str(uuid4())}).json()["photo"]
+        url = "/api/room/wall"
+        request = {"left": first["id"], "right": second["id"], "rail": "beam", "revision": 0}
+        wall = self.client.post(url, json=request).json()
+        self.assertEqual(wall, {"left": first, "right": second, "rail": "beam", "revision": 1})
+        self.assertEqual(self.client.post(url, json=request).json(), wall)
+        for patch_, status in (({"rail": "sides"}, 409), ({"right": first["id"]}, 409),
+                               ({"left": True}, 422), ({"right": 2**31}, 422), ({"owner": 4}, 422)):
+            self.assertEqual(self.client.post(url, json=request | patch_).status_code, status)
+        self.assertTrue(self.upload(f"/api/photos/{second['id']}/image", webp()).json()["has_image"])
+        self.assertTrue(self.client.get("/api/photos/list").json()["wall"]["right"]["has_image"])
+        self.assertEqual(self.client.delete(f"/api/photos/{first['id']}").status_code, 200)
+        wall = self.client.get("/api/photos/list").json()["wall"]
+        self.assertEqual((wall["left"], wall["right"]["id"], wall["revision"]), (None, second["id"], 2))
+        self.assertEqual(self.client.post(url, json=request).status_code, 404)
+        other = auth.manage_invite("issue", "another-save")
+        self.client.post("/api/auth/login", json={"code": other})
+        self.assertEqual(self.client.post(url, json=request | {"left": None}).status_code, 404)
+        self.assertEqual(self.client.get("/api/photos/list").json()["wall"]["revision"], 0)
+
+    def test_wall_daily_limit_still_allows_removal(self):
+        photo = self.upload(self.shot, webp()).json()["photo"]
+        url = "/api/room/wall"
+        for i in range(24):
+            body = {"left": photo["id"], "right": None, "rail": "beam" if i % 2 else "sides", "revision": i}
+            self.assertEqual(self.client.post(url, json=body).json()["revision"], i + 1)
+        self.assertEqual(self.client.post(url, json=body | {"rail": "sides", "revision": 24}).status_code, 409)
+        self.assertEqual(self.client.post(url, json=body | {"left": None, "revision": 24}).json()["revision"], 25)
+        with patch.object(albumstory, "local_date", return_value=albumstory.local_date() + timedelta(days=1)):
+            self.assertEqual(self.client.post(url, json=body | {"revision": 25}).json()["revision"], 26)
 
     def test_migrate_then_delete(self):
         card = self.client.post("/api/photos/save", json={"token": str(uuid4())}).json()["photo"]

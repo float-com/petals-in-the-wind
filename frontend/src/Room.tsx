@@ -308,6 +308,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
       <div className="room-grid">
         <Almanac game={game} />
         <section ref={sceneElement} className={'room-scene cottage stage-' + scene + (hugging ? ' is-hugging' : '')}
+          data-framed={!!(layout.wall?.left || layout.wall?.right) || undefined}
           data-scene={scene} data-period={a?.period} data-portrait-wisp={portraitWisp || undefined}
           data-tale={cue?.title?.[1]} data-using={station?.code}
           data-life={life.frame ? cue?.action ?? 'listening' : undefined}
@@ -316,7 +317,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           <div className="scene-shading" aria-hidden="true" />
           <div className="scene-motes" aria-hidden="true">{motes}</div>
           <WalkFloor walk={walk} disabled={decorating || !character} />
-          <RoomFurniture duet={cue?.duet} lampLit={cue?.lampLit} layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
+          <RoomFurniture scope={game.saveScope} duet={cue?.duet} lampLit={cue?.lampLit} layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
             onReact={code => {
               if (code === 'tea_table' && offerTea && !teaSave) {
                 if (!havingTea) startTea()
@@ -330,14 +331,16 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
               life.interactWith(item)
             }} />
           <PromiseScenery scene={cue?.promiseScene} />
-          <SeasonOrnament game={game} furniture={layout.placed}/>
+          <SeasonOrnament reserved={layout.bouquet?.table} game={game} furniture={layout.placed}/>
           <WeatherLayer a={a} scene={scene} cottage />
           <GhostCorner seed={bootstrap?.ghost} game={game} onName={setGhostName} flight={flight} onLevel={setGhostLevel} cue={cue}/>
-          <CameraButton game={game}/>
+          <CameraButton game={game} onSynced={layout.refresh}/>
           <div className="scene-chrome">
-            <div className="scene-label"><MapPin size={14} aria-hidden="true" />{room.sceneNames[scene]}</div>
-            <button type="button" className="scene-decorate" aria-expanded={decorating} aria-controls={decorating ? 'decorate' : undefined} onClick={() => setDecorating(value => !value)}>
-              <Armchair size={16} aria-hidden="true" />{decorating ? extra.done : extra.decorate}
+            <div className="scene-label"><MapPin size={14} aria-hidden="true" /><span className="wide-label">{room.sceneNames[scene]}</span><span className="short-label">{room.shortScenes[scene]}</span></div>
+            <button type="button" className="scene-decorate" aria-label={decorating ? extra.done : extra.decorate} aria-expanded={decorating} aria-controls={decorating ? 'decorate' : undefined} onClick={() => setDecorating(value => !value)}>
+              <Armchair size={16} aria-hidden="true" />
+              <span className="wide-label">{decorating ? extra.done : extra.decorate}</span>
+              <span className="short-label">{decorating ? extra.doneShort : extra.decorate}</span>
             </button>
           </div>
           {cue?.title && <div className="tale-caption"><Sparkles size={13}/>{cue.title[language === 'zh' ? 0 : 1]}</div>}

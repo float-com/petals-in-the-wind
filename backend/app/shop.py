@@ -15,6 +15,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base, SessionLocal
+from .gallery import wall_view
+from .models import FlowerBox
 from .game import change_stats, finish_action, load_game, record_activity, snapshot, start_cooldown
 from .game_text import say
 from .i18n import Locale, RequestLocale
@@ -153,6 +155,8 @@ class FurnitureView(BaseModel):
 
 class LayoutView(BaseModel):
     furniture: list[FurnitureView]
+    wall: dict
+    bouquet: dict[str, str] | None
 
 
 def find_product(code: str, locale: Locale) -> Product:
@@ -382,7 +386,11 @@ def room_view(session: Session, user_id: int, locale: Locale) -> LayoutView:
                 placement=placement,
             )
         )
-    return LayoutView(furniture=furniture)
+    box = session.get(FlowerBox, user_id)
+    bouquet = None
+    if box and box.pair and any(f.placed and f.code == box.displayed_on for f in furniture):
+        bouquet = {"pair": box.pair, "table": box.displayed_on}
+    return LayoutView(furniture=furniture, wall=wall_view(session, user_id), bouquet=bouquet)
 
 
 @router.get("/room/layout")
@@ -451,6 +459,11 @@ def save_room_layout(request: LayoutRequest, locale: RequestLocale) -> LayoutVie
                         locale, "这里已经有别的家具啦，换个位置吧。", "That spot overlaps another piece of furniture.",
                     ))
                 row.x, row.y = free
+        if not request.placed and request.code in ("wooden_table", "tea_table"):
+            box = session.get(FlowerBox, user_id)
+            if box and box.displayed_on == request.code:
+                box.displayed_on = None
+                box.revision += 1
         row.placed = request.placed
         if request.flipped is not None:
             row.flipped = request.flipped

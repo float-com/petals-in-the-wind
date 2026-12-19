@@ -72,7 +72,13 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0013` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0014` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+
+### 4.0.0 · Framed photos, window skies and bouquets
+
+Pick up to two photos in the album. Hang them by the window or on the beam. Frames move clear of the lantern. Open a frame to enlarge or remove it. Removing a frame is free, with up to 24 other changes per game day. The shutter includes the flowers, pictures and the current sky across all three cottages.
+
+Water during one, two or three growing stages for a 20%, 45% or 80% chance of an extra blossom at full bloom. Up to three rare blossoms a day, 75% snow and 25% gilt ink. Tie one blossom of each of two colors. Display one bouquet on a placed table or give it to Hu Tao once a day for +5 mood and +3 bond. The flower bench records the first gift date for each pair.
 
 ### 3.9.0 · Diary and badges
 
@@ -262,8 +268,10 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET / POST | `/api/outing/today` / `/api/outing/go` | Read today's walks or take a walk. |
 | GET | `/api/ghost/status` | Read the ghost, daily feedings and active hide-and-seek round. The `has_custom_name` flag distinguishes the player’s chosen name from the translated default. |
 | POST | `/api/ghost/feed`, `/api/ghost/rename`, `/api/ghost/play` | Feed, rename, start a round or submit the current target. |
-| GET | `/api/garden/status` | Read beds, materials, recipes and kitchen timer. |
-| POST | `/api/garden/plant`, `/api/garden/harvest`, `/api/kitchen/cook` | Select bed 1–3 or start a recipe. |
+| GET | `/api/garden/status` | Read beds, materials, recipes, kitchen timer and the flower bench (`florist`). |
+| POST | `/api/garden/plant`, `/api/garden/harvest`, `/api/kitchen/cook` | Select bed 1–3 or start a recipe. Harvest requires both `plot` and the current `plant_id`. |
+| POST | `/api/garden/bouquet` | Send `revision` from `florist` and `action`. Use `tie` with `pair` (red_snow, red_ink or snow_ink), `place` with `table` (tea_table or wooden_table), `store` or `gift`. |
+| POST | `/api/room/wall` | Send `revision`, `rail` (sides or beam), `left` and `right` (owned photo IDs or null). Read `wall` from album list or room layout. Refresh on a stale revision (409). |
 | GET / POST | `/api/work/today` / `/api/work/start`, `/api/work/claim` | Read the current shift, start one or claim pay. |
 | GET / POST | `/api/photos/list` / `/api/photos/save`, `/api/photos/favorite` | List photo metadata, create a card or change a star. |
 | DELETE | `/api/photos/{id}` | Delete a card. A deleted photo still counts toward the daily limit and lifetime achievement. |
@@ -374,7 +382,13 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0013` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0014` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 4.0.0 · 小屋相框、窗外天色与花艺台
+
+从相册选最多两张照片，挂到窗两侧或横梁下。相框自动避开灯笼，点击可放大或摘下。每天最多换挂 24 次，单独摘下不限次。三间小屋拍照都会收进花束、挂画与窗外当时的天色。
+
+在 1、2、3 个生长阶段浇水，盛开采收多得一朵稀有花的概率为 20%、45%、80%，每天最多 3 朵，其中雪白梅占 75%、金边墨梅占 25%。两种花色各用一朵扎成花束，一次保留一束。可摆在已放好的木桌或茶几上，每天可送一束给小胡桃，心情 +5、亲密度 +3。花艺台记录各配色首次赠送的日期。
 
 ### 3.9.0 · 日记与勋章
 
@@ -560,8 +574,10 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET、POST | `/api/outing/today`、`/api/outing/go` | 查看当天散步记录或出门。 |
 | GET | `/api/ghost/status` | 查看幽灵状态、喂食次数和捉迷藏进度。`has_custom_name` 标识是否使用玩家取的名字，默认名随语言切换。 |
 | POST | `/api/ghost/feed`、`/api/ghost/rename`、`/api/ghost/play` | 喂养、改名、开始捉迷藏或提交找到的目标。 |
-| GET | `/api/garden/status` | 查看花圃、材料、配方和厨房计时。 |
-| POST | `/api/garden/plant`、`/api/garden/harvest`、`/api/kitchen/cook` | 在第 1–3 块花圃播种或收获，或开始制作指定点心。 |
+| GET | `/api/garden/status` | 查看花圃、材料、配方、厨房计时和花艺台 `florist`。 |
+| POST | `/api/garden/plant`、`/api/garden/harvest`、`/api/kitchen/cook` | 在第 1–3 块花圃播种或收获，或开始制作指定点心。收获须同时传入 `plot` 与当前 `plant_id`。 |
+| POST | `/api/garden/bouquet` | 传花艺台的 `revision` 和 `action`。扎花 `tie` 带 `pair`（red_snow、red_ink、snow_ink），摆放 `place` 带 `table`（tea_table、wooden_table），收回用 `store`，赠送用 `gift`。 |
+| POST | `/api/room/wall` | 从相册列表或房间布局读取 `wall`。提交其 `revision`、`rail`（sides、beam）、`left` 与 `right`（自己的照片编号或 null）。版本过期返回 409，需重新读取。 |
 | GET、POST | `/api/work/today`、`/api/work/start`、`/api/work/claim` | 查看订单、接单、结算。 |
 | GET、POST | `/api/photos/list`、`/api/photos/save`、`/api/photos/favorite` | 查看照片卡、拍摄或切换星标。 |
 | DELETE | `/api/photos/{id}` | 删除指定照片。当天已拍次数和累计拍摄成就保留。 |

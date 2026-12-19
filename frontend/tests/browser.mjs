@@ -440,6 +440,141 @@ async function feedback(page) {
   await page.locator('.beta-feedback-close').click()
 }
 
+async function florist(page) {
+  const root = page.locator('.florist')
+  const center = () => root.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  await center()
+  await capture(page, 'florist')
+  await page.locator('[data-pair=red_snow]').click()
+  await submit(page, '.flower-buttons .primary-button', 'garden/bouquet')
+  await page.locator('[data-display=tea_table]').waitFor()
+  await submit(page, '.flower-buttons .primary-button', 'garden/bouquet')
+  await page.locator('.flower-journal [data-unlocked=true]').waitFor()
+  await page.locator('.toast button').click()
+  await page.locator('.flower-journal [data-unlocked=true]').click()
+  await page.locator('.flower-journal blockquote').waitFor()
+  await center()
+  await capture(page, 'gift')
+  await page.locator('[data-pair=snow_ink]').click()
+  await submit(page, '.flower-buttons .primary-button', 'garden/bouquet')
+  await submit(page, '[data-display=wooden_table]', 'garden/bouquet')
+  await page.locator('[data-display=wooden_table][aria-pressed=true]').waitFor()
+  assert.ok(await page.locator('.flower-buttons .primary-button').isDisabled())
+  await center()
+  await capture(page, 'bouquet')
+}
+
+async function framePhotos(page, first) {
+  await submit(page, '.wall-actions [data-side=left]', 'room/wall')
+  await page.locator('.wall-actions [data-side=left][data-mounted]').waitFor()
+  const { player } = await (await page.request.get('/api/auth/status')).json()
+  const card = (await (await page.request.post('/api/photos/save', { data: {} })).json()).photo
+  const original = await (await page.request.get('/api/photos/' + first.id + '/image')).body()
+  const key = 'hutao.save.' + player + '.photo.' + card.token
+  await page.evaluate(([name, data]) => localStorage.setItem(name, data),
+    [key, 'data:image/webp;base64,' + original.toString('base64')])
+  // Hold the upload open so the local-only card renders once before it is migrated.
+  let release
+  const pending = new Promise(resolve => { release = resolve })
+  const path = '/api/photos/' + card.id + '/image'
+  await page.route('**' + path, async route => {
+    if (route.request().method() === 'PUT') await pending
+    await route.continue()
+  })
+  const migrated = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith(path))
+  await page.reload()
+  await page.locator('.album-image img[src^="data:image/webp"]').waitFor()
+  release()
+  assert.equal((await migrated).status(), 200)
+  await page.locator('.album-image img[src="' + path + '"]').waitFor()
+  assert.equal(await page.evaluate(name => localStorage.getItem(name), key), null)
+  await submit(page, '.album-print:has(img[src="' + path + '"]) .wall-actions [data-side=right]', 'room/wall')
+  await submit(page, '.wall-rails [data-rail=beam]', 'room/wall')
+  await page.locator('.wall-rails [data-rail=beam][aria-pressed=true]').waitFor()
+  await capture(page, 'hung')
+  await submit(page, '.wall-rails [data-rail=sides]', 'room/wall')
+}
+
+async function wallRoom(page) {
+  await page.locator('.wall-photo[data-side=right] image').waitFor({ state: 'attached' })
+  await page.locator('.table-bouquet[data-table=wooden_table]').waitFor()
+  const stage = page.locator('.room-scene.cottage')
+  await stage.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  const overlaps = await page.evaluate(() => {
+    const bounds = node => node.getBoundingClientRect()
+    const intersect = (a,b) => Math.min(a.right,b.right) > Math.max(a.left,b.left) &&
+      Math.min(a.bottom,b.bottom) > Math.max(a.top,b.top)
+    const pieces = [...document.querySelectorAll('.furniture-piece, .scene-label, .scene-decorate')]
+    return [...document.querySelectorAll('.wall-photo')].flatMap(node =>
+      pieces.filter(other => intersect(bounds(node), bounds(other))).map(el => el.className))
+  })
+  assert.deepEqual(overlaps, [])
+  await capture(page, 'framed')
+  await page.locator('.wall-photo[data-side=left]').click()
+  await page.locator('.wall-view[open] img').evaluate(img => img.decode())
+  for (const control of await page.locator('.wall-view[open] :is(a,button)').all()) {
+    const image = await page.locator('.wall-view[open] img').boundingBox()
+    assert.ok((await control.boundingBox()).y >= image.y + image.height)
+  }
+  await capture(page, 'wall-view')
+  await page.keyboard.press('Escape')
+  const [upload] = await Promise.all([
+    page.waitForResponse(r => r.request().method() === 'PUT' && r.url().includes('/api/photos/capture/')),
+    page.locator('.camera-shutter').click(),
+  ])
+  assert.equal(upload.status(), 200)
+  const latest = (await upload.json()).photo
+  // Compare both photographed frame interiors to their source. This catches
+  // omitted, tainted or misregistered SVG images even on a scaled phone stage.
+  const metrics = await stage.evaluate(async (scene, id) => {
+    const load = async src => {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      return img
+    }
+    const shot = await load('/api/photos/' + id + '/image')
+    const box = scene.getBoundingClientRect()
+    const scale = shot.naturalWidth / box.width
+    const metrics = []
+    const canvas = document.createElement('canvas')
+    canvas.width = 30; canvas.height = 16
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    for (const el of scene.querySelectorAll('.wall-photo image')) {
+      const source = await load(el.href.baseVal)
+      const rect = el.getBoundingClientRect()
+      ctx.drawImage(source, 0, 0, 30, 16)
+      const expected = ctx.getImageData(0, 0, 30, 16).data
+      ctx.drawImage(shot, (rect.x-box.x)*scale, (rect.y-box.y)*scale, rect.width*scale, rect.height*scale, 0, 0, 30, 16)
+      const observed = ctx.getImageData(0, 0, 30, 16).data
+      metrics.push(observed.reduce((sum, value, i) => sum + Math.abs(value - expected[i]), 0) / (30*16*3))
+    }
+    return { width: shot.naturalWidth, metrics }
+  }, latest.id)
+  assert.ok(metrics.width >= 1100, JSON.stringify(metrics))
+  assert.equal(metrics.metrics.length, 2)
+  assert.ok(metrics.metrics.every(error => error < 35), JSON.stringify(metrics))
+  console.log('Photo width and mean frame errors', metrics)
+  await page.locator('.scene-decorate').click()
+  await page.locator('.decorate-album').waitFor()
+  const right = await page.locator('.wall-photo[data-side=right]').boundingBox()
+  const toggle = await page.locator('.scene-decorate').boundingBox()
+  assert.ok(right.x + right.width < toggle.x || right.y > toggle.y + toggle.height)
+  await capture(page, 'decorating')
+  await page.locator('.scene-decorate').click()
+  await page.locator('.wall-photo[data-side=right]').click()
+  await submit(page, '.wall-view[open] .wall-remove', 'room/wall')
+  await page.locator('.wall-photo[data-side=right]').waitFor({ state: 'detached' })
+  await page.goto('/album')
+  await page.locator('.album-image img').first().evaluate(img => img.decode())
+  await page.locator('.album-image').first().click()
+  await page.locator('.album-view[open] img').evaluate(img => img.decode())
+  await capture(page, 'wall-print')
+  await page.keyboard.press('Escape')
+  await submit(page, '.wall-actions [data-side=right]', 'room/wall')
+  await submit(page, '.wall-rails [data-rail=beam]', 'room/wall')
+}
+
 async function check(browser, viewport, lang, code) {
   const options = {
     viewport, baseURL: origin, isMobile: viewport.width === 390, hasTouch: viewport.width === 390,
@@ -491,7 +626,11 @@ async function check(browser, viewport, lang, code) {
       const retry = await page.request.post('/api/collection/claim', { data: receipt.request().postDataJSON() })
       assert.equal((await retry.json()).granted, 0)
     }
-    if (route === '/album') await album(page, photo)
+    if (route === '/garden') await florist(page)
+    if (route === '/album') {
+      await album(page, photo)
+      await framePhotos(page, photo)
+    }
     if (route === '/wardrobe') {
       await page.locator('button.outfit-art').first().click()
       await page.locator('.pose-preview[open] .preview-stage').waitFor()
@@ -513,18 +652,27 @@ async function check(browser, viewport, lang, code) {
   await page.locator('.player-title[data-equipped=first_feed]').waitFor()
   await layout(page, lang, '/')
   await capture(page, 'equipped')
+  await wallRoom(page)
   // Deterministic lighting preview, without changing the save or the server clock.
+  let sky = ['cyber', 'late', 'sun']
   await page.route('**/api/room/bootstrap*', async route => {
     const response = await route.fetch()
     const json = await response.json()
-    json.character.background = 'cyber'
-    json.character.atmosphere.period = 'late'
+    json.character.background = sky[0]
+    json.character.atmosphere.period = sky[1]
+    json.character.atmosphere.weather = sky[2]
     await route.fulfill({ response, json })
   })
-  await page.reload()
-  await page.locator('.stage-cyber .weather-layer[data-period=late]').waitFor()
-  await page.locator('.stage-cyber .scene-art').first().evaluate(img => img.decode())
-  await capture(page, 'late')
+  for (sky of [['cyber','late','sun'], ['greenhouse','morning','snow'], ['hall','afternoon','cloud'],
+    ['greenhouse','evening','petals'], ['hall','late','rain']]) {
+    await page.goto('/')
+    await page.locator('.stage-' + sky[0] + ' .weather-layer[data-period=' + sky[1] + '][data-weather=' + sky[2] + ']').waitFor()
+    await page.locator('.room-scene .scene-art').first().evaluate(img => img.decode())
+    await page.locator('.wall-photo[data-rail=beam]').first().waitFor()
+    await page.locator('.room-scene').evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await capture(page, sky[0] === 'cyber' ? 'late' : sky[0] + '-' + sky[1])
+    assert.deepEqual(issues, [])
+  }
   await page.goto('/#rainy-night')
   await page.locator('.rain-preview').waitFor()
   if (await page.locator('html').getAttribute('lang') !== (lang === 'zh' ? 'zh-CN' : 'en')) {

@@ -5,10 +5,10 @@ import { request } from './api'
 import { useLanguage } from './i18n'
 
 export function usePhotoSync({ saveScope, isActive }: GameControls, album?: {
-  photos?: Photo[]; refresh: () => void
+  photos?: Photo[]; refresh?: () => void; onSynced?: () => void
 }) {
   const { language } = useLanguage()
-  const { photos, refresh } = album ?? {}
+  const { photos, refresh, onSynced } = album ?? {}
   const [syncing, setSyncing] = useState(false)
   const [failure, setFailure] = useState<unknown>()
   useEffect(() => {
@@ -26,12 +26,12 @@ export function usePhotoSync({ saveScope, isActive }: GameControls, album?: {
       const result = await syncPhotos(cards, saveScope,
         (id, body) => request<Photo>('/photos/' + id + '/image', { language, signal, method: 'PUT', body }), active)
       if (!active()) return
-      if (result.changed) refresh?.()
+      if (result.changed) (refresh ?? onSynced)?.()
       setFailure(result.failure)
     }
     void restore().catch(error => { if (active()) setFailure(error) })
       .finally(() => { if (active()) setSyncing(false) })
     return () => controller.abort()
-  }, [saveScope, isActive, language, photos, refresh])
+  }, [saveScope, isActive, language, photos, refresh, onSynced])
   return { syncing, syncFailure: failure }
 }

@@ -32,8 +32,10 @@
 .album-print p, .album-view p { padding: 4px 4px 10px; line-height: 1.7; }
 .album-view { margin: auto; max-width: 94vw; background: #fff9ed; padding: 10px; border-radius: 20px; }
 .album-view::backdrop { background: #291827aa; }
-.album-view button { position: absolute; right: 18px; top: 18px; padding: 7px; background: #fff9ed; border-radius: 50%; }
-.album-view img { border-radius: 12px; max-height: 75vh; object-fit: contain; }
+.album-view[open] { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.album-view button { grid-area: 2 / 2; width: 44px; height: 44px; display: grid; place-items: center; background: #fffbf1; border: 1px solid #dfbda0; border-radius: 50%; color: #733845; }
+.album-view p { grid-area: 2 / 1; padding: 4px; font-size: 14px; text-wrap: pretty; }
+.album-view img { grid-area: 1 / 1 / 2 / -1; min-width: 0; max-width: 100%; border-radius: 12px; max-height: 75vh; object-fit: contain; }
 .ending-wall { margin-top: 22px; padding: 22px; }
 .ending-wall h2 { font-size: 20px; font-weight: 800; }
 .ending-wall div { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; }

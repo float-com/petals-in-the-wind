@@ -11,10 +11,10 @@ from . import photo_store
 from .chapters import unlock_branches
 from .db import SessionLocal
 from .game import load_game, local_date, lock_player, record_activity, snapshot
-from .game_clock import as_local
+from .gallery import DAILY_CHANGES, WallRequest, photo_view, take_down, wall_view
 from .i18n import RequestLocale
 from .life_records import participate, remember
-from .models import Photo, StoryEnding
+from .models import Photo, StoryEnding, WallGallery
 from .v2data import bundle, note_key
 from .v2progress import calendar_day, mark
 
@@ -42,22 +42,6 @@ def count_today(session, user_id, day):
     )
 
 
-def photo_view(row):
-    return {
-        key: getattr(row, key)
-        for key in (
-            "id",
-            "token",
-            "date",
-            "outfit",
-            "background",
-            "weather",
-            "line_id",
-            "favorite",
-        )
-    } | {"created_at": as_local(row.created_at), "has_image": photo_store.has_image(row)}
-
-
 @router.get("/photos/list")
 def list_photos():
     with SessionLocal.begin() as session:
@@ -70,6 +54,7 @@ def list_photos():
         return {
             "photos": [photo_view(p) for p in rows],
             "taken": count_today(session, uid, local_date()),
+            "wall": wall_view(session, uid),
         }
 
 
@@ -135,6 +120,40 @@ def active_photo(session, uid, photo_id, locale):
     return row
 
 
+@router.post("/room/wall")
+def arrange_wall(body: WallRequest, locale: RequestLocale):
+    with SessionLocal.begin() as session:
+        uid = load_game(session).user_id
+        text = bundle(locale)["albumUI"]
+        if body.left and body.left == body.right:
+            raise HTTPException(409, text["duplicateFrame"])
+        for photo_id in (body.left, body.right):
+            if photo_id is not None:
+                active_photo(session, uid, photo_id, locale)
+        wall = session.get(WallGallery, uid)
+        if not wall:
+            wall = WallGallery(user_id=uid, rail="sides", revision=0, edits=0)
+        if (body.left, body.right, body.rail) == (wall.left_photo_id, wall.right_photo_id, wall.rail):
+            return wall_view(session, uid)
+        if body.revision != wall.revision:
+            raise HTTPException(409, text["staleWall"])
+        # Taking a picture down always remains possible, even on a busy day.
+        if (body.rail != wall.rail or body.left not in (wall.left_photo_id, None)
+                or body.right not in (wall.right_photo_id, None)):
+            day = local_date()
+            if wall.edited_day != day:
+                wall.edited_day, wall.edits = day, 0
+            if wall.edits >= DAILY_CHANGES:
+                raise HTTPException(409, text["wallLimit"])
+            wall.edits += 1
+        wall.left_photo_id, wall.right_photo_id = body.left, body.right
+        wall.rail = body.rail
+        wall.revision += 1
+        session.add(wall)
+        session.flush()
+        return wall_view(session, uid)
+
+
 @router.put("/photos/{photo_id}/image")
 async def upload_photo(photo_id: int, request: Request, locale: RequestLocale):
     data = await photo_store.read_upload(request, locale)
@@ -187,6 +206,7 @@ def favorite_photo(body: FavoriteRequest, locale: RequestLocale):
 def delete_photo(photo_id: int, locale: RequestLocale):
     with SessionLocal.begin() as session:
         row = active_photo(session, load_game(session).user_id, photo_id, locale)
+        take_down(session, row)
         row.deleted = True
         row.favorite = False
         session.flush()

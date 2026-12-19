@@ -23,7 +23,7 @@ class UpgradeTests(unittest.TestCase):
     def test_no_gaps_or_branches(self):
         scripts = ScriptDirectory.from_config(self.config)
         head = int(scripts.get_current_head())
-        self.assertGreaterEqual(head, 13)
+        self.assertGreaterEqual(head, 14)
         self.assertEqual(
             [r.revision for r in scripts.walk_revisions()],
             [f"{n:04}" for n in range(head, 0, -1)],
@@ -99,6 +99,13 @@ class UpgradeTests(unittest.TestCase):
             self.assertEqual(db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar(),
                              ScriptDirectory.from_config(self.config).get_current_head())
             self.assertTrue(set(Base.metadata.tables).issubset(sa.inspect(db).get_table_names()))
+            db.exec_driver_sql("INSERT INTO users (username) VALUES ('neighbor')")
+            hang = "INSERT INTO wall_galleries (user_id, left_photo_id, rail, revision, edits) VALUES ({}, 1, 'beam', 1, 1)"
+            with self.assertRaises(sa.exc.IntegrityError), db.begin_nested():
+                db.exec_driver_sql(hang.format(2))
+            db.exec_driver_sql(hang.format(1))
+            db.exec_driver_sql("INSERT INTO flower_boxes (user_id, snow, ink, revision, rare_count) VALUES (1, 1, 0, 0, 1)")
             db.exec_driver_sql("DELETE FROM users WHERE id = 1")
-            for table in ("player_titles", "season_keepsakes", "return_promises", "collections", "photos"):
+            for table in ("player_titles", "season_keepsakes", "return_promises", "collections", "photos",
+                          "wall_galleries", "flower_boxes"):
                 self.assertEqual(db.exec_driver_sql(f"SELECT count(*) FROM {table}").scalar(), 0)

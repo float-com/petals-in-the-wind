@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Atmosphere, BackgroundId } from './api'
+import { windowPainter } from './windowSky'
 import './cottage-atmosphere.css'
 
 type Paint = CanvasRenderingContext2D
@@ -63,13 +64,14 @@ function clipGlass(ctx: Paint, scene: BackgroundId, inCottage = false) {
       const cols = scene === 'cyber' ? [240, 310, 385, 458, 529] :
         [422, 495, 577, 666, 751, 835, 919, 1002, 1088, 1173, 1250]
       const rows = scene === 'cyber' ? [120, 163, 191] : [303, 388]
-      const edge = scene === 'cyber' ? 2 : 3
+      const edge = scene === 'cyber' ? 3.5 : 4
+      const rail = scene === 'cyber' ? 2 : 4
       let lastX = 0
       for (const x of [...cols, w]) {
         let lastY = 0
         for (const y of [...rows, h]) {
-          lattice.rect(lastX * width / w, lastY * height / h, (x - lastX - edge) * width / w, (y - lastY - edge) * height / h)
-          lastY = y + edge
+          lattice.rect(lastX * width / w, lastY * height / h, (x - lastX - edge) * width / w, (y - lastY - rail) * height / h)
+          lastY = y + rail
         }
         lastX = x + edge
       }
@@ -195,7 +197,8 @@ function paintWeather(ctx: Paint, { weather, season }: Sky, time: number) {
   const rain = weather === 'rain'
   const snow = weather === 'snow' || (season === 'winter' && !rain && weather !== 'petals')
   const fireflies = season === 'summer' && !snow && !rain && weather !== 'petals'
-  const count = rain ? drops.length : snow ? 92 : 43
+  const flurry = weather === 'petals'
+  const count = rain ? drops.length : weather === 'snow' ? 100 : flurry ? 72 : snow ? 31 : 24
   for (let i = 0; i < count; i++) {
     const { depth, x } = drops[i]
     const speed = rain ? 518 + depth * 460 : 38 + depth * 70
@@ -210,6 +213,22 @@ function paintWeather(ctx: Paint, { weather, season }: Sky, time: number) {
       ctx.moveTo(left, y)
       ctx.lineTo(left - length * .105, y + length)
       ctx.stroke()
+    } else if (flurry) {
+      const cluster = Math.floor(i / 3)
+      const gust = Math.sin(time * .72 + cluster)
+      const base = drops[cluster]
+      const drift = (base.y + time * (42 + base.depth * 49)) % 635
+      ctx.save()
+      ctx.translate(base.x + (i % 3 - 1) * 32 + gust * 50, drift - 40 + (i % 3 - 1) * 13)
+      ctx.rotate(i + time * (.8 + depth))
+      ctx.scale(.58 + depth * .65, .6 + Math.abs(Math.cos(i + time)) * .8)
+      ctx.fillStyle = i % 3 === 0 ? '#fff1e1' : '#ff9fb4'
+      ctx.beginPath()
+      ctx.moveTo(9, -1)
+      ctx.bezierCurveTo(2, -10, -13, -8, -9, 0)
+      ctx.bezierCurveTo(-9, 10, 1, 4, 9, -1)
+      ctx.fill()
+      ctx.restore()
     } else if (fireflies) {
       const py = 393 + Math.sin(i * 4.31 + time * .68) * 91
       const px = x + Math.sin(time * .66 + i) * 33
@@ -222,7 +241,7 @@ function paintWeather(ctx: Paint, { weather, season }: Sky, time: number) {
       ctx.fill()
     } else {
       const size = 2.4 + 3.1 * depth
-      ctx.fillStyle = snow ? '#f9ffff' : season === 'autumn' && weather !== 'petals' ? '#ef9537' : '#ffa1b6'
+      ctx.fillStyle = snow ? '#f9ffff' : season === 'autumn' ? '#ef9537' : '#ffa1b6'
       ctx.beginPath()
       ctx.ellipse(x + Math.sin(i + time * 1.3) * 37, y, snow ? size : size * 2.4, size, i + time, 0, Math.PI * 2)
       ctx.fill()
@@ -248,11 +267,14 @@ export function WeatherLayer({ a, scene = 'hall', cottage = false }: {
     glass.scale(glass.canvas.width / width, glass.canvas.height / height)
     glass.clearRect(0, 0, width, height)
     clipGlass(glass, scene, cottage)
+    const paintSky = cottage ? windowPainter(glass, scene, sky) : undefined
     const start = performance.now()
     const paint = (now: number) => {
       glass.clearRect(0, 0, width, 560)
       glass.save()
-      paintWeather(glass, sky, (now - start) / 1000)
+      const elapsed = (now - start) / 1000
+      paintSky?.(elapsed)
+      paintWeather(glass, sky, elapsed)
       glass.restore()
     }
     paint(start)
@@ -295,6 +317,6 @@ export function WeatherLayer({ a, scene = 'hall', cottage = false }: {
   if (!a) return null
   return <div className="weather-layer" data-cottage={cottage || undefined} data-weather={weather} data-period={period} aria-hidden="true">
     <canvas ref={lightLayer} width={width} height={height} />
-    <canvas ref={glassLayer} width={960} height={640} />
+    <canvas ref={glassLayer} width={cottage ? 1440 : 960} height={cottage ? 810 : 640} />
   </div>
 }

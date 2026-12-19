@@ -22,6 +22,7 @@ const en = {
   room: {
     title: 'Hu Tao’s Room',
     welcome: 'Come on in! Little Hu Tao’s been waiting for you.',
+    shortScenes: { hall: 'Wangsheng', cyber: 'Cyberpunk', greenhouse: 'Greenhouse' },
     sceneNames: { hall: 'Wangsheng Hall', cyber: 'Cyberpunk Night', greenhouse: 'Sunny Greenhouse' },
     sceneLabel: (scene: string) => `Little Hu Tao’s room · ${scene}`,
     tap: 'Tap Little Hu Tao',
@@ -126,6 +127,7 @@ const zh: Copy = {
   room: {
     title: '养成房间',
     welcome: '进来坐呀，小胡桃等你好久啦。',
+    shortScenes: { hall: '往生堂', cyber: '赛博夜景', greenhouse: '阳光温室' },
     sceneNames: { hall: '往生堂', cyber: '赛博朋克城市夜景', greenhouse: '阳光温室' },
     sceneLabel: scene => `小胡桃的房间 · ${scene}`,
     tap: '点一点小胡桃',

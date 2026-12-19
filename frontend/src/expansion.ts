@@ -71,7 +71,11 @@ export interface Furniture {
   placement: { x: number; y: number; min_x: number; max_x: number; min_y: number; max_y: number }
 }
 
-export interface RoomLayout { furniture: Furniture[] }
+export interface RoomLayout {
+  furniture: Furniture[]
+  wall: import('./wall').Wall
+  bouquet: { pair: import('./art/Bouquet').Pair; table: 'tea_table' | 'wooden_table' } | null
+}
 
 export interface Chapter {
   chapter: number

@@ -1,9 +1,10 @@
 from datetime import UTC, datetime, timedelta
 from math import ceil
 from random import randrange
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
 from . import game
@@ -11,11 +12,13 @@ from .cooking import active_cooking, receive
 from .db import SessionLocal
 from .i18n import RequestLocale
 from .inventory import ShopItem, inventory_item
-from .life_records import participate, utc
-from .models import Cooking, GardenPlot, WorkOrder
+from .game_clock import as_local
+from .life_records import participate, remember, utc
+from .models import Cooking, FlowerBox, GardenPlot, WorkOrder
 from .quest_rules import track_quest
 from .v2data import bundle, note_key
-from .v2progress import mark
+from .shop import RoomLayout
+from .v2progress import Collection, mark
 
 router = APIRouter(prefix="/api", tags=["garden, kitchen and work"])
 RECIPES = {
@@ -27,6 +30,9 @@ RECIPES = {
 SHIFTS = {"welcome": (30, 40), "books": (15, 25), "patrol": (45, 60)}
 STEP = timedelta(hours=4)
 WATER_SECONDS = 3600
+RARE_CHANCES = (0, 20, 45, 80)
+RARE_LIMIT = 3
+TABLES = ("tea_table", "wooden_table")
 
 
 def fail(locale, key):
@@ -56,7 +62,7 @@ def stage_info(row, now):
         return {"stage": "empty", "seconds": 0}
     elapsed = max(timedelta(), now - utc(row.planted_at))
     if elapsed >= 6 * STEP:
-        return {"stage": "dry", "seconds": 0}
+        return {"stage": "dry", "seconds": 0, "plant_id": row.id}
     # Water advances growth, never the original 24-hour wilting deadline.
     age = elapsed + timedelta(seconds=row.growth_seconds)
     stage = min(age // STEP, 3)
@@ -66,8 +72,70 @@ def stage_info(row, now):
         "step": stage,
         "plant_id": row.id,
         "watered": bool(row.watered_steps & (1 << stage)),
+        "chance": rare_chance(row),
         "seconds": ceil(remaining.total_seconds()),
     }
+
+
+def rare_chance(row):
+    return RARE_CHANCES[(row.watered_steps & 7).bit_count()]
+
+
+def flower_box(session, uid):
+    box = session.get(FlowerBox, uid)
+    if box is None:
+        box = FlowerBox(user_id=uid)
+        session.add(box)
+        session.flush()
+    return box
+
+
+def available_tables(session, uid):
+    return list(session.scalars(
+        select(RoomLayout.furniture_code).join(ShopItem, (ShopItem.user_id == RoomLayout.user_id)
+                                                & (ShopItem.item_code == RoomLayout.furniture_code))
+        .where(RoomLayout.user_id == uid, RoomLayout.furniture_code.in_(TABLES),
+               RoomLayout.placed.is_(True), ShopItem.owned > 0, ShopItem.item_type == "furniture")
+        .order_by(RoomLayout.furniture_code)
+    ))
+
+
+def florist_view(session, uid, day):
+    box = session.get(FlowerBox, uid)
+    dates = session.execute(
+        select(Collection.key, Collection.unlocked_at).where(
+            Collection.user_id == uid, Collection.type == "bouquet"
+        )
+    )
+    return {
+        "snow": box.snow if box else 0, "ink": box.ink if box else 0,
+        "revision": box.revision if box else 0, "pair": box.pair if box else None,
+        "displayed_on": box.displayed_on if box else None,
+        "gifted": bool(box and box.gift_day == day),
+        "found": box.rare_count if box and box.rare_day == day else 0,
+        "limit": RARE_LIMIT, "chances": RARE_CHANCES[1:],
+        "tables": available_tables(session, uid),
+        "keepsakes": {name: as_local(at).date() for name, at in dates},
+    }
+
+
+def award_rare(session, row, now):
+    chance = rare_chance(row)
+    if not chance:
+        return
+    day = game.local_date(now)
+    box = flower_box(session, row.user_id)
+    if box.rare_day != day:
+        box.rare_day, box.rare_count = day, 0
+    if box.rare_count >= RARE_LIMIT or randrange(100) >= chance:
+        return
+    row.rare = "snow" if randrange(4) else "ink"
+    if row.rare == "snow":
+        box.snow += 1
+    else:
+        box.ink += 1
+    box.rare_count += 1
+    box.revision += 1
 
 
 def last_recipe_id(session, uid):
@@ -90,6 +158,7 @@ def garden_status(locale: RequestLocale):
         return {
             "plots": [stage_info(plots.get(i), now) for i in range(1, 4)],
             "bag": bag,
+            "florist": florist_view(session, c.user_id, game.local_date(now)),
             "recipes": RECIPES,
             "last_recipe_id": last_recipe_id(session, c.user_id),
             "cooking": {
@@ -103,7 +172,7 @@ def garden_status(locale: RequestLocale):
 
 
 class PlotRequest(BaseModel):
-    plot: int = Field(ge=1, le=3)
+    plot: int = Field(ge=1, le=3, strict=True)
 
 
 @router.post("/garden/plant")
@@ -152,12 +221,18 @@ def water(body: WaterRequest, locale: RequestLocale):
         }
 
 
+class HarvestRequest(PlotRequest):
+    plant_id: int = Field(gt=0, strict=True)
+
+
 @router.post("/garden/harvest")
-def harvest(body: PlotRequest, locale: RequestLocale):
+def harvest(body: HarvestRequest, locale: RequestLocale):
     with SessionLocal.begin() as session:
         c = game.load_game(session)
         row = growing(session, c.user_id).get(body.plot)
         now = datetime.now(UTC)
+        if not row or row.id != body.plant_id:
+            fail(locale, "stalePlot")
         stage = stage_info(row, now)["stage"]
         if stage not in ("ripe", "dry"):
             fail(locale, "early")
@@ -165,13 +240,94 @@ def harvest(body: PlotRequest, locale: RequestLocale):
         row.harvested_at = now
         participate(session, c.user_id, at=now)
         receive(session, c.user_id, "plum", row.quantity)
+        if stage == "ripe":
+            award_rare(session, row, now)
         track_quest(session, c.user_id, "harvest")
         mark(session, c, "harvest", str(row.quantity), locale)
         message = f"{bundle(locale)['gardenUI']['collected']} +{row.quantity}"
+        if row.rare:
+            message += f" · {bundle(locale)['gardenUI'][row.rare]} +1"
         return {
+            "rare": row.rare,
             "quantity": row.quantity,
             "character": game.snapshot(session, c, locale=locale, message=message),
         }
+
+
+class FlowerRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    revision: int = Field(ge=0, strict=True)
+
+
+class Tie(FlowerRequest):
+    action: Literal["tie"]
+    pair: Literal["red_snow", "red_ink", "snow_ink"]
+
+
+class Place(FlowerRequest):
+    action: Literal["place"]
+    table: Literal["tea_table", "wooden_table"]
+
+
+class UseBouquet(FlowerRequest):
+    action: Literal["store", "gift"]
+
+
+BouquetRequest = Annotated[Tie | Place | UseBouquet, Field(discriminator="action")]
+
+
+@router.post("/garden/bouquet")
+def bouquet(body: BouquetRequest, locale: RequestLocale):
+    with SessionLocal.begin() as session:
+        c = game.load_game(session)
+        uid = c.user_id
+        box = flower_box(session, uid)
+        if body.revision != box.revision:
+            fail(locale, "staleBox")
+        text = bundle(locale)["gardenUI"]
+        now = datetime.now(UTC)
+        day = game.local_date(now)
+        if body.action == "tie":
+            if box.pair:
+                fail(locale, "boxFull")
+            colors = body.pair.split("_")
+            if ("snow" in colors and not box.snow) or ("ink" in colors and not box.ink):
+                fail(locale, "missing")
+            if "red" in colors:
+                spend(session, uid, "plum", 1, locale)
+            box.snow -= int("snow" in colors)
+            box.ink -= int("ink" in colors)
+            box.pair = body.pair
+            message = text["tied"] + " · " + text[box.pair]
+        elif not box.pair:
+            fail(locale, "emptyBox")
+        elif body.action == "place":
+            if body.table not in available_tables(session, uid):
+                fail(locale, "missingTable")
+            box.displayed_on = body.table
+            message = text["placed"]
+        elif body.action == "store":
+            box.displayed_on = None
+            message = text["stored"]
+        else:
+            if box.gift_day == day:
+                fail(locale, "gifted")
+            pair = box.pair
+            box.pair, box.displayed_on, box.gift_day = None, None, day
+            if not session.scalar(select(Collection.id).where(
+                Collection.user_id == uid, Collection.type == "bouquet", Collection.key == pair
+            )):
+                session.add(Collection(user_id=uid, type="bouquet", key=pair, unlocked_at=now))
+            remember(session, uid, "gift", pair, now)
+            participate(session, uid, "gift", now)
+            game.change_stats(c, {"mood": 5, "intimacy": 3})
+            message = text["line_" + pair]
+        box.revision += 1
+        if body.action == "gift":
+            state = game.finish_action(session, c, note_key("gardenUI.note_" + pair), message, locale=locale)
+        else:
+            state = game.snapshot(session, c, locale=locale, message=message)
+        return {"character": state, "florist": florist_view(session, uid, day)}
 
 
 class CookRequest(BaseModel):

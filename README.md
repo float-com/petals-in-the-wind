@@ -72,7 +72,15 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0009` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0010` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+
+### 3.5.0 · Study, play and grow
+
+Choose **Study together** for a quiet 25 minutes in the room. Pause, resume or end at any time. The first three completed sessions each day give 3 mood and 5 XP. Reopening the cottage recovers the server timer. In chat, try asking about the weather, outfits, your last snack or your bond.
+
+- `POST /api/focus/start` starts or recovers a timer. Send its `token`, `revision` and an `action` of `pause`, `resume`, `stop` or `finish` to `POST /api/focus/control`.
+- Start Plum Blossom Pairs with `memory`, then `POST /api/games/flip` with `round_id` and zero-based `turn` and `index`. Settle using the round ID and game type. Match six pairs in 90 seconds, up to 120 flips and five rounds per day. Each pair gives 4 coins and 1 XP. Ghosts and blossoms pay double coins from the third consecutive hit. Best-of-three uses one turn per throw, including ties.
+- Use `POST /api/garden/water` with `plot`, `plant_id` and `step` from garden status. Save up to one hour per growth stage. Wilting still starts at 24 hours. Wisp’s Snow Plum Puff uses three blossoms, one sugar and one hawthorn. Send `last_recipe_id` as `after_id` when cooking to avoid repeated orders.
 
 ### 3.4.0 · Sounds in the cottage
 
@@ -142,13 +150,13 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | Outings · `/outing` | Spend 10 energy on a walk to one of four locations. Take three walks per day with 30 minutes between them. Each walk has a 30% encounter chance until the daily encounter is found. Read the postcard, journal entry and chat message afterwards. |
 | Ghost companion · room corner | Tap your ghost to chat, rename it, or feed it. A biscuit costs 5 coins. A plum cake uses one from your bag. Three feeds per day each grant 2 bond and 10 ghost XP. The companion starts at 70 XP. Every 100 XP gives a level. From level 3, find it five times in 30 seconds for 30 coins and 20 character XP, once a day. |
 | Plum garden · `/garden` | Plant a 20-coin seed in any of three beds. A plant advances every four hours, gives three blossoms from hour 12 and one from hour 24. |
-| Kitchen · `/kitchen` | Make plum cake with two blossoms and one sugar, plum tea with one blossom and hot water, or tanghulu with two hawthorns and one sugar. Sugar, water and hawthorn cost 5, 3 and 5 coins. All three recipes finish after ten seconds. Feed homemade treats from your bag to hear their special lines. |
+| Kitchen · `/kitchen` | Make plum cake with two blossoms and one sugar, plum tea with one blossom and hot water, or tanghulu with two hawthorns and one sugar. Sugar, water and hawthorn cost 5, 3 and 5 coins. All four recipes finish after ten seconds. Feed homemade treats from your bag to hear their special lines. |
 | Work · `/work` | Take one shift a day. Welcoming guests takes 30 minutes for 40 coins and 3 bond. Books take 15 minutes for 25 coins and 10 XP. Patrol takes 45 minutes for 60 coins and consumes 10 energy at settlement. Leave and return to claim pay after the server deadline. |
 | Album · `/album` | Use the camera in the room to take up to five photos a day. View, enlarge, delete and star up to three favorites. Open the room or album on the original browser to sync legacy images. Export the album as a self-contained bilingual HTML file. PostgreSQL stores its caption ID, date, outfit, weather, scene and favorite status. The first meeting and the dates you reached 50 and 80 bond each earn an anniversary greeting and 50 coins on their yearly return. |
 | Main story · `/story` | Auto-play, pause, look back or fast-forward. Chapters 1–3 open at 20, 50 and 80 bond. Each offers two responses. These choices last only for this reading and leave rewards unchanged. |
 | Endings · `/story` | At 100 bond, read *Plum Blossoms*. Finish chapter 4 and reach a seven-day check-in streak for *Our Promise*. Revisit choices to collect four branch endings. Reading all four opens the true ending and the 100-coin *Every Secret* medal on the endings wall. |
 | *The 77th Letter* · `/story` | Start this fan-written side story anytime, or tap Hu Tao three times in the room for a shortcut. Each of the three episodes has two paths. Your latest answer in each shapes the epilogue. Find the three glints in the illustrations for a postscript. |
-| Collection · `/collection` | Tap the meter above the room for 31 entries across outfits (12), food (6), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
+| Collection · `/collection` | Tap the meter above the room for 32 entries across outfits (12), food (7), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
 | Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall now has 12 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
 
 </details>
@@ -211,7 +219,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/events/trigger` | Create or retrieve today's event and choices. |
 | POST | `/api/events/choose` | Send a `choice` ID and apply its result. |
 | GET | `/api/games/today` | Read turns left and remaining cooldowns. |
-| POST | `/api/games/start` | Start or resume a timed game with `game_type` set to `ghost` or `blossom`. |
+| POST | `/api/games/start` | Start or resume a timed game with `game_type` set to `ghost`, `blossom` or `memory`. |
 | POST | `/api/games/play` | Settle a timed round with its `round_id` and `hits`, or play `rps` with a `move` and optional retry-safe `request_id`. |
 | GET | `/api/quests/today` | Read today's three quests, progress, and reward status. |
 | POST | `/api/quests/claim` | Claim a completed quest by `code`, optionally including its `date`. |
@@ -242,7 +250,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/life/visit` | Send a UUID `visit_id` and `phase` of `enter`, `stay` or `leave`. Reuse that ID for the visit. Only a new arrival can return a greeting. |
 | POST | `/api/life/respond` | Send the active welcome’s `visit_id` and `choice` of `home` or `busy`. Only the first answer is recorded. |
 
-Chat can answer specific questions from saved memories. Its everyday library has 180 lines per language, selected using the message, Hu Tao’s stats and her recent replies. Ambiguous messages follow the interface language. After 300–800 ms, the response returns `text`, `id`, `created_at` and `character` together as JSON.
+Chat can answer specific questions from saved memories. Its everyday library has 186 lines per language, selected using the message, Hu Tao’s stats and her recent replies. Ambiguous messages follow the interface language. After 300–800 ms, the response returns `text`, `id`, `created_at` and `character` together as JSON.
 
 Nine new illustrations set the scene for the main story and *The 77th Letter*. Six Liyue topics add 18 replies per language. Try asking about Whiskers and Mittens or the plum blossoms on Hu Tao’s hat. The fan story draws on [Hu Tao’s character stories](https://wiki.biligame.com/ys/Hutao) and the [Papilio Charontis Chapter](https://wiki.biligame.com/ys/引蝶之章).
 
@@ -253,7 +261,7 @@ Nine new illustrations set the scene for the main story and *The 77th Letter*. S
 
 The 3.1 cottage and wardrobe previews use WebP backgrounds in [frontend/public/art/cottage](frontend/public/art/cottage). Mini-games still use [frontend/public/art/rooms](frontend/public/art/rooms). Character art is in [frontend/public/assets/hutao](frontend/public/assets/hutao). Story pages use full illustrations, wardrobe cards use single portraits, and the original collages appear on the art wall. If you change the composition of a default interactive pose, update its silhouette in [frontend/src/art](frontend/src/art).
 
-The shared [everyday dialogue library](backend/app/data/hutao_lines_2.json) contains 225 lines per language, along with interface text, choices and captions. [Homecomings and room activities](frontend/src/lifeLines.ts) add 246 bilingual lines in 41 groups. Run these checks from the project root with Node.js 22.6+ and the Python 3.12 environment active.
+The shared [everyday dialogue library](backend/app/data/hutao_lines_2.json) contains 228 lines per language, along with interface text, choices and captions. [Homecomings and room activities](frontend/src/lifeLines.ts) add 246 bilingual lines in 41 groups. Run these checks from the project root with Node.js 22.6+ and the Python 3.12 environment active.
 
 ```sh
 npm --prefix frontend run build
@@ -341,7 +349,15 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0009` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0010` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 3.5.0 · 自习、翻牌与种花
+
+从房间「一起自习」开始 25 分钟专注。可暂停、继续、提前结束，重新打开可接回计时。每天前 3 次自然完成各加 3 心情和 5 经验。聊天可问天气、穿搭、上次吃的点心和羁绊阶段。
+
+- `POST /api/focus/start` 开始或接回计时。向 `POST /api/focus/control` 发送 `token`、`revision` 和 `action`（`pause`、`resume`、`stop` 或 `finish`）。
+- 翻翻乐用 `memory` 开局，向 `POST /api/games/flip` 发送 `round_id` 和从 0 开始的 `turn`、`index`，按游戏类型和局号结算。每日 5 局，每局 90 秒、至多翻 120 次，6 对牌每对 4 金币和 1 经验。抓幽灵和摘梅花从连续第 3 次命中起金币翻倍。猜拳挑战三局两胜，平局重比也计次数。
+- `POST /api/garden/water` 传入花园状态的 `plot`、`plant_id`、`step`，每阶最多省 1 小时，仍在播种后 24 小时枯萎。幽幽雪梅酥需要 3 朵梅花、1 份糖、1 份山楂。开灶可把 `last_recipe_id` 作为 `after_id` 传入，防止重复下单。
 
 ### 3.4.0 · 小屋声景
 
@@ -411,7 +427,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 | 主线剧情 `/story` | 支持自动播放、暂停、回看和快进。前三章在亲密度 20、50、80 时依次解锁，每章各有一次二选一。重读时可以换个回答，这些选择不另存，也不影响奖励。 |
 | 分支剧情 `/story` | 亲密度 100 解锁第四章《梅花开了》。完成第四章且连续签到 7 天解锁第五章《我们的约定》。重读可改选另一个分支，四个小结局都读过可得真结局，并在结局墙获得「全都知道了」勋章和 100 金币。 |
 | 同人外传《第七十七封信》 · `/story` | 随时可读，也可以在房间点三下小胡桃，找到外传入口。三话各有两条分支，每一话最后一次的选择共同决定尾声。找齐画中的三处闪光，信末还会多出一段附言。 |
-| 图鉴 `/collection` | 从首页完成度进入。共 31 项，包括 12 套服装、6 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
+| 图鉴 `/collection` | 从首页完成度进入。共 32 项，包括 12 套服装、7 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
 | 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 12 项，新增首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、任意四套服装和亲密度 100。 |
 
 更多基础数值见[功能清单](功能清单.md)。
@@ -476,7 +492,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/events/trigger` | 创建或读回当天事件和选项。 |
 | POST | `/api/events/choose` | 传入 `{"choice":"选项 ID"}`，保存选择并结算状态。 |
 | GET | `/api/games/today` | 查看每日剩余次数与冷却。 |
-| POST | `/api/games/start` | 按 `game_type` 开始或继续一局限时游戏，支持 `ghost` 或 `blossom`。 |
+| POST | `/api/games/start` | 按 `game_type` 开始或继续一局限时游戏，支持 `ghost`、`blossom` 或 `memory`。 |
 | POST | `/api/games/play` | 用 `round_id` 和 `hits` 结算限时游戏，或用 `move` 进行猜拳 `rps`，可选 `request_id` 用于重试。 |
 | GET | `/api/quests/today` | 查看今天的三项任务、进度和领奖状态。 |
 | POST | `/api/quests/claim` | 按 `code` 领取已完成任务的奖励，可附带 `date`。 |
@@ -507,7 +523,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/life/visit` | 传入 UUID 格式的 `visit_id`，同次到访复用它。`phase` 可取 `enter`、`stay`、`leave`，仅新到访可能返回迎接内容。 |
 | POST | `/api/life/respond` | 传入当前迎接的 `visit_id`，`choice` 选 `home` 或 `busy`。只记录首次回答。 |
 
-聊天可以根据存档里的共同经历回答特定问题。日常台词中英文各有 180 条，按消息语言、关键词、小胡桃的状态和近期回复选句。消息语言不明确时跟随界面语言。等待 300–800 毫秒后，一次返回含 `text`、`id`、`created_at` 和 `character` 的 JSON。
+聊天可以根据存档里的共同经历回答特定问题。日常台词中英文各有 186 条，按消息语言、关键词、小胡桃的状态和近期回复选句。消息语言不明确时跟随界面语言。等待 300–800 毫秒后，一次返回含 `text`、`id`、`created_at` 和 `character` 的 JSON。
 
 主线与外传共新增九张场景插画。六组璃月话题带来中英文各 18 条新回复。想听点画外的事，试着问问小胡桃「大咪二咪」或「乾坤泰卦帽」。同人创作取材于[胡桃的角色故事](https://wiki.biligame.com/ys/Hutao)和[引蝶之章](https://wiki.biligame.com/ys/引蝶之章)。
 
@@ -518,7 +534,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 
 3.1 小屋和换装页预览使用 [frontend/public/art/cottage](frontend/public/art/cottage) 里的 WebP 背景，小游戏仍使用 [frontend/public/art/rooms](frontend/public/art/rooms)。角色素材在 [frontend/public/assets/hutao](frontend/public/assets/hutao)。剧情插画展示整张图，换装卡使用单角色图，原始拼图放在展示墙。替换默认互动姿势时，如果构图变化，请同步调整 [frontend/src/art](frontend/src/art) 里的轮廓。
 
-前后端共用的[生活台词包](backend/app/data/hutao_lines_2.json)包含中英文各 225 条配对台词，以及界面文案、事件选项和照片配文。[回家迎接与房间日常](frontend/src/lifeLines.ts)另有 41 组、246 对中英台词。使用 Node.js 22.6 或更高版本并激活后端的 Python 3.12 环境后，在项目根目录运行以下检查。
+前后端共用的[生活台词包](backend/app/data/hutao_lines_2.json)包含中英文各 228 条配对台词，以及界面文案、事件选项和照片配文。[回家迎接与房间日常](frontend/src/lifeLines.ts)另有 41 组、246 对中英台词。使用 Node.js 22.6 或更高版本并激活后端的 Python 3.12 环境后，在项目根目录运行以下检查。
 
 ```sh
 npm --prefix frontend run build

@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import re
+import unicodedata
 from datetime import datetime
 from random import choice, uniform
 from typing import Annotated
@@ -9,8 +10,10 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
+from .chat_context import scene_replies
 from .chat_lines import CHAT_LINES
 from .db import SessionLocal
 from .game import begin_chat, finish_chat, load_game
@@ -70,12 +73,24 @@ KEYWORDS = {
         ("往生堂", "七十七代堂主", "77代堂主", "第几代堂主"),
     ),
     "goodnight": (
-        ("goodnight", "good night", "sweet dreams", "nighty night", "sleep well"),
-        ("晚安", "睡个好觉", "做个好梦"),
+        ("goodnight", "good night", "sweet dreams", "nighty night", "sleep well", "goodnite", "gn", "off to bed"),
+        ("晚安", "睡个好觉", "做个好梦", "要睡啦", "先睡了", "睡觉去", "晚安安"),
     ),
     "joke": (
-        ("joke", "jokes", "pun", "puns", "make me laugh"),
-        ("笑话", "讲个梗", "逗我笑"),
+        ("joke", "jokes", "pun", "puns", "make me laugh", "something funny", "cheer me up"),
+        ("笑话", "笑話", "讲个梗", "逗我笑", "讲个段子", "说个有趣", "逗逗我"),
+    ),
+    "outfit": (
+        ("outfit", "wearing", "your clothes", "your dress", "dressed up", "wear today"),
+        ("穿搭", "穿什么", "穿的什么", "穿哪", "穿了什么", "衣裳", "衣服", "今天这身", "打扮"),
+    ),
+    "bond": (
+        ("our bond", "our friendship", "bond stage", "how close are we", "are we friends", "our milestone"),
+        ("羁绊", "我们有多熟", "咱们有多熟", "咱们的关系", "我们的关系", "是朋友吗", "算朋友吗"),
+    ),
+    "last_snack": (
+        ("last snack", "last treat", "last thing you ate", "eat last", "last ate", "just ate"),
+        ("上次吃", "刚吃", "刚才吃", "最近吃", "今天吃什么", "上次的点心", "刚才的点心", "最近的点心"),
     ),
     "weather": (
         (
@@ -90,8 +105,23 @@ KEYWORDS = {
             "rain",
             "snow",
             "thunder",
+            "cloudy",
+            "sunshine",
+            "petals",
+            "outside today",
         ),
-        ("天气", "下雨", "下雪", "打雷", "晴天", "阴天", "刮风"),
+        ("天气", "下雨", "下雪", "打雷", "晴天", "阴天", "刮风", "雨声", "飘雪", "多云", "窗外", "花瓣雨"),
+    ),
+    "comfort": (
+        (
+            "sad", "upset", "lonely", "having a bad day", "feel down", "feeling down",
+            "crying", "heartbroken", "worried", "anxious", "overwhelmed", "stressed",
+            "not happy", "not okay", "not ok", "rough day", "need a hug", "emo",
+        ),
+        (
+            "难过", "不开心", "不高兴", "想哭", "伤心", "孤单", "担心", "焦虑", "心情不好",
+            "心情差", "心情低落", "好烦", "压力大", "压力好大", "安慰", "孤独", "委屈", "好丧",
+        ),
     ),
     "status": (
         (
@@ -102,8 +132,14 @@ KEYWORDS = {
             "what s new",
             "status",
             "your mood",
+            "how r u",
+            "how are u",
+            "how s it going",
+            "what s up",
+            "what are you doing",
+            "whatcha doing",
         ),
-        ("怎么样", "感觉如何", "状态", "心情", "还好吗", "今天过得"),
+        ("怎么样", "感觉如何", "状态", "心情", "还好吗", "今天过得", "你好吗", "在干嘛", "在忙啥", "在做什么", "近况"),
     ),
     "feed": (
         (
@@ -115,7 +151,7 @@ KEYWORDS = {
             "here s a snack",
             "some food for you",
         ),
-        ("投喂", "喂你", "给你吃", "给你带", "请你吃"),
+        ("投喂", "喂你", "给你吃", "给你带", "请你吃", "尝尝", "吃一口", "吃点吧"),
     ),
     "pet": (
         (
@@ -128,29 +164,19 @@ KEYWORDS = {
             "pet",
             "pats",
             "pat pat",
+            "headpats",
+            "head rub",
+            "rua",
         ),
-        ("摸头", "摸摸", "揉揉头", "摸你的头", "摸一下头"),
+        ("摸头", "摸摸", "揉揉头", "摸你的头", "摸一下头", "揉揉脑袋", "摸个头", "摸一摸"),
     ),
     "hungry": (
-        ("hungry", "starving", "snack", "snacks", "hunger"),
-        ("饿", "肚子叫", "零食", "想吃"),
+        ("hungry", "starving", "snack", "snacks", "hunger", "peckish", "something to eat", "grab a bite"),
+        ("饿", "肚子叫", "零食", "想吃", "嘴馋", "点心", "肚子咕咕"),
     ),
     "tired": (
-        ("tired", "exhausted", "sleepy", "nap", "need rest", "take a break"),
-        ("累", "困", "疲惫", "想睡", "休息"),
-    ),
-    "comfort": (
-        (
-            "sad",
-            "upset",
-            "lonely",
-            "having a bad day",
-            "feel down",
-            "crying",
-            "heartbroken",
-            "worried",
-        ),
-        ("难过", "不开心", "想哭", "伤心", "孤单", "担心", "焦虑"),
+        ("tired", "exhausted", "sleepy", "nap", "need rest", "take a break", "worn out", "no energy", "burnt out"),
+        ("累", "困", "疲惫", "想睡", "休息", "没精神", "没力气", "打盹", "歇一歇"),
     ),
     "affection": (
         (
@@ -161,18 +187,22 @@ KEYWORDS = {
             "hugs",
             "you re cute",
             "you are cute",
+            "you look cute",
             "you re adorable",
             "i adore you",
+            "miss u",
+            "love u",
+            "cuddle",
         ),
-        ("喜欢你", "爱你", "想你", "抱抱", "你好可爱"),
+        ("喜欢你", "爱你", "想你", "抱抱", "你好可爱", "贴贴", "抱一下", "想抱", "好想见你"),
     ),
     "happy": (
         ("happy", "excited", "great news", "good news", "celebrate", "i m glad", "yay"),
         ("开心", "高兴", "快乐", "好消息", "太棒", "好耶"),
     ),
     "play": (
-        ("play", "playing", "game", "games", "hide and seek", "let s play", "hang out"),
-        ("玩耍", "玩游戏", "一起玩", "来玩", "捉迷藏", "玩"),
+        ("play", "playing", "game", "games", "hide and seek", "let s play", "hang out", "bored", "something fun"),
+        ("玩耍", "玩游戏", "一起玩", "来玩", "捉迷藏", "玩", "无聊", "来一局", "猜拳", "翻翻乐"),
     ),
     "greeting": (
         (
@@ -183,12 +213,37 @@ KEYWORDS = {
             "good afternoon",
             "good evening",
             "greetings",
+            "hiya",
+            "howdy",
+            "gm",
+            "i m back",
+            "anyone there",
         ),
-        ("你好", "哈喽", "嗨", "早上好", "下午好", "晚上好", "早安", "在吗"),
+        ("你好", "哈喽", "嗨", "早上好", "下午好", "晚上好", "早安", "在吗", "在嘛", "早呀", "我回来啦", "我来了"),
     ),
 }
 HAN = re.compile(r"[㐀-䶿一-鿿\U00020000-\U000323AF]")
 ENGLISH_WORD = re.compile(r"[0-9]*[a-z]+")
+HAN_GAP = re.compile(r"(?<=[一-鿿])[\s·…~,.!?。、]+(?=[一-鿿])")
+
+
+def _common_spellings() -> dict[str, str]:
+    # Limit typo tolerance to specific whole words. General edit distance would
+    # misread ordinary words such as “tried” (tired) and “train” (rain).
+    variants = {"joek": "joke", "wheather": "weather", "headpatt": "headpat"}
+    for word in ("hello", "goodnight", "hungry", "sleepy", "weather", "headpat",
+                 "outfit", "friendship", "lonely", "anxious", "worried"):
+        for i in range(1, len(word) - 1):
+            variants[word[:i] + word[i + 1:]] = word
+            variants[word[:i] + word[i + 1] + word[i] + word[i + 2:]] = word
+    return variants
+
+
+SPELLINGS = _common_spellings()
+
+
+def _normalized(value: str) -> str:
+    return HAN_GAP.sub("", unicodedata.normalize("NFKC", value).casefold())
 
 # These names also occur in ordinary conversation. Accept them on their own,
 # without treating every mention of a hat or a kitten's whiskers as a clue.
@@ -229,10 +284,11 @@ class ChatReply(BaseModel):
 
 
 def reply_locale(message: str, fallback: Locale) -> Locale:
+    message = _normalized(message)
     english_words = [
         word
-        for word in ENGLISH_WORD.findall(message.casefold())
-        if word not in {"hu", "tao"}
+        for word in ENGLISH_WORD.findall(message)
+        if word not in {"hu", "tao", "hutao"}
     ]
     chinese_count = len(HAN.findall(message))
     if chinese_count and not english_words:
@@ -259,14 +315,22 @@ def reply_locale(message: str, fallback: Locale) -> Locale:
 
 
 def categorize_message(message: str) -> str:
-    clue = message.casefold().strip(" \t\r\n.!?…。，！？‘’“”「」《》")
+    message = _normalized(message)
+    clue = message.strip(" \t\r\n.!?…。，！？‘’“”「」《》")
     if clue in STANDALONE_CLUES:
         return STANDALONE_CLUES[clue]
-    english_words = " " + " ".join(ENGLISH_WORD.findall(message.casefold())) + " "
+    words = [re.sub(r"([a-z])\1{2,}", r"\1", token) for token in ENGLISH_WORD.findall(message)]
+    english_words = " " + " ".join(SPELLINGS.get(word, word) for word in words) + " "
+    if re.search(r"(?:心情|好|有点|很|太)\s*down(?![a-z])", message):
+        english_words += "feel down "
     for category, (english, chinese) in KEYWORDS.items():
         if any(f" {term} " in english_words for term in english) or any(
             term in message for term in chinese
         ):
+            return category
+    for category, marks in (("weather", "🌧❄☔☀"), ("tired", "😴💤"), ("comfort", "😢😭"),
+                            ("affection", "🥰🤗❤"), ("hungry", "🍡🧁🥮")):
+        if any(mark in message for mark in marks):
             return category
     return "fallback"
 
@@ -291,11 +355,18 @@ def eligible_categories(intent: str, character: Character) -> list[str]:
 
 
 def choose_reply(
-    message: str, character: Character, recent_replies: list[str], locale: Locale
+    message: str, character: Character, recent_replies: list[str], locale: Locale,
+    *, session: Session | None = None,
 ) -> str:
-    lines = CHAT_LINES[reply_locale(message, locale)]
-    groups = eligible_categories(categorize_message(message), character)
+    language = reply_locale(message, locale)
+    lines = CHAT_LINES[language]
+    intent = categorize_message(message)
+    groups = eligible_categories(intent, character)
     eligible = [line for group in groups for line in lines[group]]
+    if session is not None and groups == [intent]:
+        echoes = scene_replies(session, character, intent, language)
+        if echoes:
+            eligible = eligible + echoes if intent in {"greeting", "status", "hungry"} else echoes
     recent = tuple(dict.fromkeys(recent_replies[:RECENT_REPLY_LIMIT]))
     unseen = [line for line in eligible if line not in recent]
     if unseen:
@@ -329,9 +400,14 @@ def save_turn(message: str, locale: Locale) -> ChatReply:
                 .limit(RECENT_REPLY_LIMIT)
             )
         )
-        reply = memory_reply(
-            session, character, message, reply_locale(message, locale), recent_replies
-        ) or choose_reply(message, character, recent_replies, locale)
+        value = _normalized(message)
+        # “今天穿哪套衣服” asks about the current look, unlike “常穿哪套衣服”.
+        current_look = re.search(r"(?:今天|现在|此刻|这会儿)穿(?:的|着|的是)?哪套衣服", value)
+        reply = None if current_look else memory_reply(
+            session, character, value, reply_locale(value, locale), recent_replies
+        )
+        if reply is None:
+            reply = choose_reply(value, character, recent_replies, locale, session=session)
         user_message = Chat(user_id=character.user_id, role="user", content=message)
         answer = Chat(user_id=character.user_id, role="assistant", content=reply)
         session.add_all([user_message, answer])

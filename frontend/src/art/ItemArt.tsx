@@ -96,6 +96,16 @@ const goods: Record<string, ReactNode> = {
     <Spark x={82} y={19}/>
   </>,
   tanghulu: <>{skewer}<Spark x={26} y={28}/><Spark x={70} y={68} size={.7}/></>,
+  snow_plum: <>
+    {saucer}
+    <path d="M18 57C14 29 52 14 72 38Q98 69 57 74 26 75 18 57Z" fill="#e39957"/>
+    <path d="M20 56q16 14 46 8m-39 2 16 5" stroke="#ae633e" strokeWidth="2"/>
+    <path d="M19 45Q28 15 58 23 71 25 78 42L67 39Q60 54 49 44 40 55 32 43Z" fill="#fffbeb"/>
+    <path d="M53 63q-4-20 19-17 12 1 13 13l-7 10-20 2Z" fill="#ffe4ac"/>
+    <path d="M62 62q-2-13 11-10 8 1 4 10l-10 3Z" fill={berry} strokeWidth="2"/>
+    <Plum x={46} y={25} size={.6} color="#ef8282"/>
+    <Spark x={76} y={18}/><Spark x={16} y={25} size={.7}/>
+  </>,
   milk_tea: <>
     <path d="M54 45L72 7l8 4-17 35" fill="#a5cabc"/>
     <path d="M23 31h58L72 85q-20 10-40 0Z" fill="#ffe4bd"/>

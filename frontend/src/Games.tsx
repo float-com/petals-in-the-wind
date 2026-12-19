@@ -1,25 +1,26 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Clock3, Coins, Flower2, Gamepad2, Gem, Ghost, Hand, Scissors, Sparkles, Star } from 'lucide-react'
+import { Clock3, Coins, Flower2, Gamepad2, Ghost, GalleryVerticalEnd, Sparkles, Star } from 'lucide-react'
 import type { GameControls } from './App'
 import { errorMessage, post, request } from './api'
 import { backgrounds, CharacterArt } from './art/CharacterArt'
 import type { Language } from './copy'
-import type { GameAllowance, GameResult, GameRound, GameSubmission, GameType, Move, TimedGame } from './gamesQuests'
+import { comboAt, nextHand, type GameAllowance, type GameResult, type GameRound, type GameSubmission, type GameType, type MemoryRound, type Move, type Series, type TimedGame } from './gamesQuests'
+import MemoryBoard from './MemoryBoard'
 import { arcadeCopy } from './gamesQuestsCopy'
 import { useLanguage } from './i18n'
 import { useSound } from './Sound'
 import { saveStorageKey } from './saveStorage'
 import './games-quests.css'
 
-const gameIcons = { ghost: Ghost, rps: Gamepad2, blossom: Flower2 }
-const moveIcons = { rock: Gem, paper: Hand, scissors: Scissors }
-const games: GameType[] = ['ghost', 'rps', 'blossom']
+const gameIcons = { ghost: Ghost, rps: Gamepad2, blossom: Flower2, memory: GalleryVerticalEnd }
+const games: GameType[] = ['ghost', 'rps', 'blossom', 'memory']
 const moves: Move[] = ['rock', 'paper', 'scissors']
 
 type Phase =
   | { step: 'choose'; game: 'rps' }
   | { step: 'counting'; game: 'rps'; submission: Extract<GameSubmission, { game_type: 'rps' }>; until: number }
   | { step: 'timed'; game: TimedGame; round: GameRound; started: number; hits: string[] }
+  | { step: 'memory'; game: 'memory'; round: MemoryRound }
   | { step: 'settling'; game: GameType }
   | { step: 'failed'; game: GameType; submission: GameSubmission }
   | { step: 'result'; game: GameType; result: GameResult; language: Language }
@@ -62,6 +63,7 @@ export default function Games({ game }: { game: GameControls }) {
   const [refresh, setRefresh] = useState(0)
   const [starting, setStarting] = useState<GameType | null>(null)
   const [phase, setPhase] = useState<Phase | null>(null)
+  const [series, setSeries] = useState<Series>()
   const [now, setNow] = useState(() => performance.now())
   const [loadError, setLoadError] = useState<{ cause: unknown } | null>(null)
   const [roundError, setRoundError] = useState<{ cause: unknown } | null>(null)
@@ -99,7 +101,9 @@ export default function Games({ game }: { game: GameControls }) {
     const id = phase.round.round_id
     const count = phase.hits.length
     // Hydrating a resumed round should not replay the previous hits.
-    if (lastScore.current?.id === id && count > lastScore.current.count) play('hit', count)
+    if (lastScore.current?.id === id && count > lastScore.current.count) {
+      play('hit', comboAt(phase.round, phase.hits, performance.now() - phase.started))
+    }
     lastScore.current = { id, count }
     storeHits(phase.game, id, phase.hits, game.saveScope)
   }, [phase, game.saveScope, play])
@@ -132,6 +136,7 @@ export default function Games({ game }: { game: GameControls }) {
     const status = allowed(id)
     if (locked.current || !status.allowance?.remaining || status.wait) return
     setRoundError(null)
+    setSeries(undefined)
     if (id === 'rps') {
       setPhase({ step: 'choose', game: id })
       return
@@ -139,6 +144,11 @@ export default function Games({ game }: { game: GameControls }) {
     locked.current = true
     setStarting(id)
     try {
+      if (id === 'memory') {
+        const round = await post<MemoryRound>('/games/start', { game_type: id }, requestLanguage.current)
+        setPhase({ step: 'memory', game: id, round })
+        return
+      }
       const round = await post<GameRound>('/games/start', { game_type: id }, requestLanguage.current)
       const received = performance.now()
       setNow(received)
@@ -183,7 +193,8 @@ export default function Games({ game }: { game: GameControls }) {
     try {
       const result = await game.mutateWithResult<GameResult>('/games/play', submission)
       if (result) {
-        if ('round_id' in submission) storeHits(submission.game_type, submission.round_id, [], game.saveScope)
+        if ('hits' in submission) storeHits(submission.game_type, submission.round_id, [], game.saveScope)
+        if (submission.game_type === 'rps' && series) setSeries(nextHand(series, result.outcome))
         setPhase({ step: 'result', game: submission.game_type, result, language: requested })
       } else {
         setPhase({ step: 'failed', game: submission.game_type, submission })
@@ -197,12 +208,16 @@ export default function Games({ game }: { game: GameControls }) {
 
   function exit() {
     setPhase(null)
+    setSeries(undefined)
     setRoundError(null)
   }
 
   const inProgress = !!phase && (phase.step !== 'failed' && phase.step !== 'result')
   const activeGame = phase ? text.games[phase.game] : null
   const scene = game.character?.background || 'hall'
+  const combo = phase?.step === 'timed' ? comboAt(phase.round, phase.hits, now - phase.started) : 0
+  const rpsLeft = allowed('rps').allowance?.remaining
+  const seriesActive = !!series && Math.max(series.player, series.opponent) < 2
 
   return (
     <>
@@ -217,26 +232,42 @@ export default function Games({ game }: { game: GameControls }) {
             {phase.step === 'timed' && <div className="arcade-meters">
               <span aria-label={text.clock}><Clock3 size={15} aria-hidden="true" />{shortTime(Math.max(0, Math.ceil((phase.round.duration_seconds * 1000 - now + phase.started) / 1000)))}</span>
               <span><Star size={15} aria-hidden="true" />{phase.game === 'ghost' ? text.score : text.points} {number(phase.hits.length)}</span>
+              <span className="arcade-combo">{text.combo} {number(combo)} {combo >= 3 && '×2'}</span>
+            </div>}
+            {phase.game === 'rps' && series && <div className="arcade-meters">
+              <span>{text.challenge} · {text.you} {series.player} – {series.opponent} {copy.characterName}</span>
             </div>}
           </header>
+          {phase.step === 'memory' && <MemoryBoard initial={phase.round} onExit={exit} pending={!!game.pending}
+            onFinish={() => void settle({ game_type: 'memory', round_id: phase.round.round_id })} />}
           {phase.step === 'timed' && (
             <TimedArena round={phase.round} now={now} started={phase.started} targetLabel={text.target[phase.game]} scene={backgrounds[scene]} gameType={phase.game} hits={phase.hits} hit={hit} />
           )}
-          {phase.step === 'timed' && <p className="arcade-reaction" aria-live="polite">
-            {phase.hits.length ? text.hitLines[phase.game][(phase.hits.length - 1) % text.hitLines[phase.game].length] : text.liveHint[phase.game]}
-          </p>}
+          {phase.step === 'timed' && <div className="arcade-coach">
+            <CharacterArt outfit={game.character?.outfit} pose={combo >= 3 ? 'heart' : combo ? 'wave' : phase.hits.length ? 'shy' : 'idle'} />
+            <p className="arcade-reaction" aria-live="polite">
+              {combo ? text.hitLines[phase.game][(phase.hits.length - 1) % text.hitLines[phase.game].length] : text.liveHint[phase.game]}
+            </p>
+          </div>}
           {phase.step === 'choose' && <div className="arcade-rps">
             <CharacterArt outfit={game.character?.outfit} pose="wave" className="arcade-hutao" />
+            {(!series || series.player + series.opponent === 0) && <>
+              <button type="button" className="secondary-button series-mode" aria-pressed={!!series}
+                disabled={!series && (rpsLeft ?? 0) < 3}
+                onClick={() => setSeries(series ? undefined : { player: 0, opponent: 0 })}>{text.challenge}</button>
+              <small>{text.challengeHint}</small>
+            </>}
             <p>{text.movesPrompt}</p>
-            <div className="arcade-moves">{moves.map(move => {
-              const Icon = moveIcons[move]
-              return <button key={move} type="button" className="secondary-button arcade-move" onClick={() => choose(move)}><Icon size={26} aria-hidden="true" /><span>{text.moves[move]}</span></button>
-            })}</div>
+            <div className="arcade-moves">{moves.map(move =>
+              <button key={move} type="button" className="secondary-button arcade-move" onClick={() => choose(move)}><MoveArt move={move}/><span>{text.moves[move]}</span></button>
+            )}</div>
             <button type="button" className="arcade-back" onClick={exit}>{text.backToGames}</button>
           </div>}
           {phase.step === 'counting' && <div className="arcade-rps">
             <CharacterArt outfit={game.character?.outfit} pose="wave" className="arcade-hutao" />
-            <strong className="arcade-countdown">{number(Math.max(1, Math.ceil((phase.until - now) / 1000)))}</strong>
+            <div className="arcade-showdown"><MoveArt move="rock" />
+              <strong className="arcade-countdown">{number(Math.max(1, Math.ceil((phase.until - now) / 1000)))}</strong>
+              <MoveArt move="rock" /></div>
             <p>{text.counting}</p>
           </div>}
           {phase.step === 'settling' && <p className="empty-state" role="status">{text.settling}</p>}
@@ -245,19 +276,24 @@ export default function Games({ game }: { game: GameControls }) {
             <div>
               <span className="arcade-result-caption">{text.result}</span>
               <h3>{text.outcomes[phase.result.outcome]}</h3>
+              {series && !seriesActive && <strong>{series.player === 2 ? text.challengeWon : text.challengeLost}</strong>}
+              {seriesActive && rpsLeft === 0 && <strong>{text.usedUp}</strong>}
               <p>{phase.result.message_translations?.[language] ?? (phase.language === language ? phase.result.message : text.reply[phase.result.outcome])}</p>
               {phase.result.move && phase.result.hutao_move ? (
                 <div className="arcade-result-moves">
                   <MoveResult move={phase.result.move} label={text.yourMove} name={text.moves[phase.result.move]} />
                   <MoveResult move={phase.result.hutao_move} label={text.herMove} name={text.moves[phase.result.hutao_move]} />
                 </div>
-              ) : <p className="arcade-result-points">{text.points} <strong>{number(phase.result.score)}</strong></p>}
+              ) : <p className="arcade-result-points">{phase.game === 'memory' ? text.pairs : text.points} <strong>{number(phase.result.score)}</strong>
+                {phase.game !== 'memory' && <> · {text.best} <strong>{number(phase.result.best_combo)}</strong></>}</p>}
               <dl className="arcade-rewards">
                 <div><dt><Coins size={16} aria-hidden="true" />{text.coins}</dt><dd>+{number(phase.result.coins_earned)}</dd></div>
                 <div><dt><Sparkles size={16} aria-hidden="true" />{text.exp}</dt><dd>+{number(phase.result.exp_earned)}</dd></div>
                 {phase.game === 'blossom' && <div><dt><Flower2 size={16} aria-hidden="true" />{text.fullness}</dt><dd>+{number(phase.result.hunger_earned)}</dd></div>}
               </dl>
-              <button type="button" className="primary-button" disabled={!!starting || !allowed(phase.game).allowance?.remaining || !!allowed(phase.game).wait} onClick={() => void start(phase.game)}>{starting ? text.starting : text.playAgain}</button>
+              <button type="button" className="primary-button" disabled={!!starting || !allowed(phase.game).allowance?.remaining || !!allowed(phase.game).wait}
+                onClick={() => seriesActive ? setPhase({ step: 'choose', game: 'rps' }) : void start(phase.game)}>
+                {starting ? text.starting : seriesActive ? text.nextHand : text.playAgain}</button>
               <button type="button" className="arcade-back" onClick={exit}>{text.backToGames}</button>
             </div>
             <CharacterArt outfit={game.character?.outfit} pose={phase.result.outcome === 'win' ? 'heart' : 'shy'} className="arcade-hutao" />
@@ -275,6 +311,7 @@ export default function Games({ game }: { game: GameControls }) {
             <span className="arcade-emblem" aria-hidden="true"><Icon size={27} /></span>
             <h2>{text.games[id].name}</h2>
             <p>{text.games[id].rules}</p>
+            {(id === 'blossom' || id === 'ghost') && <p>{text.comboHint}</p>}
             <p className="arcade-points">{text.games[id].points}</p>
             <footer>
               <div>
@@ -291,8 +328,18 @@ export default function Games({ game }: { game: GameControls }) {
 }
 
 function MoveResult({ move, label, name }: { move: Move; label: string; name: string }) {
-  const Icon = moveIcons[move]
-  return <div><Icon size={21} aria-hidden="true" /><span>{label} <strong>{name}</strong></span></div>
+  return <div><MoveArt move={move} /><span>{label} <strong>{name}</strong></span></div>
+}
+
+function MoveArt({ move }: { move: Move }) {
+  return <svg className="arcade-hand" aria-hidden="true" viewBox="0 0 52 52" fill="#ffe3ba" stroke="#764638" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">
+    {move === 'paper' ? <path d="M14 39 4 25Q2 18 8 20L14 26 11 10Q12 4 17 8L21 21V6Q23 0 27 5L29 20 33 7Q38 3 39 10L36 23 42 14Q48 11 47 19L42 37Q32 51 14 39Z"/>
+      : move === 'scissors' ? <path d="M13 39Q3 22 16 23L10 9Q11 2 17 5L26 21 32 5Q38 0 40 7L35 24Q43 21 43 29L42 36Q33 51 13 39Z"/>
+      : <path d="M11 38Q4 28 11 22L11 15Q13 8 19 12 22 5 28 11 34 8 37 15 44 13 44 24L42 36Q35 49 11 38Z"/>}
+    {move !== 'paper' && <path d="M12 23Q26 18 30 25Q31 30 21 30L23 35M35 24Q30 35 40 32"/>}
+    {move === 'rock' && <path d="M19 21V13M28 22V12"/>}
+    <path d="M14 39Q26 44 41 38L41 46Q28 51 14 47Z" fill="#ce6570"/>
+  </svg>
 }
 
 function TimedArena({ round, now, started, targetLabel, scene, gameType, hits, hit }: {
@@ -307,7 +354,11 @@ function TimedArena({ round, now, started, targetLabel, scene, gameType, hits, h
 }) {
   const elapsed = Math.max(0, now - started)
   const Icon = gameIcons[gameType]
+  const last = round.targets.find(t => t.id === hits.at(-1))
+  const bonus = comboAt(round, hits, elapsed) >= 3
   return <div className="arcade-arena" style={{ backgroundImage: 'url(' + scene + ')' }}>
+    {last && elapsed < last.offset_ms + last.duration_ms + 750 && <span className="arcade-gain" key={'hit-' + last.id}
+      style={{ left: last.x + '%', top: last.y + '%' }} aria-hidden="true">+{gameType === 'ghost' ? 5 : 3}{bonus && ' ×2'}</span>}
     {elapsed < round.duration_seconds * 1000 && round.targets
       .filter(target => elapsed >= target.offset_ms && elapsed < target.offset_ms + target.duration_ms && !hits.includes(target.id))
       .map(target => (

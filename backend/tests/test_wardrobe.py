@@ -49,7 +49,7 @@ class WardrobeTests(unittest.TestCase):
         self.assertEqual([item.price for item in en[:4]], [0, 100, 180, 260])
         for locale, items in (("en", en), ("zh", zh)):
             status = almanac.collection_status(locale)
-            self.assertEqual(status["total"], 31)
+            self.assertEqual(status["total"], 32)
             self.assertEqual(
                 [(row["key"], row["name"]) for row in status["groups"]["outfit"]],
                 [(item.id, item.name) for item in items],
@@ -96,7 +96,7 @@ class WardrobeTests(unittest.TestCase):
                     for key in keys:
                         v2progress.collect(session, character, group, key)
         original = almanac.collection_status("en")
-        self.assertEqual((original["collected"], original["total"]), (23, 31))
+        self.assertEqual((original["collected"], original["total"]), (24, 32))
         balance = state.coins
         for item in game.get_outfits("en").outfits[4:]:
             request = UnlockRequest(outfit=item.id)
@@ -108,7 +108,7 @@ class WardrobeTests(unittest.TestCase):
             self.assertEqual((state.outfit, state.background), (item.id, "cyber"))
             self.assertIn(item.name, game.get_diary("en")[0].content)
         final = almanac.collection_status("en")
-        self.assertEqual((final["collected"], final["total"]), (31, 31))
+        self.assertEqual((final["collected"], final["total"]), (32, 32))
         self.assertEqual(
             final["groups"]["outfit"][:4], original["groups"]["outfit"][:4]
         )

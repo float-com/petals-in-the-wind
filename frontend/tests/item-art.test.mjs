@@ -43,13 +43,18 @@ test('illustrated goods, homemade recipes, shifts and eight souvenirs all have d
   }
   checkArt(ItemArt, 'code', [
     ...stock, ...encounters, 'spring','summer','autumn','winter','milk_tea','tanghulu','plum_cake',
-    'homemade_tanghulu','homemade_plum_cake','homemade_plum_tea','ghost_plush','parlor_lantern','plum_hairpin',
+    'homemade_tanghulu','homemade_plum_cake','homemade_plum_tea','homemade_snow_plum',
+    'ghost_plush','parlor_lantern','plum_hairpin',
   ])
 })
 
 test('all garden stages have distinct silhouettes with bilingual labels', () => {
   const stages = ['empty', 'seed', 'sprout', 'bud', 'ripe', 'dry']
   for (const key of stages) assert.ok(pack.zh.gardenUI[key] && pack.en.gardenUI[key])
+  for (const key of ['tend','watered','waterNote','alreadyWatered','stalePlot','staleCook','snow_plum','snow_plumInfo']) {
+    assert.match(pack.zh.gardenUI[key], /[一-龥]/)
+    assert.match(pack.en.gardenUI[key], /[A-Za-z]/)
+  }
   checkArt(GardenPot, 'stage', stages)
 })
 

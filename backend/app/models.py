@@ -220,6 +220,8 @@ class GardenPlot(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     plot: Mapped[int]
     planted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    watered_steps: Mapped[int] = mapped_column(default=0, server_default="0")
+    growth_seconds: Mapped[int] = mapped_column(default=0, server_default="0")
     harvested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     quantity: Mapped[int] = mapped_column(default=0)
 
@@ -274,7 +276,7 @@ class GameRecord(Base):
         ),
         Index("ix_game_records_user_played", "user_id", "played_at"),
         CheckConstraint(
-            "game_type IN ('ghost', 'rps', 'blossom')", name="game_records_type_valid"
+            "game_type IN ('ghost', 'rps', 'blossom', 'memory')", name="game_records_type_valid"
         ),
         CheckConstraint(
             "score >= 0 AND coins_earned >= 0 AND exp_earned >= 0 AND hunger_earned >= 0",
@@ -296,3 +298,4 @@ class GameRecord(Base):
     request_id: Mapped[str | None] = mapped_column(String(32))
     player_move: Mapped[Move | None] = mapped_column(String(8))
     hutao_move: Mapped[Move | None] = mapped_column(String(8))
+    details: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))

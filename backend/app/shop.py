@@ -15,7 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base, SessionLocal
-from .game import change_stats, finish_action, load_game, snapshot, start_cooldown
+from .game import change_stats, finish_action, load_game, record_activity, snapshot, start_cooldown
 from .game_text import say
 from .i18n import Locale, RequestLocale
 from .inventory import (
@@ -28,10 +28,10 @@ from .inventory import (
     ShopItem,
     inventory_item,
 )
-from .life_records import participate, remember
+from .life_records import LifeMemory, participate, remember
 from .quest_rules import track_quest
 from .schemas import CharacterView
-from .v2data import bundle
+from .v2data import bundle, note_key
 from .v2progress import mark
 
 router = APIRouter(prefix="/api", tags=["shop and room"])
@@ -270,7 +270,15 @@ def use_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
             if request.code.startswith("homemade_"):
                 track_quest(session, character.user_id, "homemade")
                 recipe = request.code.removeprefix("homemade_")
-                reaction = choice(bundle(locale)["homemade"][recipe])
+                lines = bundle(locale)["homemade"][recipe]
+                if recipe == "snow_plum":
+                    # A three-part tale continues across saves and language changes.
+                    previous = session.get(LifeMemory, (character.user_id, "food", request.code))
+                    episode = (previous.count if previous else 0) % len(lines)
+                    reaction = lines[episode]
+                    record_activity(session, character, note_key("homemade.snow_plum", episode))
+                else:
+                    reaction = choice(lines)
             else:
                 reaction = FOOD_LINES[request.code][
                     int(character.hunger >= 85 or character.mood < 25)

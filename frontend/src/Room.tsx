@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Apple, Armchair, CalendarHeart, ChevronRight, Coffee, Coins, Gift, Heart, Image, Mail, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
+import { Apple, Armchair, BookOpen, CalendarHeart, ChevronRight, Coffee, Coins, Gift, Heart, Image, Mail, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
 import { roomLetter } from './letterBook'
 import { Link, useLocation } from 'react-router-dom'
 import { CloudRain } from 'lucide-react'
@@ -13,6 +13,8 @@ import { TeaPanel } from './TeaPanel'
 import type { GameControls } from './App'
 import { CharacterArt, usePresentedPose, type CharacterPose } from './art/CharacterArt'
 import { warmOutfit } from './art/poseDecode'
+import { Study } from './Study'
+import { studyWords } from './studyClock'
 import { useSound } from './Sound'
 import { useLanguage } from './i18n'
 import type { Language } from './copy'
@@ -93,6 +95,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const catalog = useLocalizedData<ShopCatalog>('/shop', game.character)
   const availableFood = catalog.data?.items.filter(item => item.item_type === 'food' && item.owned > 0) ?? []
   const layout = useRoomFurniture(bootstrap?.layout)
+  const [studying, setStudying] = useState(false)
   const [decorating, setDecorating] = useState(hash === '#decorate')
   const [choosingFood, setChoosingFood] = useState(hash === '#snacks')
   const [dialogue, setDialogue] = useState<Dialogue>(0)
@@ -100,7 +103,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const [reaction, setReaction] = useState<{ pose: CharacterPose; sequence: number }>({ pose: 'idle', sequence: 0 })
   const [performance, setPerformance] = useState<{ id: RoomAction }>()
   const manual = useRef(() => {})
-  const walk = useRoomWalk(decorating || !character, () => {
+  const walk = useRoomWalk(studying || decorating || !character, () => {
     manual.current()
     setPerformance(undefined)
     setReaction(current => current.pose === 'idle' ? current : { ...current, pose: 'idle' })
@@ -119,7 +122,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
     } : undefined,
     arrival: companion.arrival, activeVisit: companion.activeVisit, walk, respond: companion.respond, saveScope: game.saveScope,
     finishTea: () => void finishTea(),
-    blocked: decorating || choosingFood || choosing || !!pending || !!layout.pending,
+    blocked: studying || decorating || choosingFood || choosing || !!pending || !!layout.pending,
   })
   manual.current = life.interrupt
   const cue = life.frame?.cue
@@ -271,6 +274,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
     <div className="room-page" data-tea={havingTea || undefined}
       onPointerDownCapture={e => { if (!havingTea) takeControl(e.target) }}
       onClickCapture={e => { if (!e.detail || havingTea) takeControl(e.target) }}>
+      {studying && <Study game={game} close={() => setStudying(false)} />}
       <section className="room-heading">
         <div>
           <h1>{room.title}<span className="heading-flower" aria-hidden="true">✦</span></h1>
@@ -278,6 +282,10 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
         </div>
         {character && <time className="room-date" dateTime={character.game_date}>{date(character.game_date)}</time>}
         <div className="room-heading-tools">
+          <button type="button" className="rain-link study-open" disabled={decorating || !!pending || choosingFood}
+            onClick={() => { life.interrupt(); walk.stop(); setStudying(true) }}>
+            <BookOpen size={16} aria-hidden="true"/>{studyWords[language].open}
+          </button>
           <Link to="/#rainy-night" className="rain-link" replace preventScrollReset><CloudRain size={16} />{sceneCopy[language].preview}</Link>
           {character && companion.status && !offerTea && !havingTea && !decorating &&
             <button type="button" className="rain-link tea-replay" data-life-control disabled={layout.loading || !!pending || choosingFood} onClick={startTea}>

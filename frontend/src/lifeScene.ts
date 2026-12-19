@@ -98,12 +98,21 @@ export function replyCue(choice: Reply): Cue {
   return { group: choice, ms: 4000, action: choice === 'home' ? 'welcome' : undefined }
 }
 
+export const stationActivity: Record<FurnitureCode, string> = {
+  rug: 'nap', bed: 'sleep', bookshelf: 'read', wooden_table: 'write',
+  red_lantern: 'lamp', plum_bonsai: 'plum', chair: 'sit', tea_table: 'tea',
+}
+
+export function rememberActivity(recent: string[], name: string) {
+  return [name, ...recent.filter(item => item !== name)].slice(0, 3)
+}
+
 export function chooseActivity(ctx: RoomContext, previous: string | string[], random = Math.random) {
   const { stats, furniture, atmosphere, poses, status } = ctx
+  const recent = typeof previous === 'string' ? [previous] : previous.slice(0, 3)
   const candidates: { name: string; weight: number; cue: Cue }[] = []
   function add(name: string, weight: number, cue: Cue) {
-    const recent = typeof previous === 'string' ? [previous] : previous
-    if (name !== recent[0]) candidates.push({ name, weight: recent.includes(name) ? weight * .08 : weight, cue })
+    if (!recent.includes(name)) candidates.push({ name, weight, cue })
   }
   const { weather, period } = atmosphere
   const night = period === 'late'
@@ -134,8 +143,18 @@ export function chooseActivity(ctx: RoomContext, previous: string | string[], ra
         { group: period, action: 'sip', point, ms: 4200 }); break
     }
   }
-  let pick = random() * candidates.reduce((sum, item) => sum + item.weight, 0)
-  return candidates.find(item => (pick -= item.weight) < 0) ?? candidates[0]
+  // The floor, window, clock and outfit ribbon always provide four choices.
+  // Also avoid following a bed nap with a rug nap or another late-night doze.
+  function family(name: string) {
+    if (name === 'nap' || name === 'sleep' || (night && name === 'clock')) return 'rest'
+    if (name === 'quiet' || name === 'window') return 'look'
+    if (name === 'read' || name === 'write') return 'books'
+    return name
+  }
+  const different = candidates.filter(item => family(item.name) !== family(recent[0]))
+  const pool = different.length ? different : candidates
+  let pick = random() * pool.reduce((sum, item) => sum + item.weight, 0)
+  return pool.find(item => (pick -= item.weight) < 0) ?? pool[0]
 }
 
 export function furnitureScript(item: Furnishing, ctx: RoomContext, manual = false): Cue[] {
@@ -166,11 +185,7 @@ export function furnitureScript(item: Furnishing, ctx: RoomContext, manual = fal
 
 export function activityScript(ctx: RoomContext, activity: ReturnType<typeof chooseActivity>): Cue[] {
   const { name, cue } = activity
-  const station: Record<string, FurnitureCode> = {
-    nap: 'rug', sleep: 'bed', read: 'bookshelf', write: 'wooden_table',
-    lamp: 'red_lantern', plum: 'plum_bonsai', sit: 'chair', tea: 'tea_table',
-  }
-  const item = ctx.furniture.find(f => f.code === station[name])
+  const item = ctx.furniture.find(f => stationActivity[f.code] === name)
   if (item) {
     const steps = furnitureScript(item, ctx)
     if (name === 'tea' || name === 'sit') {

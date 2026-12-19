@@ -85,7 +85,8 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   useEffect(() => setNavigationLocation(undefined), [location.key])
   const [character, setCharacter] = useState<Character | null>(null)
   const [bootstrap, setBootstrap] = useState<RoomBootstrap>()
-  const firstRoom = useRef(pathname === '/')
+  const inRoom = pathname === '/'
+  const needsRoom = useRef(true)
   const [dailyEvent, setDailyEvent] = useState<{ event: DailyEvent; language: Language } | null>(null)
   const [eventError, setEventError] = useState<{ error: unknown; language: Language } | null>(null)
   const [updated, setUpdated] = useState(0)
@@ -149,12 +150,15 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
     loadRequest.current = requestId
     if (!background) setLoading(true)
     try {
-      const seed = firstRoom.current && version === 0
+      const seed = inRoom && needsRoom.current
         ? await request<RoomBootstrap>('/room/bootstrap', { signal, language })
         : undefined
       const next = seed?.character ?? await request<Character>('/character', { signal, language })
       if (!signal?.aborted && !mutating.current && stateVersion.current === version) {
         if (seed) {
+          needsRoom.current = false
+          eventVersion.current++
+          setEventError(null)
           setBootstrap(seed)
           setDailyEvent({ event: seed.event, language })
         }
@@ -166,11 +170,11 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
       if (loadRequest.current === requestId) loadRequest.current = null
       if (isActive() && !signal?.aborted && !background) setLoading(false)
     }
-  }, [accept, isActive, language])
+  }, [accept, isActive, language, inRoom])
 
   useEffect(() => {
     const controller = new AbortController()
-    void reload(controller.signal)
+    if (inRoom || !stateVersion.current) void reload(controller.signal)
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     function refreshWhenVisible() {
       if (document.visibilityState === 'visible') {
@@ -189,7 +193,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
       window.removeEventListener('focus', refreshWhenVisible)
       document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
-  }, [reload])
+  }, [reload, inRoom])
 
   useEffect(() => {
     if (!notice) return
@@ -198,8 +202,14 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   }, [notice])
 
   useEffect(() => {
-    if (pathname !== '/') setBootstrap(undefined)
-  }, [pathname])
+    if (!inRoom) {
+      needsRoom.current = true
+      setBootstrap(undefined)
+    } else if (!pending && !bootstrap && !loadError) {
+      // A purchase may still have held the mutation guard on navigation.
+      void reload()
+    }
+  }, [inRoom, pending, bootstrap, loadError, reload])
 
   const needsAwardTranslation = awards.some(item => item.language !== language)
   useEffect(() => {
@@ -334,7 +344,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
         )}
         <Suspense fallback={<p className="empty-state" role="status">{language === 'zh' ? '稍等一下，马上就好…' : 'Just a moment…'}</p>}>
           <Routes>
-            <Route path="/" element={!character ? <p className="empty-state" role="status">{language === 'zh' ? '正在沏茶…' : 'Steeping tea…'}</p> : <Room bootstrap={bootstrap} game={game} event={dailyEvent?.language === language ? dailyEvent.event : null} eventError={eventError?.language === language ? errorMessage(eventError.error, language) : ''} reloadEvent={loadEvent} />} />
+            <Route path="/" element={!character || !bootstrap ? <p className="empty-state" role="status">{language === 'zh' ? '正在沏茶…' : 'Steeping tea…'}</p> : <Room bootstrap={bootstrap} game={game} event={dailyEvent?.language === language ? dailyEvent.event : null} eventError={eventError?.language === language ? errorMessage(eventError.error, language) : ''} reloadEvent={loadEvent} />} />
             <Route path="/chat" element={<Chat game={game} />} />
             <Route path="/games" element={<Games game={game} />} />
             <Route path="/quests" element={<Quests game={game} />} />

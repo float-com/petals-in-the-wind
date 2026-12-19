@@ -3,7 +3,7 @@ import type { useRoomWalk } from './RoomMovement'
 import type { Arrival, LifeStatus, Reply } from './companion'
 import type { Language } from './copy'
 import { eligibleTales, scriptFor } from './cottageTales'
-import { activityScript, furnitureScript, type Furnishing, chooseActivity, greetingScript, replyCue, type Cue, type RoomContext } from './lifeScene'
+import { activityScript, furnitureScript, type Furnishing, chooseActivity, greetingScript, rememberActivity, replyCue, stationActivity, type Cue, type RoomContext } from './lifeScene'
 import { lifeLines } from './lifeLines'
 import { saveStorageKey } from './saveStorage'
 import { teaOpening, type TeaChoice } from './firstTea'
@@ -182,6 +182,7 @@ export function useRoomLife(options: Options) {
     if (!ctx) return
     interrupt()
     live.current.walk.stop()
+    state.recent = rememberActivity(state.recent, stationActivity[item.code])
     const script = furnitureScript(item, ctx, true)
     start(script, 'manual')
   }
@@ -191,6 +192,7 @@ export function useRoomLife(options: Options) {
     if (!context || blocked || preview || state.source === 'tea') return
     interrupt()
     live.current.walk.stop()
+    state.recent = rememberActivity(state.recent, 'tea')
     start(teaOpening(context.furniture.find(item => item.code === 'tea_table')), 'tea')
   }
 
@@ -283,13 +285,15 @@ export function useRoomLife(options: Options) {
         state.storyAt = now + storyDelay()
       }
       const activity = chooseActivity(ctx, state.recent)
-      state.recent = [activity.name, ...state.recent.slice(0, 2)]
       const steps = activityScript(ctx, activity)
       const untilStory = state.storyAt - now
       if (untilStory > 0 && untilStory < steps.reduce((t, c) => t + c.ms, 0) - 6000 &&
           state.storyAt - state.log.last >= 180_000 && eligibleTales(ctx, state.away, state.log.seen).length) {
         start([{ ms: Math.max(1100, Math.min(4200, untilStory)), action: 'glance', wisp: 'follow' }], 'routine')
-      } else start(steps, 'routine')
+      } else {
+        state.recent = rememberActivity(state.recent, activity.name)
+        start(steps, 'routine')
+      }
     }
     const timer = window.setInterval(tick, 150)
     window.addEventListener('hutao:camera', onPhoto)

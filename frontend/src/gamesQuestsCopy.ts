@@ -27,6 +27,21 @@ interface ArcadeCopy {
   points: string
   movesPrompt: string
   counting: string
+  challenge: string
+  you: string
+  nextHand: string
+  challengeWon: string
+  challengeLost: string
+  challengeHint: string
+  combo: string
+  best: string
+  comboHint: string
+  card: string
+  matched: string
+  flip: string
+  pairs: string
+  miss: string
+  match: string
   settling: string
   settlementFailed: string
   result: string
@@ -52,11 +67,12 @@ interface ArcadeCopy {
 export const arcadeCopy: Record<Language, ArcadeCopy> = {
   en: {
     title: 'Mini Games',
-    subtitle: 'Catch a ghost, make a move, or gather some plum blossoms with Little Hu Tao.',
+    subtitle: 'Pick a game with Little Hu Tao. Wisp has hidden a pair of cards just for you.',
     games: {
       ghost: { name: 'Ghost Catch', rules: 'Tap the little ghosts before they hide. You have 30 seconds. Tapping an empty spot costs nothing.', points: '+5 coins and +2 XP per ghost' },
       rps: { name: 'Rock, Paper, Scissors', rules: 'Pick a hand and find out what Little Hu Tao has up her sleeve.', points: 'Win +10 coins and +3 XP · Draw +5 coins · Loss +1 XP' },
       blossom: { name: 'Plum Blossom Pick', rules: 'Gather falling blossoms for 30 seconds. Little Hu Tao is only joking when she says they’re snacks.', points: '+3 coins and +1 fullness per blossom' },
+      memory: { name: 'Plum Blossom Pairs', rules: 'Find six pairs of outfits, treats and Wisp before 90 seconds or 120 flips are up.', points: '+4 coins and +1 XP per pair' },
     },
     moves: { rock: 'Rock', paper: 'Paper', scissors: 'Scissors' },
     outcomes: { win: 'Nicely done!', loss: 'Better luck next time!', draw: 'It’s a draw!' },
@@ -77,6 +93,10 @@ export const arcadeCopy: Record<Language, ArcadeCopy> = {
     points: 'Collected',
     movesPrompt: 'Choose your move.',
     counting: 'I’ll show mine when the countdown ends!',
+    challenge: 'Best of three', you: 'You', nextHand: 'Next hand', challengeWon: 'You won the match!', challengeLost: 'Hu Tao won the match!',
+    challengeHint: 'Start with at least 3 plays left. First to two wins. Draws repeat. Every hand uses one play and earns its own reward.',
+    combo: 'Combo', best: 'Best combo', comboHint: 'Double coins from the third consecutive hit. Miss a target and the streak resets.',
+    card: 'Card', matched: 'Matched', flip: 'Flips', pairs: 'Pairs', miss: 'Almost! Remember where they are.', match: 'A pair! Wisp saved you a petal.',
     settling: 'Counting your rewards…',
     settlementFailed: 'The round couldn’t be settled. You can retry this result.',
     result: 'Round results',
@@ -100,11 +120,12 @@ export const arcadeCopy: Record<Language, ArcadeCopy> = {
   },
   zh: {
     title: '小游戏',
-    subtitle: '陪小胡桃抓小幽灵、猜猜拳，或者拾几朵飘落的梅花。',
+    subtitle: '和小胡桃挑一局游戏吧。阿飘也悄悄藏进了两张牌里。',
     games: {
       ghost: { name: '抓小幽灵', rules: '小幽灵一冒头就点它，限时 30 秒，点到空地也没关系。', points: '每抓到 1 只，+5 金币、+2 经验' },
       rps: { name: '猜拳', rules: '选石头、剪刀或布，看看小胡桃这回打算出什么。', points: '胜 +10 金币、+3 经验 · 平 +5 金币 · 负 +1 经验' },
       blossom: { name: '梅花收集', rules: '在 30 秒内收集飘落的梅花。小胡桃说梅花能吃，只是在开玩笑。', points: '每收集 1 朵，+3 金币、+1 饱食度' },
+      memory: { name: '梅花记忆翻翻乐', rules: '在 90 秒或 120 次翻牌内，找齐 6 对服装、点心和阿飘。', points: '每配成 1 对，+4 金币、+1 经验' },
     },
     moves: { rock: '石头', paper: '布', scissors: '剪刀' },
     outcomes: { win: '干得漂亮！', loss: '下次再来！', draw: '平局！' },
@@ -125,6 +146,10 @@ export const arcadeCopy: Record<Language, ArcadeCopy> = {
     points: '收集数',
     movesPrompt: '选一个出拳手势吧。',
     counting: '倒数结束就亮牌，先别偷看哦！',
+    challenge: '三局两胜', you: '你', nextHand: '下一局', challengeWon: '挑战成功！', challengeLost: '这回小胡桃赢啦！',
+    challengeHint: '至少剩 3 次才能挑战，先赢 2 局获胜。平局重比，每次出拳都消耗 1 次并单独结算奖励。',
+    combo: '连击', best: '最高连击', comboHint: '连续命中第 3 个起，每次金币翻倍。漏接后重新计数。',
+    card: '卡片', matched: '已配对', flip: '翻牌', pairs: '配对', miss: '差一点！记住它们的位置哦。', match: '配上啦！阿飘给你留了一片梅花瓣。',
     settling: '正在数这局的奖励…',
     settlementFailed: '这局暂时结算不了，可以重试结算。',
     result: '本局结算',

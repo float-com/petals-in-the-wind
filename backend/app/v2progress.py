@@ -34,6 +34,7 @@ COLLECTION = {
         "homemade_plum_cake",
         "homemade_plum_tea",
         "homemade_tanghulu",
+        "homemade_snow_plum",
     ),
     "ghost": tuple(map(str, range(1, 6))),
     "encounter": ("granny", "lost", "petal", "friend", *SEASONS),

@@ -1,12 +1,13 @@
 .arcade-card-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
 }
 
 .arcade-ghost { --arcade-accent: #70476f; --arcade-tint: #f2e4f1; }
 .arcade-rps { --arcade-accent: #97532e; --arcade-tint: #fae9d7; }
 .arcade-blossom { --arcade-accent: #9d4157; --arcade-tint: #f9e3e9; }
+.arcade-memory { --arcade-accent: #34635d; --arcade-tint: #deeee6; }
 
 .arcade-card {
   display: flex;
@@ -144,6 +145,87 @@
   color: var(--arcade-accent);
 }
 
+.arcade-coach {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 8px auto 0;
+}
+.arcade-coach .hutao-art { width: 72px; }
+.arcade-coach .arcade-reaction { margin: 0; text-align: left; }
+.arcade-gain {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  color: #ffe8a2;
+  font-size: 21px;
+  font-weight: 900;
+  white-space: nowrap;
+  text-shadow: 0 2px 5px #472123, 1px 1px 0 #472123, -1px -1px 0 #472123;
+  animation: arcade-rise .89s ease-out both;
+}
+@keyframes arcade-rise {
+  from { transform: translate(-50%, 0) scale(.85); }
+  to { transform: translate(-50%, -110%); opacity: 0; }
+}
+
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 1.1vw, 12px);
+  max-width: 530px;
+  margin: 16px auto;
+}
+.memory-meter { justify-content: center; }
+.memory-card {
+  min-width: 0;
+  width: 100%;
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 15px;
+  border: 2px solid #764638;
+  background: repeating-linear-gradient(45deg, #964858, #964858 9px, #9c5060 9px, #9c5060 17px);
+  box-shadow: 0 3px #734235;
+  color: #ffde98;
+}
+.memory-card > span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 4px;
+  border: 1px solid #efc491;
+  border-radius: 10px;
+}
+.memory-card[aria-disabled="true"] { cursor: default; }
+.memory-card[aria-disabled="false"]:hover { filter: brightness(1.14); }
+.memory-card[data-visible="true"] {
+  background: #fff7e5;
+  animation: reveal-card .23s ease-out;
+}
+.memory-card[data-visible="true"] > span > svg {
+  width: 94%;
+  height: 94%;
+}
+.memory-card[data-matched="true"] {
+  background: #eef6e5;
+  border-color: #588073;
+  box-shadow: 0 3px #436252;
+}
+.pair-mark {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  background: #437569;
+  color: white;
+  border-radius: 50%;
+  padding: 1px;
+}
+@keyframes reveal-card {
+  from { transform: perspective(350px) rotateY(80deg); }
+}
+
 .arcade-rps.arcade-play {
   background-image: radial-gradient(ellipse at 50% 40%, #fff3e5, transparent);
 }
@@ -162,6 +244,16 @@
 .arcade-countdown { color: var(--arcade-accent); font-size: 36px; line-height: 1; }
 .arcade-moves, .arcade-result-moves { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .arcade-move { min-width: 74px; min-height: 56px; }
+.arcade-rps .series-mode[aria-pressed="true"] { background: #804357; color: #fff6e4; }
+.arcade-rps small { color: var(--soft-ink); max-width: 48ch; }
+.arcade-hand { width: 36px; }
+.arcade-showdown { display: flex; align-items: center; gap: 18px; }
+.arcade-showdown .arcade-hand { width: 64px; animation: throw-hand .5s ease-in-out 6; }
+.arcade-showdown .arcade-hand:last-child { scale: -1 1; }
+.arcade-result-moves .arcade-hand { animation: reveal-card .28s ease-out; }
+@keyframes throw-hand {
+  50% { transform: translateY(-8px) rotate(-25deg); }
+}
 .arcade-back { color: var(--berry); font-weight: 700; padding: 8px 10px; font-size: 13px; }
 .arcade-back:hover { text-decoration: underline; }
 
@@ -231,7 +323,7 @@
 .quest-progress-rail > div { height: 100%; background: #bd6877; border-radius: 20px; }
 .quest-reward { width: max-content; }
 
-@media (max-width: 800px) {
+@media (max-width: 1000px) {
   .arcade-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .arcade-card { padding: 16px; }
 }
@@ -246,5 +338,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arcade-target, .arcade-blossom .arcade-target { animation: none; }
+  .arcade-target, .arcade-blossom .arcade-target, .arcade-showdown .arcade-hand,
+  .arcade-result-moves .arcade-hand, .memory-card[data-visible="true"], .arcade-gain { animation: none; }
 }

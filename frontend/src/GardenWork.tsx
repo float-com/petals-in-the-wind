@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ShoppingBag, Sparkles } from 'lucide-react'
+import { Droplets, ShoppingBag, Sparkles } from 'lucide-react'
 import { GardenPot, ItemArt } from './art/ItemArt'
 import { Link } from 'react-router-dom'
 import type { GameControls } from './App'
@@ -10,12 +10,16 @@ import { useV2 } from './v2'
 import './gardenwork.css'
 
 type Props = { game: GameControls }
-type Recipe = 'plum_cake' | 'plum_tea' | 'tanghulu'
+type Recipe = 'plum_cake' | 'plum_tea' | 'tanghulu' | 'snow_plum'
 type Shift = 'welcome' | 'books' | 'patrol'
 interface Garden {
-  plots: { stage: 'empty' | 'seed' | 'sprout' | 'bud' | 'ripe' | 'dry'; seconds: number; step?: number }[]
+  plots: {
+    stage: 'empty' | 'seed' | 'sprout' | 'bud' | 'ripe' | 'dry'
+    seconds: number; step?: number; plant_id?: number; watered?: boolean
+  }[]
   bag: Record<string, number>
   recipes: Record<Recipe, Record<string, number>>
+  last_recipe_id: number
   cooking: {recipe: Recipe; seconds: number} | null
   character: Character
 }
@@ -80,7 +84,7 @@ export function GardenPage({game}: Props) {
   return <Frame page="garden" error={error} retry={refresh}>
     {data && <>
       <Stock data={data} items={['seed','plum']} />
-      <div className="feature-grid">{data.plots.map(({stage,step,seconds}, index) => {
+      <div className="feature-grid">{data.plots.map(({stage,step,seconds,plant_id,watered}, index) => {
         const plot = index + 1
         const ready = stage === 'ripe' || stage === 'dry'
         const empty = stage === 'empty'
@@ -88,18 +92,21 @@ export function GardenPage({game}: Props) {
           <div className={'gw-plot gw-' + stage}><GardenPot stage={stage}/></div>
           <h2>{t.plot} {plot} · {t[stage]}</h2>
           {seconds > 0 && <p>{ready ? t.dry : (step || 0) + ' / 3'} · {clock(seconds - elapsed)}</p>}
-          {empty && !data.bag.seed ? <Link to="/shop" className="primary-button">{t.buy} · {t.seed}</Link> :
-            <button className="primary-button" disabled={!!game.pending || (!ready && !empty)}
+          {!ready && !empty ?
+            <button className="primary-button gw-water" disabled={!!game.pending || watered || elapsed >= seconds}
+              onClick={() => void act('/garden/water', {plot, plant_id, step})}>
+              <Droplets size={17} aria-hidden="true"/>{watered ? t.watered : t.tend + ' · −' + clock(Math.min(3600, seconds - elapsed))}
+            </button>
+            : empty && !data.bag.seed ? <Link to="/shop" className="primary-button">{t.buy} · {t.seed}</Link> :
+            <button className="primary-button" disabled={!!game.pending}
               onClick={() => void act(ready ? '/garden/harvest' : '/garden/plant', {plot})}>
-              {ready ? t.harvest + (stage === 'dry' ? ' × 1' : ' × 3') : empty ? t.plant : t.busy}
+              {ready ? t.harvest + (stage === 'dry' ? ' × 1' : ' × 3') : t.plant}
             </button>}
         </article>
       })}</div>
     </>}
   </Frame>
 }
-
-const recipes = ['plum_cake','plum_tea','tanghulu'] as const
 
 export function KitchenPage({game}: Props) {
   const t: Record<string,string> = useV2().gardenUI
@@ -122,7 +129,7 @@ export function KitchenPage({game}: Props) {
     {data && <>
       <Stock data={data} items={['plum','sugar','water','hawthorn']} />
       {ready && !job && <p className="gw-success" role="status"><Sparkles size={18}/>{t[ready]} · {t.finished}</p>}
-      <div className="feature-grid">{recipes.map(recipe => {
+      <div className="feature-grid gw-recipes">{(Object.keys(data.recipes) as Recipe[]).map(recipe => {
         const ingredients = Object.entries(data.recipes[recipe])
         const enough = ingredients.every(([code,count]) => (data.bag[code] || 0) >= count)
         return <article key={recipe} className="surface gw-card">
@@ -133,7 +140,7 @@ export function KitchenPage({game}: Props) {
           <small>{t.store} × {data.bag['homemade_'+recipe] || 0}</small>
           {job?.recipe === recipe && <progress max={10} value={10-left} aria-label={t.cook}/>}
           <button disabled={!!job || !!game.pending || !enough} className="primary-button"
-            onClick={() => {setReady(undefined); void act('/kitchen/cook',{recipe})}}>
+            onClick={() => {setReady(undefined); void act('/kitchen/cook',{recipe, after_id: data.last_recipe_id})}}>
             {job?.recipe === recipe ? clock(left) : enough ? t.cook : t.need}
           </button>
         </article>

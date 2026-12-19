@@ -4,7 +4,7 @@ from random import randrange
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from . import game
 from .cooking import active_cooking, receive
@@ -22,9 +22,11 @@ RECIPES = {
     "plum_cake": {"plum": 2, "sugar": 1},
     "plum_tea": {"plum": 1, "water": 1},
     "tanghulu": {"hawthorn": 2, "sugar": 1},
+    "snow_plum": {"plum": 3, "sugar": 1, "hawthorn": 1},
 }
 SHIFTS = {"welcome": (30, 40), "books": (15, 25), "patrol": (45, 60)}
 STEP = timedelta(hours=4)
+WATER_SECONDS = 3600
 
 
 def fail(locale, key):
@@ -52,16 +54,24 @@ def growing(session, uid):
 def stage_info(row, now):
     if not row:
         return {"stage": "empty", "seconds": 0}
-    age = max(timedelta(), now - utc(row.planted_at))
-    if age >= 6 * STEP:
+    elapsed = max(timedelta(), now - utc(row.planted_at))
+    if elapsed >= 6 * STEP:
         return {"stage": "dry", "seconds": 0}
+    # Water advances growth, never the original 24-hour wilting deadline.
+    age = elapsed + timedelta(seconds=row.growth_seconds)
     stage = min(age // STEP, 3)
-    until = 6 if stage == 3 else stage + 1
+    remaining = 6 * STEP - elapsed if stage == 3 else (stage + 1) * STEP - age
     return {
         "stage": ("seed", "sprout", "bud", "ripe")[stage],
         "step": stage,
-        "seconds": ceil((until * STEP - age).total_seconds()),
+        "plant_id": row.id,
+        "watered": bool(row.watered_steps & (1 << stage)),
+        "seconds": ceil(remaining.total_seconds()),
     }
+
+
+def last_recipe_id(session, uid):
+    return session.scalar(select(func.max(Cooking.id)).where(Cooking.user_id == uid)) or 0
 
 
 @router.get("/garden/status")
@@ -81,6 +91,7 @@ def garden_status(locale: RequestLocale):
             "plots": [stage_info(plots.get(i), now) for i in range(1, 4)],
             "bag": bag,
             "recipes": RECIPES,
+            "last_recipe_id": last_recipe_id(session, c.user_id),
             "cooking": {
                 "recipe": job.recipe,
                 "seconds": max(0, (utc(job.ends_at) - now).total_seconds()),
@@ -110,6 +121,37 @@ def plant(body: PlotRequest, locale: RequestLocale):
         return {"character": game.snapshot(session, c, locale=locale)}
 
 
+class WaterRequest(PlotRequest):
+    plant_id: int = Field(gt=0, strict=True)
+    step: int = Field(ge=0, le=2, strict=True)
+
+
+@router.post("/garden/water")
+def water(body: WaterRequest, locale: RequestLocale):
+    with SessionLocal.begin() as session:
+        c = game.load_game(session)
+        row = growing(session, c.user_id).get(body.plot)
+        now = datetime.now(UTC)
+        state = stage_info(row, now)
+        # Bind the request to both the crop and the stage that the player saw.
+        if not row or body.plant_id != row.id or state.get("step") != body.step:
+            fail(locale, "stalePlot")
+        if state["watered"]:
+            fail(locale, "alreadyWatered")
+        saved = min(state["seconds"], WATER_SECONDS)
+        row.watered_steps |= 1 << body.step
+        row.growth_seconds += saved
+        participate(session, c.user_id, at=now)
+        game.record_activity(session, c, note_key("gardenUI.waterNote"))
+        return {
+            "seconds_saved": saved,
+            "plot": stage_info(row, now),
+            "character": game.snapshot(
+                session, c, locale=locale, message=bundle(locale)["gardenUI"]["watered"]
+            ),
+        }
+
+
 @router.post("/garden/harvest")
 def harvest(body: PlotRequest, locale: RequestLocale):
     with SessionLocal.begin() as session:
@@ -134,6 +176,7 @@ def harvest(body: PlotRequest, locale: RequestLocale):
 
 class CookRequest(BaseModel):
     recipe: str
+    after_id: int | None = Field(default=None, ge=0, strict=True)
 
 
 @router.post("/kitchen/cook")
@@ -144,6 +187,8 @@ def cook(body: CookRequest, locale: RequestLocale):
             fail(locale, "invalid")
         if active_cooking(session, c.user_id):
             fail(locale, "cooking")
+        if body.after_id is not None and body.after_id != last_recipe_id(session, c.user_id):
+            fail(locale, "staleCook")
         for code, count in RECIPES[body.recipe].items():
             spend(session, c.user_id, code, count, locale)
         ends_at = datetime.now(UTC) + timedelta(seconds=10)

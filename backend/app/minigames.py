@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import game
+from . import game, memory_game
 from .db import SessionLocal
 from .game_text import say
 from .i18n import Locale, RequestLocale
@@ -21,11 +21,11 @@ from .schemas import CharacterView
 
 router = APIRouter(prefix="/api/games", tags=["minigames"])
 
-GameType = Literal["ghost", "rps", "blossom"]
+GameType = Literal["ghost", "rps", "blossom", "memory"]
 TimedGame = Literal["ghost", "blossom"]
 Outcome = Literal["win", "loss", "draw"]
 
-DAILY_LIMITS: dict[GameType, int] = {"ghost": 5, "rps": 10, "blossom": 5}
+DAILY_LIMITS: dict[GameType, int] = {"ghost": 5, "rps": 10, "blossom": 5, "memory": 5}
 GHOST_COOLDOWN = timedelta(hours=1)
 ROUND_DURATION_SECONDS = 30
 ROUND_EXPIRY = timedelta(minutes=2)
@@ -35,6 +35,7 @@ DIARY_NOTES = {
     "ghost": "完成了一局抓小幽灵",
     "rps": "和小胡桃猜了一局拳",
     "blossom": "完成了一局梅花收集",
+    "memory": "完成了一局梅花记忆翻翻乐",
 }
 
 
@@ -58,7 +59,7 @@ class Target(BaseModel):
 
 
 class StartRound(BaseModel):
-    game_type: TimedGame
+    game_type: Literal["ghost", "blossom", "memory"]
 
 
 class StartedRound(BaseModel):
@@ -66,9 +67,10 @@ class StartedRound(BaseModel):
     duration_seconds: int
     elapsed_ms: int
     targets: list[Target]
+    memory: memory_game.Board | None = None
 
 
-class PlayRound(BaseModel):
+class PlayRound(BaseModel, extra="forbid"):
     game_type: GameType
     round_id: str | None = Field(default=None, min_length=32, max_length=32)
     hits: list[str] = Field(default_factory=list, max_length=TARGET_COUNT)
@@ -82,6 +84,7 @@ class PlayRound(BaseModel):
                 raise ValueError("This game requires a move.")
         elif (
             self.round_id is None
+            or (self.game_type == "memory" and self.hits)
             or self.move is not None
             or self.request_id is not None
         ):
@@ -97,6 +100,7 @@ class ReactionText(BaseModel):
 class RoundResult(BaseModel):
     game_type: GameType
     score: int
+    best_combo: int
     coins_earned: int
     exp_earned: int
     hunger_earned: int
@@ -115,6 +119,7 @@ class RoundRewards:
     coins: int = 0
     exp: int = 0
     hunger: int = 0
+    best_combo: int = 0
 
 
 REACTIONS: dict[Outcome, tuple[tuple[str, str], ...]] = {
@@ -263,12 +268,21 @@ def resolve_targets(
         raise ValueError("Unknown target.")
     score = len(unique_hits)
     outcome: Outcome = "win" if score else "loss"
+    # Use server-scheduled order. Repeated or shuffled hit IDs can't inflate
+    # a streak, and every skipped target breaks the chain.
+    combo = best = bonus = 0
+    for target in targets:
+        combo = combo + 1 if target.id in unique_hits else 0
+        best = max(best, combo)
+        bonus += int(combo >= 3)
     if kind == "ghost":
         return RoundRewards(
-            outcome=outcome, score=score, coins=score * 5, exp=score * 2
+            outcome=outcome, score=score, coins=(score + bonus) * 5, exp=score * 2,
+            best_combo=best,
         )
     return RoundRewards(
-        outcome=outcome, score=score, coins=score * 3, hunger=min(score, 100 - hunger)
+        outcome=outcome, score=score, coins=(score + bonus) * 3,
+        hunger=min(score, 100 - hunger), best_combo=best,
     )
 
 
@@ -295,6 +309,7 @@ def round_result(
     return RoundResult(
         game_type=kind,
         score=record.score,
+        best_combo=(record.details or {}).get("best_combo", 0),
         coins_earned=record.coins_earned,
         exp_earned=record.exp_earned,
         hunger_earned=record.hunger_earned,
@@ -339,15 +354,51 @@ def start_round(request: StartRound, locale: RequestLocale) -> StartedRound:
                 game_type=request.game_type,
                 round_id=uuid4().hex,
                 started_at=now,
+                details=memory_game.deal() if request.game_type == "memory" else None,
             )
             session.add(record)
-        assert record.round_id is not None and record.started_at is not None
-        return StartedRound(
-            round_id=record.round_id,
-            duration_seconds=ROUND_DURATION_SECONDS,
-            elapsed_ms=int((now - as_utc(record.started_at)).total_seconds() * 1000),
-            targets=target_schedule(request.game_type, record.round_id),
+        return started_round(record, now)
+
+
+def started_round(record: GameRecord, now: datetime) -> StartedRound:
+    assert record.round_id is not None and record.started_at is not None
+    memory = record.game_type == "memory"
+    return StartedRound(
+        round_id=record.round_id,
+        duration_seconds=memory_game.SECONDS if memory else ROUND_DURATION_SECONDS,
+        elapsed_ms=int((now - as_utc(record.started_at)).total_seconds() * 1000),
+        targets=[] if memory else target_schedule(record.game_type, record.round_id),
+        memory=memory_game.board(record.details) if memory else None,
+    )
+
+
+def get_round(session, user_id: int, kind: GameType, round_id: str, locale: Locale) -> GameRecord:
+    record = session.scalar(
+        select(GameRecord).where(
+            GameRecord.user_id == user_id,
+            GameRecord.game_type == kind,
+            GameRecord.round_id == round_id,
         )
+    )
+    if record is None or record.started_at is None:
+        raise HTTPException(
+            404, say(locale, "没找到这一局，重新开始吧。", "That round wasn’t found. Start a new one.")
+        )
+    return record
+
+
+@router.post("/flip")
+def flip_card(request: memory_game.Flip, locale: RequestLocale) -> StartedRound:
+    with SessionLocal.begin() as session:
+        user_id = game.lock_player(session)
+        record = get_round(session, user_id, "memory", request.round_id, locale)
+        now = now_utc()
+        age = now - as_utc(record.started_at)
+        if record.played_at is not None or age >= ROUND_EXPIRY:
+            raise HTTPException(409, say(locale, "这一局已结束。", "This round has ended."))
+        if age < timedelta(seconds=memory_game.SECONDS):
+            record.details = memory_game.flip(record.details, request, locale)
+        return started_round(record, now)
 
 
 @router.post("/play")
@@ -400,32 +451,21 @@ def play_round(request: PlayRound, locale: RequestLocale) -> RoundResult:
             )
             session.add(record)
         else:
-            record = session.scalar(
-                select(GameRecord).where(
-                    GameRecord.user_id == character.user_id,
-                    GameRecord.game_type == kind,
-                    GameRecord.round_id == request.round_id,
-                )
-            )
-            if record is None or record.started_at is None or record.round_id is None:
-                raise HTTPException(
-                    404,
-                    say(
-                        locale,
-                        "没找到这一局，重新开始吧。",
-                        "That round wasn’t found. Start a new one.",
-                    ),
-                )
+            assert request.round_id is not None
+            record = get_round(session, character.user_id, kind, request.round_id, locale)
             if record.played_at is not None:
+                win = record.score == memory_game.PAIRS if kind == "memory" else bool(record.score)
                 return round_result(
                     kind,
                     record,
-                    "win" if record.score else "loss",
+                    "win" if win else "loss",
                     game.snapshot(session, character, locale=locale),
                     locale,
                 )
             age = now - as_utc(record.started_at)
-            if age < timedelta(seconds=ROUND_DURATION_SECONDS):
+            board = memory_game.board(record.details) if kind == "memory" else None
+            duration = memory_game.SECONDS if board else ROUND_DURATION_SECONDS
+            if age < timedelta(seconds=duration) and not (board and board.finished):
                 raise HTTPException(
                     409,
                     say(locale, "倒计时还没结束呢！", "The timer is still running!"),
@@ -442,22 +482,23 @@ def play_round(request: PlayRound, locale: RequestLocale) -> RoundResult:
             require_available(
                 today_limits(session, character.user_id, now)[kind], locale
             )
-            try:
-                rewards = resolve_targets(
-                    kind,
-                    target_schedule(kind, record.round_id),
-                    request.hits,
-                    hunger=character.hunger,
+            if board:
+                pairs = len(board.matched) // 2
+                rewards = RoundRewards(
+                    outcome="win" if pairs == memory_game.PAIRS else "loss",
+                    score=pairs, coins=pairs * 4, exp=pairs,
                 )
-            except ValueError as error:
-                raise HTTPException(
-                    422,
-                    say(
-                        locale,
-                        "有目标不属于这一局。",
-                        "A target didn’t belong to this round.",
-                    ),
-                ) from error
+            else:
+                try:
+                    rewards = resolve_targets(
+                        kind, target_schedule(kind, record.round_id), request.hits,
+                        hunger=character.hunger,
+                    )
+                except ValueError as error:
+                    raise HTTPException(
+                        422, say(locale, "有目标不属于这一局。", "A target didn’t belong to this round."),
+                    ) from error
+                record.details = {"best_combo": rewards.best_combo}
 
         record.score = rewards.score
         record.coins_earned = rewards.coins

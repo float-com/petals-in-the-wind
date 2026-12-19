@@ -7,6 +7,10 @@
 .gw-card p,.gw-card small{color:var(--soft-ink);font-variant-numeric:tabular-nums}
 .gw-card .primary-button{margin-top:auto;max-width:100%;white-space:normal;justify-content:center}
 .gw-card progress{width:100%;accent-color:#ab495b}
+.gw-card .gw-water{background:#446c63;border-color:#37594e;font-variant-numeric:tabular-nums}
+.gw-card .gw-water:disabled{background:#e1eee3;color:#355b52;border-color:#afc9b6;opacity:1}
+@media(min-width:701px){.gw .gw-recipes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1040px){.gw .gw-recipes{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .gw-plot,.gw-plate,.gw-job{display:grid;place-items:center;height:136px;width:100%;border-radius:14px;background:radial-gradient(ellipse at 50% 60%,#fff8e3,#f8dccb)}
 .gw-plot{background:linear-gradient(165deg,#fff8da,#dcebd9 69%,#f8e2bd 70%)}
 .gw-dry{background:linear-gradient(165deg,#fff4da,#f3ddc5 69%,#efd3b2 70%)}

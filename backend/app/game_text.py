@@ -9,6 +9,8 @@ from .v2data import render_note
 DIARY_HEADER = re.compile(r"亲密度 ([0-9]+) · 等级 Lv\.([0-9]+)")
 QUIET_DAY = "今天是安静的一天。"
 DIARY_NOTES = {
+    "完成了一局梅花记忆翻翻乐": "Played Plum Blossom Pairs",
+    "一起专注自习了二十五分钟": "Studied together for twenty-five minutes",
     "给小胡桃准备了点心": "Made a snack for Little Hu Tao",
     "摸了摸小胡桃的头": "Gave Little Hu Tao a head pat",
     "让小胡桃睡了个小觉": "Let Little Hu Tao take a nap",

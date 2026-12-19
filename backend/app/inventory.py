@@ -189,6 +189,7 @@ for recipe, effects in {
     "plum_cake": {"hunger": 15},
     "plum_tea": {"mood": 12},
     "tanghulu": {"hunger": 10, "mood": 5},
+    "snow_plum": {"hunger": 18, "mood": 10},
 }.items():
     PRODUCTS["homemade_" + recipe] = Product(
         "food", supply_text(recipe), supply_text(recipe + "Info"), 0, effects

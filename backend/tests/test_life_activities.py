@@ -4,7 +4,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
-from app import game, quests, shop
+from app import almanac, game, quests, shop
 from app import gardenwork as life
 from app.db import Base
 from app.main import app
@@ -21,7 +21,7 @@ class LifeActivityTests(unittest.TestCase):
         self.addCleanup(engine.dispose)
         Base.metadata.create_all(engine)
         self.sessions = sessionmaker(engine, expire_on_commit=False)
-        for module in (game, life, quests, shop):
+        for module in (game, life, quests, shop, almanac):
             replacement = patch.object(module, "SessionLocal", self.sessions)
             replacement.start()
             self.addCleanup(replacement.stop)
@@ -53,6 +53,7 @@ class LifeActivityTests(unittest.TestCase):
         paths = app.openapi()["paths"]
         for name in (
             "garden/plant",
+            "garden/water",
             "garden/harvest",
             "garden/status",
             "kitchen/cook",
@@ -106,6 +107,56 @@ class LifeActivityTests(unittest.TestCase):
         self.reject(life.harvest, ripe, "en")
         self.assertEqual(life.garden_status("en")["bag"]["plum"], 4)
 
+    def test_water_once_per_stage_across_wilting_and_replant(self):
+        self.buy("seed", "seed")
+        planted = self.plant_and_age(1, 0)
+        first = life.garden_status("zh")["plots"][0]
+        now = datetime.now(UTC)
+        with self.sessions.begin() as session:
+            life.growing(session, self.uid)[1].planted_at = now
+        with patch.object(life, "datetime") as clock:
+            for step in range(3):
+                clock.now.return_value = now + timedelta(hours=step * 3)
+                body = life.WaterRequest(plot=1, plant_id=first["plant_id"], step=step)
+                state = life.water(body, "zh")
+                self.assertEqual(state["seconds_saved"], 3600)
+                self.assertEqual(state["plot"]["seconds"], 3 * 3600)
+                self.assertTrue(state["plot"]["watered"])
+                self.assertEqual(state["character"].message, bundle("zh")["gardenUI"]["watered"])
+                self.reject(life.water, body, "en")
+                clock.now.return_value += timedelta(hours=3)
+                self.reject(life.water, body, "zh")
+            ripe = life.garden_status("en")["plots"][0]
+            self.assertEqual((ripe["stage"], ripe["seconds"]), ("ripe", 15 * 3600))
+            clock.now.return_value = now + timedelta(hours=24)
+            self.assertEqual(life.harvest(planted, "en")["quantity"], 1)
+            self.reject(life.water, body, "en")
+            life.plant(planted, "en")
+            self.reject(life.water, body.model_copy(update={"step": 0}), "en")
+            self.assertFalse(life.garden_status("zh")["plots"][0]["watered"])
+        for locale in ("zh", "en"):
+            self.assertIn(bundle(locale)["gardenUI"]["waterNote"], game.get_diary(locale)[0].content)
+
+    def test_late_watering_does_not_borrow_from_next_stage(self):
+        self.buy("seed")
+        self.plant_and_age(2, 0)
+        now = datetime.now(UTC)
+        with self.sessions.begin() as session:
+            row = life.growing(session, self.uid)[2]
+            row.planted_at = now - timedelta(hours=3, minutes=50)
+            body = life.WaterRequest(plot=2, plant_id=row.id, step=0)
+        with patch.object(life, "datetime") as clock:
+            clock.now.return_value = now
+            state = life.water(body, "en")
+            self.assertEqual(state["seconds_saved"], 600)
+            self.assertEqual(state["plot"]["seconds"], 14400)
+            self.assertEqual(state["plot"]["stage"], "sprout")
+            self.assertFalse(state["plot"]["watered"])
+            for locale in ("en", "zh"):
+                with self.assertRaises(HTTPException) as failure:
+                    life.water(body, locale)
+                self.assertEqual(failure.exception.detail, bundle(locale)["gardenUI"]["stalePlot"])
+
     def test_recipes_settle_once_and_use_the_homemade_lines(self):
         with patch(
             "app.quest_rules.sample",
@@ -115,7 +166,8 @@ class LifeActivityTests(unittest.TestCase):
             life.harvest(self.plant_and_age(1, 12), "en")
         self.reject(life.cook, life.CookRequest(recipe="plum_tea"), "en")
         self.assertEqual(life.garden_status("en")["bag"]["plum"], 3)
-        self.buy("water")
+        self.buy("water", "seed", "sugar", "hawthorn")
+        life.harvest(self.plant_and_age(2, 12), "zh")
         for recipe in life.RECIPES:
             body = life.CookRequest(recipe=recipe)
             life.cook(body, "en")
@@ -134,6 +186,40 @@ class LifeActivityTests(unittest.TestCase):
             self.assertEqual(life.garden_status("zh")["bag"][code], 0)
         self.assertTrue(all(q.completed for q in quests.get_today("en").quests))
         self.assertIn("Homemade plum tea", game.get_diary("en")[0].content)
+
+    def test_signature_recipe_and_story_follow_save_not_language(self):
+        self.buy("seed", "sugar")
+        life.harvest(self.plant_and_age(1, 12), "en")
+        body = life.CookRequest(recipe="snow_plum", after_id=0)
+        self.reject(life.cook, body, "zh")
+        self.assertEqual(life.garden_status("zh")["bag"]["plum"], 3)
+        self.buy("hawthorn")
+        life.cook(body, "en")
+        code = "homemade_snow_plum"
+        with self.sessions.begin() as session:
+            life.active_cooking(session, self.uid).ends_at -= timedelta(seconds=11)
+        bag = life.garden_status("zh")["bag"]
+        self.assertEqual([bag[k] for k in ("sugar", "plum", "hawthorn", code)], [0, 0, 0, 1])
+        self.reject(life.cook, body, "en")
+        for locale in ("en", "zh"):
+            catalog = almanac.collection_status(locale)["groups"]["food"]
+            item = next(row for row in catalog if row["key"] == code)
+            self.assertTrue(item["unlocked_at"])
+            self.assertEqual(item["name"], bundle(locale)["gardenUI"]["snow_plum"])
+        with self.sessions.begin() as session:
+            life.receive(session, self.uid, code, 2)
+        feed = shop.ShopRequest(code=code)
+        for episode, locale in enumerate(("en", "zh", "en")):
+            with self.sessions.begin() as session:
+                c = session.scalar(select(Character))
+                c.cooldown_until, c.hunger, c.mood = {}, 31, 44
+            state = shop.use_item(feed, locale).character
+            self.assertEqual((state.hunger, state.mood), (49, 54))
+            self.assertEqual(state.message, bundle(locale)["homemade"]["snow_plum"][episode])
+        for locale in ("en", "zh"):
+            diary = game.get_diary(locale)[0].content
+            for line in bundle(locale)["homemade"]["snow_plum"]:
+                self.assertIn(line, diary)
 
     def test_orders_persist_and_pay_three_day_bonus_once(self):
         first_day = game.local_date() - timedelta(days=2)

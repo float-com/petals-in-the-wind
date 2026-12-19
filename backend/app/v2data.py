@@ -13,7 +13,7 @@ LINE_COUNTS = {
     **{f"season.{key}": 10 for key in ("spring", "summer", "autumn", "winter")},
     **{f"outing.{key}": 8 for key in ("gate", "market", "trail", "river")},
     **{f"encounter.{key}": 4 for key in ("granny", "lost", "petal", "friend")},
-    **{f"homemade.{key}": 3 for key in ("plum_cake", "plum_tea", "tanghulu")},
+    **{f"homemade.{key}": 3 for key in ("plum_cake", "plum_tea", "tanghulu", "snow_plum")},
     **{f"work.{key}": 6 for key in ("welcome", "books", "patrol")},
     "ghost.daily": 20,
     "ghost.level": 5,

@@ -506,6 +506,36 @@ LINE_PAIRS = {
             "嘘，小幽灵已经开始数羊啦。晚安！",
         ),
     ),
+    "outfit": (
+        (
+            "Which would you pick for me today? I’ll give you a twirl!",
+            "今天想替我挑哪一身呀？挑好了，我转一圈给你看！",
+        ),
+        (
+            "The wardrobe is open. You choose a look and I’ll choose the pose.",
+            "衣柜门开啦。你负责挑衣裳，我负责摆姿势。",
+        ),
+    ),
+    "last_snack": (
+        (
+            "Our snack page is still blank. What should we try first?",
+            "咱们的点心簿还是空白呢，第一口吃什么好？",
+        ),
+        (
+            "You haven’t fed me a treat yet. Shall I get a little plate?",
+            "还没吃到你喂的点心呢。要我先去拿个小碟子吗？",
+        ),
+    ),
+    "bond": (
+        (
+            "Have you seen the blossoms in our scrapbook? Each one marks a day worth remembering.",
+            "见过回忆册里的花吗？每一朵都藏着值得记下的日子。",
+        ),
+        (
+            "Some stories take a little time to bloom. We can take it one page at a time.",
+            "有些故事要慢慢才开花。咱们一页一页地翻吧。",
+        ),
+    ),
     "weather": (
         (
             "In our little room the lanterns make their own sunshine.",

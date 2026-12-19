@@ -1,3 +1,4 @@
+import { TravelCharm } from './CurioCabinet'
 import { useState } from 'react'
 import { Camera, MapPin, Footprints, Bird, AudioLines, Flame, RotateCcw } from 'lucide-react'
 import type { GameControls } from './App'
@@ -67,6 +68,7 @@ export function OutingPage({ game }: { game: GameControls }) {
   }
   return <>
     <div className="room-heading"><div><h1>{ui.title}</h1><p>{ui.hint}</p></div></div>
+    <TravelCharm game={game} moment={1} event={data?.cards[index]?.created_at}/>
     <div className="trip-grid">
       <aside className="trip-controls surface">
         <strong><Footprints size={18} /> {ui.left} · {data?.remaining ?? '–'} / 3</strong>

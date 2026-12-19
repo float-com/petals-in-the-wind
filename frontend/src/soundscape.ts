@@ -18,7 +18,7 @@ export const soundText = {
 }
 
 export type SoundSettings = { enabled: boolean; volume: number }
-export type Effect = 'tea' | 'pet' | 'page' | 'shutter' | 'hit' | 'award'
+export type Effect = 'tea' | 'pet' | 'page' | 'shutter' | 'hit' | 'award' | 'bell'
 type Weather = 'rain' | 'snow' | null
 type Sky = Pick<Atmosphere, 'weather' | 'period'>
 
@@ -212,6 +212,11 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
       note.stop(end)
     }
     switch (effect) {
+      case 'bell':
+        voice(1174.7, 0, 1.35, .095)
+        voice(2368, .005, .83, .039)
+        voice(3498, .014, .43, .017)
+        break
       case 'tea':
         voice(1318.5, 0, .24, .09)
         voice(1975.5, .014, .13, .04)

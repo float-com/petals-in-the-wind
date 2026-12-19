@@ -342,7 +342,13 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           <div className="scene-shading" aria-hidden="true" />
           <div className="scene-motes" aria-hidden="true">{motes}</div>
           <WalkFloor walk={walk} disabled={decorating || !character} />
-          <RoomFurniture scope={game.saveScope} duet={cue?.duet} lampLit={cue?.lampLit} layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
+          <RoomFurniture display={character?.curios?.display} night={a?.period === 'evening' || a?.period === 'late'}
+            onCurio={message => {
+              life.interrupt()
+              walk.stop()
+              showReaction({ message, language }, 'wave')
+            }}
+            scope={game.saveScope} duet={cue?.duet} lampLit={cue?.lampLit} layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
             onReact={code => {
               if (!compact && code === 'tea_table' && offerTea && !teaSave) {
                 if (!havingTea) startTea()

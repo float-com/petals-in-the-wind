@@ -48,6 +48,10 @@ export const awardStories: Record<string, Record<'zh' | 'en', string>> = {
     zh: '胡桃把四张明信片拼在一起，指着中间空出的小方块。“这儿没画，咱们住这儿。”',
     en: 'Hu Tao fitted four postcards together. She tapped the little square left in the middle. “That’s where we live.”',
   },
+  seven_curios: {
+    zh: '铜铃挂好，胡桃还留了个空钩。她拍拍你的袖口，说第八件宝贝每天都会从门口走进来。',
+    en: 'She hung the bell and left one hook empty. “Treasure number eight,” she said, tugging your sleeve, “comes through the door every day.”',
+  },
   harbor_lights: {
     zh: '人散灯稀，渡口的长凳却挤得坐不下。胡桃往旁边挪了挪，把手里那碗还冒着热气的小圆子递给了你。',
     en: 'Long after the crowds had gone, the bench on the quay was full. She shuffled over to make room and passed you a steaming bowl of rice dumplings.',

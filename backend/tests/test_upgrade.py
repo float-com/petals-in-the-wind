@@ -109,3 +109,34 @@ class UpgradeTests(unittest.TestCase):
             for table in ("player_titles", "season_keepsakes", "return_promises", "collections", "photos",
                           "wall_galleries", "flower_boxes"):
                 self.assertEqual(db.exec_driver_sql(f"SELECT count(*) FROM {table}").scalar(), 0)
+
+    @unittest.skipUnless(os.getenv("TEST_UPGRADE_URL"), "Requires an isolated TEST_UPGRADE_URL")
+    def test_upgrade_from_0018(self):
+        engine = sa.create_engine(os.environ["TEST_UPGRADE_URL"])
+        self.addCleanup(engine.dispose)
+        self.assertEqual(engine.dialect.name, "postgresql")
+        with engine.connect() as db:
+            schema = "qa_" + uuid4().hex
+            db.execute(sa.schema.CreateSchema(schema))
+            db.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+            self.config.attributes["connection"] = db
+            command.upgrade(self.config, "0018")
+            db.exec_driver_sql("INSERT INTO users (username) VALUES ('old-5-0')")
+            db.exec_driver_sql(
+                "INSERT INTO chats (user_id, role, content) VALUES (1,'assistant','A moonlit room')"
+            )
+            db.exec_driver_sql("INSERT INTO wall_galleries (user_id, rail, revision, edits) VALUES (1,'beam',9,2)")
+            db.exec_driver_sql(
+                "INSERT INTO spend_receipts VALUES (1, '01234567890123456789012345678901', 'buy', 'tea', now())"
+            )
+            command.upgrade(self.config, "head")
+            self.assertEqual(db.exec_driver_sql(
+                "SELECT content, rail, revision, item FROM chats JOIN wall_galleries USING(user_id) "
+                "JOIN spend_receipts USING(user_id)"
+            ).one(), ("A moonlit room", "beam", 9, "tea"))
+            self.assertEqual(db.exec_driver_sql("SELECT count(*) FROM curio_cabinets").scalar(), 0)
+            self.assertEqual(db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar(),
+                             ScriptDirectory.from_config(self.config).get_current_head())
+            inspector = sa.inspect(db)
+            for name, table in Base.metadata.tables.items():
+                self.assertEqual({c["name"] for c in inspector.get_columns(name)}, set(table.c.keys()), name)

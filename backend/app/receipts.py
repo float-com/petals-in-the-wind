@@ -13,7 +13,7 @@ from .i18n import Locale
 from .models import SpendReceipt
 
 
-def reserve(session: Session, uid: int, request: UUID, operation: Literal["buy", "use", "ghost_feed"],
+def reserve(session: Session, uid: int, request: UUID, operation: Literal["buy", "use", "ghost_feed", "curio"],
             item: str, locale: Locale) -> bool:
     # Caller holds lock_player until commit. A failed check later in the transaction
     # also rolls back this receipt, so players can correct an insufficient balance.

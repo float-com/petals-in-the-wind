@@ -22,7 +22,7 @@ function load(name, modules = {}) {
 const art = load('art/AchievementBadge')
 const snack = { code: 'first_feed', en: 'Chief Snack Officer', zh: '首席投喂官' }
 const codes = ['first_feed', 'intimacy_50', 'streak_3', 'first_outing', 'ghost3', 'harvest10',
-  'cook5', 'work3', 'photo10', 'story5', 'wardrobe4', 'bond100', 'harbor_lights',
+  'cook5', 'work3', 'photo10', 'story5', 'wardrobe4', 'bond100', 'harbor_lights', 'seven_curios',
   'lantern_chain', 'wisp_stack', 'golden_wisp', 'six_games', 'pair_sleuth', 'snow_ink_gift',
   'three_bouquets', 'three_books', 'nine_secrets', 'study_trio', 'three_portraits', 'four_roads']
 

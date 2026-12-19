@@ -364,3 +364,16 @@ class GameRecord(Base):
     player_move: Mapped[Move | None] = mapped_column(String(8))
     hutao_move: Mapped[Move | None] = mapped_column(String(8))
     details: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+
+
+class Cabinet(Base):
+    __tablename__ = "curio_cabinets"
+    __table_args__ = (CheckConstraint("revision >= 0 AND edits BETWEEN 0 AND 100", name="cabinet_limits"),)
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    owned: Mapped[dict] = mapped_column(JSON)
+    display: Mapped[str | None] = mapped_column(String(16))
+    carry: Mapped[str | None] = mapped_column(String(16))
+    revision: Mapped[int]
+    edited_on: Mapped[date]
+    edits: Mapped[int]

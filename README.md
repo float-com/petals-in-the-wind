@@ -12,6 +12,10 @@ You stop at the door of Wangsheng Hall to look at a plum blossom. By the time yo
 
 **Petals in the Wind** is a single-player 2D browser game about keeping Little Hu Tao company. Tap the floor and she’ll walk over. Tap the tea table and she’ll tell you which cup she saved for you. Play in English or Simplified Chinese on your phone or computer.
 
+## 5.1.0 · Keeper of Curios
+
+Browse the [cabinet](http://localhost:5173/shop#curios) or [curio album](http://localhost:5173/collection#curios). Display one of seven pieces in all three cottages and pick one to take on walks or to the arcade. Tap the shelf at night to wake the red butterflies. Collect all seven for 35 coins and a title. Your existing stamp book stays intact.
+
 ## v5.0.0 release highlights and verification
 
 **A photo for the wall.** Try the [garden](http://localhost:5173/garden) first. If you find a rare plum blossom, tie it with a different color and put the bouquet on the tea table. Wait for dusk, take a picture and open the [album](http://localhost:5173/album) to hang it on the wall. The next photo will show the first one in its frame.
@@ -82,7 +86,7 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL and the matching album originals together. Keep the original Compose project and both volumes, then run the startup commands above. Avoid `docker compose down -v`, which deletes the volumes. Migrations through `0018` keep existing progress and add wall frames, flowers, invitations, story bookmarks, spending receipts and the 2048 board. Older saves can replay tea. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL and the matching album originals together. Keep the original Compose project and both volumes, then run the startup commands above. Avoid `docker compose down -v`, which deletes the volumes. Migrations through `0019` keep existing progress and add wall frames, flowers, invitations, story bookmarks, spending receipts the 2048 board and the curio cabinet. Older saves can replay tea. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
 
 ### 4.9.0 · Quest shortcuts and lost connections
 
@@ -95,7 +99,7 @@ A timed round restores targets only when the round ID still matches. An idle arc
 ### 4.7.0 · Secret badges and quick commands
 
 - Use **Ctrl+K** or **⌘K**, or tap **Commands** in the menu. Search in either language, use the arrow keys and Enter to choose, or press Esc to close. Pick food, change outfits, choose a beat, start or resume study, open a promise, aim the camera or change lighting. Aiming takes no photo until you press the shutter.
-- Visit the [achievement wall](http://localhost:5173/diary#achievements) for 25 badges and wearable titles. `GET /api/achievements` marks 12 with `secret`. Locked secrets show hints and numbered title placeholders. Existing saves receive eligible rewards once from recorded actions.
+- Visit the [achievement wall](http://localhost:5173/diary#achievements) for 26 badges and wearable titles. `GET /api/achievements` marks 12 with `secret`. Locked secrets show hints and numbered title placeholders. Existing saves receive eligible rewards once from recorded actions.
 - Each of eight pieces of furniture has a follow-up line for four times of day and three moods, with 96 new bilingual pairs.
 
 ### 4.6.0 · Wisp Merge, weekly diary and home screen
@@ -240,7 +244,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | *A Lantern Rite Promise* · `/story` | Follow the last ferry through four illustrated acts. Collect three keepsakes and follow the hints to unlock Lantern Zero, 60 coins and the Quayside Lamplighter title. |
 | *The 77th Letter* · `/story` | Start this fan-written side story anytime, or tap Hu Tao three times in the room for a shortcut. Each of the three episodes has two paths. Your latest answer in each shapes the epilogue. Find the three glints in the illustrations for a postscript. |
 | Collection · `/collection` | Tap the meter above the room for 32 entries across outfits (12), food (7), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
-| Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall has 25 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
+| Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall has 26 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
 
 </details>
 
@@ -318,6 +322,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/story/letters` | Send `chapter` 6–8 with `action` set to `a`, `b` or `secret`. Use chapter 9 with `finish` to mark the epilogue read. A new award includes the updated `character`. |
 | POST | `/api/story/finish` | Collect the first-time reward by `chapter` number. |
 | GET | `/api/shop` | List products, effects, and quantities in your bag. |
+| POST | `/api/curios` | Send `action` (buy, display or carry), `code` (null to clear), the current `character.curios.revision` and a UUID `request_id`. One purchase per item, 100 changes per game day. |
 | POST | `/api/shop/buy` | Send `code` and a UUID `request_id` to buy one product. |
 | POST | `/api/shop/use` | Feed a purchased snack or give a gift with `code` and a UUID `request_id`. |
 | GET | `/api/room/layout` | Read owned furniture and saved positions. On first use, grant any missing starter pieces and place them where space allows. |
@@ -342,7 +347,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | DELETE | `/api/photos/{id}` | Delete a card. A deleted photo still counts toward the daily limit and lifetime achievement. |
 | POST | `/api/story/read` | Submit chapter 4 or 5 with branch `a` or `b`. |
 | GET | `/api/story/endings` | Read the endings wall. |
-| GET | `/api/collection/status`, `/api/achievements/list` | Read the collection and all 25 achievements. |
+| GET | `/api/collection/status`, `/api/achievements/list` | Read the collection and all 26 achievements. |
 | GET | `/api/life/status` | Read nickname, switches, days together, activity categories, stage and memories. |
 | GET | `/api/life/memories` | Read localized entries with counts and first and latest dates. |
 | PUT | `/api/life/preferences` | Set any of `nickname` (up to 16 characters, empty to clear), `autonomy` and `greetings` (booleans). |
@@ -402,6 +407,10 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 《风中落梅》是一款中英双语的单人 2D 网页养成游戏。点一下地面，小胡桃就会走过去。点亮窗边的灯笼，她会告诉你，这盏灯是给谁留的。至于那把椅子，第一次见面的故事里有答案。
 
 [看 15 秒实机演示](#a-light-for-wisp) · 从茶桌走到灯下，小胡桃还抽空换了条缀满星星的裙子。
+
+### 5.1.0 · 往生堂奇物武器架
+
+从[商店](http://localhost:5173/shop#curios)或[图鉴](http://localhost:5173/collection#curios)挑选七件奇物。展架和随行各选一件，三间小屋共用。入夜触碰护摩之杖会唤起红蝶。收齐奖励 35 金币和称谓，原有纪念印进度不变。
 
 ### v5.0.0 完整特刊与验收总结
 
@@ -473,7 +482,7 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先把 PostgreSQL 和对应的相册原图一起备份。沿用原来的 Compose 项目和两个数据卷，再运行上面的启动命令。请勿执行 `docker compose down -v`，它会删除数据卷。迁移至 `0018` 会保留既有进度，新增挂画、花艺、邀约、外传书签、消费回执和 2048 棋盘。旧档可用「重看喝茶」。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先把 PostgreSQL 和对应的相册原图一起备份。沿用原来的 Compose 项目和两个数据卷，再运行上面的启动命令。请勿执行 `docker compose down -v`，它会删除数据卷。迁移至 `0019` 会保留既有进度，新增挂画、花艺、邀约、外传书签、消费回执、2048 棋盘和奇物架。旧档可用「重看喝茶」。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
 
 ### 4.9.0 · 任务引导和断线核对
 
@@ -486,7 +495,7 @@ npm run dev
 ### 4.7.0 · 隐藏勋章与快捷指令
 
 - 按 **Ctrl+K** 或 **⌘K**，也可在菜单点「快捷指令」。中英文都能搜索，方向键选择，回车执行，Esc 关闭。可选点心、换装、选节拍、开始或继续自习、打开约定笺、拍照、切换灯色。取景后按快门才消耗拍照次数。
-- [成就墙](http://localhost:5173/diary#achievements)有 25 枚勋章与配套称谓。`GET /api/achievements` 用 `secret` 标记其中 12 枚。解锁前只给线索和称谓编号。旧存档根据已有记录一次性补发符合条件的奖励。
+- [成就墙](http://localhost:5173/diary#achievements)有 26 枚勋章与配套称谓。`GET /api/achievements` 用 `secret` 标记其中 12 枚。解锁前只给线索和称谓编号。旧存档根据已有记录一次性补发符合条件的奖励。
 - 8 件家具按 4 个时段和 3 种心情接话，共新增 96 对双语台词。
 
 ### 4.6.0 · 幽幽合成、陪伴周报和桌面入口
@@ -625,7 +634,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 | 同人外传《海灯节的约定》 · `/story` | 跟随末班船读完四幕。找齐三件信物，按提示选择路线。真结局可获得勋章「第零盏灯」、60 金币和「渡口燃灯人」称谓。 |
 | 同人外传《第七十七封信》 · `/story` | 随时可读，也可以在房间点三下小胡桃，找到外传入口。三话各有两条分支，每一话最后一次的选择共同决定尾声。找齐画中的三处闪光，信末还会多出一段附言。 |
 | 图鉴 `/collection` | 从首页完成度进入。共 32 项，包括 12 套服装、7 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
-| 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 25 项，包括首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、任意四套服装和亲密度 100。 |
+| 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 26 项，包括首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、任意四套服装和亲密度 100。 |
 
 更多基础数值见[功能清单](功能清单.md)。
 
@@ -705,6 +714,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/story/letters` | `chapter` 为 6–8 时，`action` 可传 `a`、`b` 或 `secret`。传 9 和 `finish` 标记尾声已读。新获勋章时返回更新后的 `character`。 |
 | POST | `/api/story/finish` | 按章节编号 `chapter` 领取首次读完奖励。 |
 | GET | `/api/shop` | 查看商品、效果与背包数量。 |
+| POST | `/api/curios` | 提交 `action`（buy、display、carry）、`code`（取下用 null）、当前 `character.curios.revision` 和 UUID `request_id`。每件限购一次，每游戏日共 100 次变更。 |
 | POST | `/api/shop/buy` | 按 `code` 购买商品，必填 UUID 格式的 `request_id`。 |
 | POST | `/api/shop/use` | 按 `code` 投喂背包食物或送出礼物，必填 UUID 格式的 `request_id`。 |
 | GET | `/api/room/layout` | 读取已拥有家具和保存的摆放状态。首次使用会发放缺少的起始家具，有空位时自动摆放。 |
@@ -729,7 +739,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | DELETE | `/api/photos/{id}` | 删除指定照片。当天已拍次数和累计拍摄成就保留。 |
 | POST | `/api/story/read` | 传入第 4 或 5 章和分支 `a` 或 `b`。 |
 | GET | `/api/story/endings` | 查看结局墙。 |
-| GET | `/api/collection/status`、`/api/achievements/list` | 读取图鉴和全部 25 项成就。 |
+| GET | `/api/collection/status`、`/api/achievements/list` | 读取图鉴和全部 26 项成就。 |
 | GET | `/api/life/status` | 查看昵称、陪伴开关、相伴天数、经历类别、羁绊阶段和回忆。 |
 | GET | `/api/life/memories` | 获取本地化回忆、累计次数、首次和最近发生时间。 |
 | PUT | `/api/life/preferences` | 按需提交昵称 `nickname`（最多 16 个字符，空字符串清除），以及布尔开关 `autonomy`、`greetings`。 |

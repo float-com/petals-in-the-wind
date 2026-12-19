@@ -13,6 +13,7 @@ class AchievementView(BaseModel):
 
 
 class CharacterView(BaseModel):
+    curios: dict = Field(default_factory=dict)
     atmosphere: dict = Field(default_factory=dict)
     name: str
     level: int

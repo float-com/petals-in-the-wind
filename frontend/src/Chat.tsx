@@ -116,7 +116,7 @@ export default function Chat({ game }: { game: GameControls }) {
           ? <button type="button" className="chat-latest" disabled={busy} onClick={jump}><ArrowDown size={15}/>{ui.latest}</button>
           : <Compass size={23} aria-hidden="true"/>}
       </div>
-      <Poetry/>
+      <Poetry fan={game.character?.curios?.carry === 'fan'}/>
       <div className="chat-scroll" ref={scroll} role="log" aria-label={chat.history} onScroll={measure} tabIndex={0}>
         {empty && !busy && !error?.retry && <div className="chat-welcome">
           <Postcard/><strong>{chat.welcome}</strong><p>{chat.suggestionHint}</p>

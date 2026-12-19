@@ -221,6 +221,14 @@ function Emblem({ code }: { code: string }) {
         <circle cx="81" cy="45" r="3.5" fill={ruby} strokeWidth="1.5"/>
         <path d="M87 17q1 10 10 10-9 3-10 11-2-8-11-11 8-1 11-10Z" fill={sun}/>
       </g>
+    case 'seven_curios':
+      return <g>
+        <path fill={ruby} d="M26 28H94V79H26Z"/>
+        <path fill={cream} d="M32 34H88V70H32Z"/>
+        <path fill={sun} d="M23 71H97V80H23ZM28 81H39V88H28ZM81 81H92V88H81Z"/>
+        <path strokeWidth="5" d="M40 60L73 47"/>
+        <PetalSeal transform="translate(75 47) scale(.95)"/>
+      </g>
     case 'harbor_lights':
       return <g>
         <path fill={jade} d="M26 67Q33 61 43 67T60 67T77 67T94 67Q78 97 51 92Q35 88 26 67Z"/>

@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from . import life_records, secret_awards, v2progress
+from . import curios, life_records, secret_awards, v2progress
 from .auth import LOCAL_USERNAME, invite_required, request_identity, valid_session
 from .catalog import ACHIEVEMENTS, ACTION_LINES, COOLDOWNS
 from .chapters import unlock_chapters
@@ -189,6 +189,7 @@ def snapshot(
     ]
     return CharacterView(
         atmosphere=atmosphere,
+        curios=curios.view(session, character.user_id),
         name="Little Hu Tao"
         if locale == "en" and character.name == "小胡桃"
         else character.name,

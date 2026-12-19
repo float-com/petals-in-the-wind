@@ -1,3 +1,5 @@
+import { Shelf } from './CurioCabinet'
+import type { Piece } from './curios'
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Armchair, BookOpen, Check, FlipHorizontal2, Flower2, PackageOpen, Play, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -147,6 +149,9 @@ const effects: Record<FurnitureCode, string> = {
 }
 
 interface FurnitureProps {
+  display?: Piece | null
+  night?: boolean
+  onCurio?: (line: string) => void
   scope: string | null
   layout: ReturnType<typeof useRoomFurniture>
   decorating: boolean
@@ -177,7 +182,7 @@ interface Drag {
   scene: DOMRect
 }
 
-export function RoomFurniture({ layout, scope, decorating, savedCake, activeCode, onReact, duet, lampLit }: FurnitureProps) {
+export function RoomFurniture({ display, night, onCurio, layout, scope, decorating, savedCake, activeCode, onReact, duet, lampLit }: FurnitureProps) {
   const { language } = useLanguage()
   const room = expansionCopy[language].room
   const drag = useRef<Drag>()
@@ -257,6 +262,8 @@ export function RoomFurniture({ layout, scope, decorating, savedCake, activeCode
   } as CSSProperties : undefined
   return <div className={'room-furniture' + (decorating ? ' is-editing' : '')}
     data-duet={pair && duet} data-lit={desk ? true : undefined} style={light}>
+    {display && onCurio && <Shelf key={display} code={display} lantern={lantern} night={!!night}
+      editing={decorating} touch={onCurio}/>}
     {layout.wall && (layout.wall.left || layout.wall.right) && <WallPhotos wall={layout.wall} scope={scope}
       lantern={lantern} editing={decorating} refresh={layout.refresh}/>}
     {decorating && bounds && <div className="furniture-placement-area" aria-hidden="true"

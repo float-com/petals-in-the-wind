@@ -307,6 +307,12 @@ ACHIEVEMENTS["harbor_lights"] = AchievementSpec(
     60,
 )
 
+ACHIEVEMENTS["seven_curios"] = AchievementSpec(
+    LocalizedText("七宝盈架", "Seven Wonders"),
+    LocalizedText("收藏全部七件奇物。", "Collect all seven curios."),
+    35,
+)
+
 for code, seal in SEALS.items():
     ACHIEVEMENTS[code] = AchievementSpec(
         LocalizedText(*seal.name), LocalizedText(*seal.goal), seal.reward

@@ -1,3 +1,5 @@
+import { CabinetPage, CurioLink } from './CurioCabinet'
+import { useLocation } from 'react-router-dom'
 import { requestId } from './requestId'
 import { useState } from 'react'
 import { Apple, Armchair, Sprout, Coins, Gift, Check } from 'lucide-react'
@@ -40,9 +42,11 @@ export default function Shop({ game, offline }: { game: GameControls; offline: b
     furniture: { url: '/#decorate', label: shop.placeFurniture },
   }
 
+  const { hash } = useLocation()
+  if (hash === '#curios') return <CabinetPage game={game} offline={offline}/>
   return (
     <>
-      <div className="room-heading"><div><h1>{shop.title}</h1><p>{shop.subtitle}</p></div></div>
+      <div className="room-heading"><div><h1>{shop.title}</h1><p>{shop.subtitle}</p></div><CurioLink/></div>
       {error && <p className="inline-error" role="alert">{error} <button type="button" onClick={refresh}>{copy.common.retry}</button></p>}
       {!data && !error && <p role="status">{text.loading}</p>}
       {data && categories.map(({ id, Icon }) => {

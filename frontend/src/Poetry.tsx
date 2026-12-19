@@ -1,3 +1,4 @@
+import { Sparks } from './CurioCabinet'
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, ChevronLeft, ChevronRight, Feather, Flower2, Lamp, X } from 'lucide-react'
 import { errorMessage, request, RequestError } from './api'
@@ -22,7 +23,7 @@ function PoemPage({ poem }: { poem: Poem }) {
   </article>
 }
 
-function PoetryDialog({ mode, close }: { mode: Mode; close: () => void }) {
+function PoetryDialog({ mode, close, fan }: { fan: boolean; mode: Mode; close: () => void }) {
   const { language, copy, number } = useLanguage()
   const { play } = useSound()
   const words = poetryText[language]
@@ -94,6 +95,7 @@ function PoetryDialog({ mode, close }: { mode: Mode; close: () => void }) {
     {!book && pending && <p role="status">{words.loading}</p>}
     {book && <div aria-live="polite">
       {page ? <>
+        {fan && result && <Sparks code="fan" key={result.page}/>}
         {result?.page && <p className="poetry-praise">{result.added ? words.added : words.again}</p>}
         <PoemPage poem={page} />
         {mode === 'book' ? <div className="poetry-pages">
@@ -127,7 +129,7 @@ function PoetryDialog({ mode, close }: { mode: Mode; close: () => void }) {
   </dialog>
 }
 
-export default function Poetry() {
+export default function Poetry({ fan }: { fan: boolean }) {
   const { language } = useLanguage()
   const words = poetryText[language]
   const [mode, setMode] = useState<Mode>()
@@ -140,6 +142,6 @@ export default function Poetry() {
         </button>
       })}
     </div>
-    {mode && <PoetryDialog mode={mode} close={() => setMode(undefined)} />}
+    {mode && <PoetryDialog fan={fan} mode={mode} close={() => setMode(undefined)} />}
   </>
 }

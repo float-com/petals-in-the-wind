@@ -1,3 +1,4 @@
+import { TravelCharm } from './CurioCabinet'
 import { type CSSProperties } from 'react'
 import { Clock3, Coins, Grid2X2, Music2, Flower2, Gamepad2, Ghost, GalleryVerticalEnd, Sparkles, Star } from 'lucide-react'
 import type { GameControls } from './App'
@@ -41,6 +42,7 @@ export default function Games({ game }: { game: GameControls }) {
       <div className="room-heading">
         <div><h1>{text.title}<span className="heading-flower" aria-hidden="true">✦</span></h1><p>{text.subtitle}</p></div>
       </div>
+      <TravelCharm game={game} moment={2} event={phase?.game}/>
       {commandNotice && <p className="surface empty-state" role="status">
         {inProgress ? (language === 'zh' ? '请先完成或退出当前游戏。' : 'Finish or leave the current game first.') : text.usedUp}
         <button type="button" onClick={dismissNotice}>{copy.common.dismiss}</button>

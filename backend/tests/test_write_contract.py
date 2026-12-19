@@ -71,6 +71,12 @@ class WriteContract(IsolatedPostgres):
             await self.album()
             await self.books_and_games()
             await self.rewards()
+            initial = self.balance()
+            req = {"action": "buy", "code": "bell", "revision": 0, "request_id": token()}
+            await self.concurrent("curios", req)
+            self.assertEqual(self.balance(), initial - 18)
+            await self.concurrent("curios", req | {"action": "display", "revision": 1, "request_id": token()})
+            self.assertEqual((await self.client.get("/api/character")).json()["curios"]["revision"], 2)
             await self.concurrent("auth/logout", allowed=(200, 401))
             self.assertEqual((await self.client.get("/api/character")).status_code, 401)
 

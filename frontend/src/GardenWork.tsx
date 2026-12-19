@@ -1,3 +1,4 @@
+import { TravelCharm } from './CurioCabinet'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Droplets, ShoppingBag, Sparkles } from 'lucide-react'
 import { GardenPot, ItemArt } from './art/ItemArt'
@@ -132,6 +133,8 @@ export function KitchenPage({game}: Props) {
   return <Frame page="kitchen" retry={refresh} error={error}>
     {data && <>
       <Stock data={data} items={['plum','sugar','water','hawthorn']} />
+      {game.character?.curios?.carry === 'haw' && (ready === 'tanghulu' || job?.recipe === 'tanghulu') &&
+        <TravelCharm game={game} moment={0} event={ready}/>}
       {ready && !job && <p className="gw-success" role="status"><Sparkles size={18}/>{t[ready]} · {t.finished}</p>}
       <div className="feature-grid gw-recipes">{(Object.keys(data.recipes) as Recipe[]).map(recipe => {
         const ingredients = Object.entries(data.recipes[recipe])

@@ -7,6 +7,8 @@ from sqlalchemy import func, select
 
 from app.auth import manage_invite
 from app.catalog import ACHIEVEMENTS, OUTFITS
+from app.curios import PRICES
+from app.models import Cabinet
 from app.db import SessionLocal
 from app.game_clock import local_date
 from app.life_records import LifeProfile
@@ -34,6 +36,8 @@ def collector(db, uid):
     db.add(Character(user_id=uid, last_decay_at=now, last_intimacy_decay_at=now,
                      level=18, coins=2500, intimacy=100, created_at=now - timedelta(days=45)))
     db.add(GhostPet(user_id=uid, level=5))
+    db.add(Cabinet(user_id=uid, owned={k: yesterday.isoformat() for k in PRICES},
+                   display="bell", carry="fan", edited_on=local_date(yesterday), edits=9, revision=9))
     for code in ("stamp_today", "background_once", "one_ghost_round"):
         db.add(DailyQuest(user_id=uid, date=local_date(now), quest_code=code))
     for group, keys in COLLECTION.items():
@@ -82,7 +86,7 @@ def verify(profiles):
             assert character.language == language and not life.first_tea_pending, (name, width, language)
             if name == "collector":
                 assert count(Item) == len(OUTFITS) and character.outfit == "bunny"
-                assert count(Achievement) == len(ACHIEVEMENTS) == 25
+                assert count(Achievement) == len(ACHIEVEMENTS) == 26
                 assert count(Collection) == 32 and count(GameRecord) == 1
                 marks = db.scalar(select(Progress.milestones).where(Progress.user_id == uid))
                 assert len([key for key in marks if key.startswith("collection.")]) == 12

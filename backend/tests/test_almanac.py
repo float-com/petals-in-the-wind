@@ -120,7 +120,7 @@ class AlmanacTests(unittest.TestCase):
             self.assertEqual(len(s.scalars(select(Achievement)).all()), 9)
         catalog = almanac.collection_status("en")
         self.assertEqual((catalog["collected"], catalog["total"]), (32, 32))
-        self.assertEqual(len(ACHIEVEMENTS), 25)
+        self.assertEqual(len(ACHIEVEMENTS), 26)
         self.assertEqual(len(EVENTS), 7)
         for group in catalog["groups"].values():
             for item in group:

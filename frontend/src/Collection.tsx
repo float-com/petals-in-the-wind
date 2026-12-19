@@ -1,3 +1,5 @@
+import { CabinetPage, CurioLink } from './CurioCabinet'
+import { useLocation } from 'react-router-dom'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Coins, Gift, LockKeyhole } from 'lucide-react'
@@ -96,9 +98,11 @@ export function CollectionPage({ game }: { game: GameControls }) {
   const { data, error, refresh, replace } = useLocalizedData<Catalog>(
     '/collection/status', game.character?.atmosphere?.collected,
   )
+  const { hash } = useLocation()
+  if (hash === '#curios') return <CabinetPage game={game} album/>
   return <section className="collection-page">
     <div className="room-heading">
-      <h1>{t.collection[0]}</h1>
+      <h1>{t.collection[0]}</h1><CurioLink album/>
       {data && <span className="collection-count">
         <progress aria-label={t.collection[1]} value={data.collected} max={data.total}/>
         {number(data.collected)} / {number(data.total)}

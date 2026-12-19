@@ -96,7 +96,7 @@ async function photograph(scene: HTMLElement) {
   ctx.restore()
   const hugging = scene.classList.contains('is-hugging') ||
     !!scene.querySelector('.room-character:is([data-pose="doze"],[data-pose="hug"])')
-  const layers = [...scene.querySelectorAll<SVGSVGElement>('.wall-photo svg, .table-bouquet svg, .furniture-piece svg, .season-ornament svg, .room-character, .wisp-corner svg')]
+  const layers = [...scene.querySelectorAll<SVGSVGElement>('.curio-shelf > .shelf-mat, .wall-photo svg, .table-bouquet svg, .furniture-piece svg, .season-ornament svg, .room-character, .wisp-corner svg')]
     .filter(svg => !(hugging && svg.closest('.wisp-corner')) && svg.getClientRects().length &&
       getComputedStyle(svg).visibility === 'visible')
     .map(svg => ({ svg, ...layerStyle(svg, scene) }))

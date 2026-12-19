@@ -246,23 +246,34 @@ export function WeatherLayer({ a, scene = 'hall', cottage = false }: {
     paintLight(lamps, scene, sky, cottage)
     glass.save()
     glass.scale(glass.canvas.width / width, glass.canvas.height / height)
+    glass.clearRect(0, 0, width, height)
+    clipGlass(glass, scene, cottage)
     const start = performance.now()
-    const frame = () => {
+    const paint = (now: number) => {
       glass.clearRect(0, 0, width, 560)
       glass.save()
-      clipGlass(glass, scene, cottage)
-      paintWeather(glass, sky, (performance.now() - start) / 1000)
+      paintWeather(glass, sky, (now - start) / 1000)
       glass.restore()
     }
-    frame()
+    paint(start)
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let timer = 0
+    const interval = 1000 / 24
+    let last = start
+    let frame = 0
     let visible = false
+    const tick = (now: number) => {
+      const elapsed = now - last
+      if (elapsed >= interval) {
+        last = now - elapsed % interval
+        paint(now)
+      }
+      frame = window.requestAnimationFrame(tick)
+    }
     const sync = () => {
-      window.clearInterval(timer)
+      window.cancelAnimationFrame(frame)
       if (!document.hidden && visible && !reduced.matches) {
-        timer = window.setInterval(frame, 1000 / 24)
+        frame = window.requestAnimationFrame(tick)
       }
     }
     const observer = new IntersectionObserver(entries => {
@@ -276,7 +287,7 @@ export function WeatherLayer({ a, scene = 'hall', cottage = false }: {
       observer.disconnect()
       document.removeEventListener('visibilitychange', sync)
       reduced.removeEventListener('change', sync)
-      window.clearInterval(timer)
+      window.cancelAnimationFrame(frame)
       glass.restore()
     }
   }, [scene, period, weather, season, cottage])

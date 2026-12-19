@@ -5,6 +5,7 @@ import App from './App'
 import './styles.css'
 import './expansion.css'
 import './shell-polish.css'
+import './mobile-navigation.css'
 import './room-polish.css'
 import './roomLife.css'
 

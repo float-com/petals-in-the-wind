@@ -1,0 +1,27 @@
+.outfit-card .wardrobe-portrait {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #fffbecbf;
+  border-radius: 45% 45% 12px 12px / 32% 32% 12px 12px;
+  background:
+    radial-gradient(ellipse 29% 5% at 50% 94%, #89482330, transparent),
+    linear-gradient(#fffcf447, transparent);
+  box-shadow: inset 0 0 0 3px #fffbec47, 0 0 0 1px #7c49291a;
+  pointer-events: none;
+}
+
+.wardrobe-portrait .outfit-illustration {
+  position: absolute;
+  width: 94%;
+  height: 96%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px #6d382e22);
+}
+
+.pose-preview .preview-stage h2 {
+  max-width: calc(100% - 82px);
+  font-size: clamp(15px, 4.4vw, 19px);
+  line-height: 1.15;
+}

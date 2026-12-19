@@ -11,7 +11,9 @@ import { post, type Action, type Character, type DailyEvent } from './api'
 import { teaCopy } from './firstTea'
 import { TeaPanel } from './TeaPanel'
 import type { GameControls } from './App'
-import { CharacterArt, type CharacterPose } from './art/CharacterArt'
+import { CharacterArt, usePresentedPose, type CharacterPose } from './art/CharacterArt'
+import { warmOutfit } from './art/poseDecode'
+import { useSound } from './Sound'
 import { useLanguage } from './i18n'
 import type { Language } from './copy'
 import { useLocalizedData, type RoomLayout, type ShopCatalog } from './expansion'
@@ -75,6 +77,7 @@ interface RoomProps {
 
 export default function Room({ game, bootstrap, event, eventError, reloadEvent }: RoomProps) {
   const { copy, language, number, date } = useLanguage()
+  const { play } = useSound()
   const pack = useV2()
   const room = copy.room
   const extra = expansionCopy[language].room
@@ -130,9 +133,15 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
     ...walk.style, '--walk-x': anchor.x + 'cqw', '--walk-y': anchor.y + '%',
     zIndex: station.y * 10 + 10,
   } : walk.style
-  const hugging = !walk.walking && (sceneAction === 'doze' || sceneAction === 'hug')
-  // The supplied five original PNG portraits already include their own Wisp.
-  const portraitWisp = !walk.walking && character?.outfit === 'default' && !sceneAction
+  const outfit = character?.outfit
+  useEffect(() => outfit && warmOutfit(outfit), [outfit])
+  const actor = usePresentedPose(outfit ?? 'default', reaction.pose, sceneAction, walk.walking)
+  useEffect(() => {
+    if (!actor.walking && (actor.action === 'sip' || actor.action === 'tea')) play('tea')
+  }, [actor.walking, actor.action, play])
+  const hugging = !actor.walking && (actor.action === 'doze' || actor.action === 'hug')
+  // The five original portraits already include their own Wisp.
+  const portraitWisp = !actor.walking && actor.outfit === 'default' && !actor.action
   const question = !!cue?.ask && !walk.walking
   const originalLines = (character?.level || 1) >= 2 ? [...room.idleLines, ...room.levelLines] : room.idleLines
   const dayIndex = a ? Number(a.day.slice(-2)) : 0
@@ -187,6 +196,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   function startTea() {
     setPerformance(undefined)
     setReaction(current => ({ ...current, pose: 'idle' }))
+    if (!layout.placed.some(item => item.code === 'tea_table')) play('tea')
     life.startTea()
   }
 
@@ -233,6 +243,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
     const next = await game.mutate('/character/' + action)
     if (!next) return
     walk.stop()
+    if (action === 'pet') play('pet')
     if (action === 'feed') setChoosingFood(false)
     showReaction(next.level > (character?.level || 1) ? 'levelUp' : action, actionPoses[action])
   }
@@ -322,13 +333,10 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
               <span className="actor-feet" aria-hidden="true" ref={walk.feet} />
               <span className="actor-facing">
                 <CharacterArt
-                  key={reaction.sequence}
-                  outfit={character?.outfit}
-                  pose={reaction.pose}
-                  action={sceneAction}
-                  walking={walk.walking}
+                  {...actor}
+                  replay={reaction.sequence}
                   carryingBook={cue?.carry}
-                  jumping={!sceneAction && reaction.pose !== 'idle' && reaction.pose !== 'sleep'}
+                  jumping={!actor.action && actor.pose !== 'idle' && actor.pose !== 'sleep'}
                   className="room-character"
                 />
               </span>

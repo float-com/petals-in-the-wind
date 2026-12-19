@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react'
+import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { OutfitId } from '../api'
 import { useLanguage } from '../i18n'
 import { outfitArt, storyArt } from '../expansion'
@@ -7,6 +7,7 @@ import wave from './web/hutao-wave.webp'
 import heart from './web/hutao-heart.webp'
 import { characterClip } from './portraitClip'
 import { reactionClips } from './reactionClips'
+import { decodePose } from './poseDecode'
 import './character-art.css'
 
 export const backgrounds = {
@@ -33,6 +34,7 @@ interface CharacterArtProps {
   action?: RoomAction
   walking?: boolean
   carryingBook?: boolean
+  replay?: number
 }
 
 function PoseAccents({ outfit, pose }: { outfit: OutfitId; pose: RoomAction }) {
@@ -52,9 +54,32 @@ function PoseAccents({ outfit, pose }: { outfit: OutfitId; pose: RoomAction }) {
   </g>
 }
 
-const warmedOutfits = new Set<OutfitId>()
+function activePose(outfit: OutfitId, pose: CharacterPose, action?: RoomAction) {
+  return action ?? (outfit !== 'default' && pose !== 'idle' ? dressedReactions[outfit][pose] : undefined)
+}
 
-export function CharacterArt({
+// Keep the last complete drawing (including its Wisp) on screen until the
+// next one is ready. A cancelled walk or a second tap supersedes pending work.
+export function usePresentedPose(outfit: OutfitId, pose: CharacterPose, action: RoomAction | undefined, walking: boolean) {
+  const target = useMemo(() => ({
+    outfit, pose, action: activePose(outfit, pose, action), walking,
+  }), [outfit, pose, action, walking])
+  const [presented, present] = useState(target)
+  useEffect(() => {
+    if (target === presented) return
+    let current = true
+    const sources = walking ? stride.map(frame => roomPoseImage(outfit, frame))
+      : [target.action ? roomPoseImage(outfit, target.action)
+        : outfit === 'default' ? posePortraits[pose].src : outfitArt[outfit]]
+    Promise.all(sources.map(src => decodePose(src))).then(() => {
+      if (current) present(target)
+    }).catch(() => { /* Leave the previous drawing visible on a network failure. */ })
+    return () => { current = false }
+  }, [outfit, pose, walking, target, presented])
+  return presented
+}
+
+export const CharacterArt = memo(function CharacterArt({
   outfit = 'default',
   jumping = false,
   className = '',
@@ -62,28 +87,18 @@ export function CharacterArt({
   action,
   walking,
   carryingBook,
+  replay,
 }: CharacterArtProps) {
   const id = useId()
   const { copy } = useLanguage()
   const classes = `hutao-art ${className}`
-  const inRoom = walking !== undefined
-  useEffect(() => {
-    if (!inRoom || warmedOutfits.has(outfit)) return
-    // Walking needs six frames at once. Leave the portraits, costumes and
-    // less frequent activities to the controls that actually display them.
-    const timer = window.setTimeout(() => {
-      warmedOutfits.add(outfit)
-      for (const frame of stride) {
-        const image = new Image()
-        image.fetchPriority = 'low'
-        image.src = roomPoseImage(outfit, frame)
-      }
-    }, 450)
-    return () => window.clearTimeout(timer)
-  }, [outfit, inRoom])
-
-  const reaction = outfit !== 'default' && pose !== 'idle'
-    ? dressedReactions[outfit][pose] : undefined
+  const hop = useRef<SVGGElement>(null)
+  useLayoutEffect(() => {
+    if (!jumping || !replay) return
+    for (const animation of hop.current?.getAnimations?.({ subtree: true }) ?? []) {
+      animation.currentTime = 0
+    }
+  }, [jumping, replay])
   if (walking) return <svg viewBox="0 0 320 350" role="img" aria-label={copy.characterName} className={classes} data-pose="walk">
     <g className="stride">
       {stride.map((name, i) => <image key={name} className="stride-frame" style={{ animationDelay: '-' + (6 - i) * 110 + 'ms' }}
@@ -94,12 +109,9 @@ export function CharacterArt({
       </g>}
     </g>
   </svg>
-  const illustratedPose = action ?? reaction
+  const illustratedPose = activePose(outfit, pose, action)
   if (illustratedPose) {
-    const sprite = illustratedPose === 'swing' ? 'sit' :
-      illustratedPose === 'glance' ? 'window' : illustratedPose === 'rise' ? 'wake' :
-      illustratedPose === 'tiptoe' || illustratedPose === 'reach' ? 'welcome' :
-      illustratedPose === 'water' ? 'window' : illustratedPose
+    const src = roomPoseImage(outfit, illustratedPose)
     return <svg viewBox="0 0 320 350" role="img" aria-label={copy.characterName} className={classes} data-pose={illustratedPose}>
       <ellipse cx="160" cy="325" rx="51" ry="7" fill="#50303a" opacity=".18" />
       {illustratedPose === 'swing' ? <>
@@ -107,11 +119,11 @@ export function CharacterArt({
           <clipPath id={id + '-torso'}><rect width={320} height={264}/></clipPath>
           <clipPath id={id + '-shoes'}><rect width={320} y={260} height={69}/></clipPath>
         </defs>
-        <image href={roomPoseImage(outfit, sprite)} y="8" width="320" height="320" clipPath={'url(#' + id + '-torso)'}/>
+        <image href={src} y="8" width="320" height="320" clipPath={'url(#' + id + '-torso)'}/>
         <g className="swing-legs">
-          <image href={roomPoseImage(outfit, sprite)} y="8" width="320" height="320" clipPath={'url(#' + id + '-shoes)'}/>
+          <image href={src} y="8" width="320" height="320" clipPath={'url(#' + id + '-shoes)'}/>
         </g>
-      </> : <image className="hutao-action-sprite" href={roomPoseImage(outfit, sprite)} x="0" y="8" width="320" height="320" />}
+      </> : <image className="hutao-action-sprite" href={src} x="0" y="8" width="320" height="320" />}
       {illustratedPose === 'water' && <g transform="translate(131 179) scale(-.93 .93) rotate(13)">
         <g stroke="#49343e" strokeWidth="4" strokeLinejoin="round">
           <path d="M10 4C-12-21-27 15 8 26" fill="none"/>
@@ -131,7 +143,6 @@ export function CharacterArt({
     return <svg viewBox="0 0 320 350" role="img" aria-label={copy.characterName} className={classes}>
       <ellipse cx="158" cy="325" rx="57" ry="9" fill="#52303a" opacity=".22" />
       <image href={outfitArt[outfit]} width={320} height={350} className={jumping ? 'hutao-art__jump' : undefined} />
-      {pose === 'sleep' && <PoseAccents outfit={outfit} pose="sleep"/>}
     </svg>
   }
   const portrait = posePortraits[pose]
@@ -149,7 +160,7 @@ export function CharacterArt({
         </linearGradient>}
       </defs>
       <ellipse cx="158" cy="325" rx="57" ry="9" fill="#52303a" opacity=".22" />
-      <g className={jumping ? 'hutao-art__jump' : undefined}>
+      <g ref={hop} className={jumping ? 'hutao-art__jump' : undefined}>
         <g transform="translate(1 16) scale(.198)" clipPath={`url(#${id}-portrait)`}>
           <image href={portrait.src} width={1600} height={1600} />
           {blink && <g className="hutao-art__portrait-eyelids">
@@ -160,4 +171,4 @@ export function CharacterArt({
       </g>
     </svg>
   )
-}
+})

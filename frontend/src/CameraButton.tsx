@@ -5,6 +5,7 @@ import { errorMessage, request, type Character } from './api'
 import { useLanguage } from './i18n'
 import { useV2 } from './v2'
 import { usePhotoSync } from './usePhotoSync'
+import { useSound } from './Sound'
 import './album.css'
 
 // An SVG loaded into a canvas cannot fetch its own image references.
@@ -124,6 +125,7 @@ async function photograph(scene: HTMLElement) {
 interface Shot { token: string; image: Blob }
 
 export function CameraButton({ game }: { game: GameControls }) {
+  const { play } = useSound()
   const ui = useV2().albumUI
   const { language, copy } = useLanguage()
   const [busy, setBusy] = useState(false)
@@ -136,6 +138,7 @@ export function CameraButton({ game }: { game: GameControls }) {
     window.dispatchEvent(new CustomEvent('hutao:camera', { detail: true }))
     try {
       if (scene) {
+        play('shutter')
         const bytes = crypto.getRandomValues(new Uint8Array(16))
         const token = [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('')
         shot = { token, image: await photograph(scene) }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Flower2, Ghost, Candy, Milk, Cookie, CupSoda, Hand, Snowflake, Trees, Sun, X } from 'lucide-react'
+import { X } from 'lucide-react'
+import { ItemArt } from './art/ItemArt'
 import { useLanguage } from './i18n'
 import { useV2 } from './v2'
 import { outfitArt, useLocalizedData } from './expansion'
@@ -11,14 +12,11 @@ type Entry = {key:string;name:string;unlocked_at:string|null}
 type Group = 'outfit'|'food'|'ghost'|'encounter'
 type Catalog = {total:number;collected:number;groups:Record<Group,Entry[]>}
 const categories:Group[]=['outfit','food','ghost','encounter']
-const icons = {plum_cake:Cookie,tanghulu:Candy,milk_tea:Milk,plum_tea:CupSoda,granny:Candy,lost:Ghost,petal:Flower2,friend:Hand,spring:Flower2,summer:Sun,autumn:Trees,winter:Snowflake}
 
 function Artwork({group,item}: {group:Group;item:Entry}) {
   if(group==='outfit') return <img src={outfitArt[item.key as OutfitId]} alt=""/>
   if(group==='ghost') return <Wisp level={Number(item.key)}/>
-  const key = item.key.replace('homemade_','')
-  const Icon = icons[key as keyof typeof icons] ?? Flower2
-  return <Icon size={66} strokeWidth={1.4}/>
+  return <ItemArt code={item.key}/>
 }
 
 export function CollectionPage({game}: {game:GameControls}) {

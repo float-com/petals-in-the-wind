@@ -19,7 +19,7 @@
 .site-header .beta-feedback-trigger:hover,
 .beta-feedback-close:hover { background: #f0dce1; }
 
-@media (min-width: 1121px) and (max-width: 1339px) {
+@media (min-width: 1251px) and (max-width: 1339px) {
   .site-header-inner:has(.beta-feedback-trigger) {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 7px;
@@ -97,8 +97,6 @@
 .beta-feedback-form select { min-height: 44px; margin-bottom: 4px; }
 .beta-feedback-form textarea { resize: vertical; }
 .beta-feedback-form textarea::placeholder { color: #765961; }
-.beta-feedback-trigger:focus-visible,
-.beta-feedback :is(button, select, textarea):focus-visible { outline: 2px solid #8d3e5b; outline-offset: 3px; }
 .beta-feedback-details { color: #6f4a54; font-size: .8rem; }
 .beta-feedback-details span { flex: none; font-variant-numeric: tabular-nums; }
 .beta-feedback-error,

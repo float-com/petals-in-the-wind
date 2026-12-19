@@ -24,6 +24,8 @@
 .scrap-card {padding:10px 10px 13px;background:#fff9ef;border:1px solid #e8cfc1;border-radius:16px;text-align:center;color:#744851}
 .scrap-image{display:grid;place-items:center;height:145px;border-radius:10px;background:radial-gradient(ellipse at center,#fff6e3,#ebceba);color:#9d5756;margin-bottom:8px}
 .scrap-image img,.scrap-image .little-wisp {max-width:100%;height:125px}
+.scrap-image .item-art {width:min(116px,100%);height:116px}
+.scrap-card,.scrap-detail>div{min-width:0;overflow-wrap:anywhere}
 .undiscovered .scrap-image>*{filter:brightness(0);opacity:.26}.undiscovered .scrap-image{background:#f1e9df}
 .scrap-detail{display:flex;align-items:center;gap:16px;padding:16px;margin-top:16px}.scrap-detail .scrap-image{width:120px;margin:0}
 @media(max-width:780px){.life-nav>div{justify-content:start}.life-nav a{font-size:.8rem}.almanac{gap:6px}.collection-meter{margin-left:0}.scrap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -9,7 +9,7 @@
 .access-card {
   width: min(100%, 420px);
   padding: clamp(20px, 7vw, 38px);
-  background: #fffaf3;
+  background: var(--paper);
 }
 
 .access-card-top {
@@ -42,7 +42,6 @@
   background: #fff;
   font-size: 16px;
 }
-.access-form input:focus-visible { outline: 2px solid #873d5b; outline-offset: 2px; }
 .access-card .primary-button { justify-content: center; min-height: 42px; margin-top: 6px; }
 .access-error { color: #922a41; }
 .header-tools .access-logout { min-width: 38px; justify-content: center; padding-inline: 7px; }

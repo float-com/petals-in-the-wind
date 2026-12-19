@@ -151,6 +151,7 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
   function start(e: PointerEvent<HTMLButtonElement>, item: Furniture) {
     if (!decorating || layout.pending || !e.isPrimary || e.button !== 0 || drag.current) return
     e.stopPropagation()
+    if (e.pointerType === 'touch') e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
     const scene = e.currentTarget.closest('.room-scene')!.getBoundingClientRect()
     drag.current = { code: item.code, pointer: e.pointerId, left: e.clientX, top: e.clientY, scene }
@@ -160,7 +161,10 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
   function move(e: PointerEvent<HTMLButtonElement>, item: Furniture, finish: boolean) {
     const origin = drag.current
     if (!origin || origin.pointer !== e.pointerId || origin.code !== item.code) return
-    const next = constrain(item,
+    e.stopPropagation()
+    // A finger can drift several pixels between pressing and selecting a piece.
+    const tap = e.pointerType === 'touch' && Math.hypot(e.clientX - origin.left, e.clientY - origin.top) < 5
+    const next = tap ? item : constrain(item,
       item.x + 100 * (e.clientX - origin.left) / origin.scene.width,
       item.y + 100 * (e.clientY - origin.top) / origin.scene.height,
     )
@@ -170,7 +174,15 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
     }
     drag.current = undefined
     setPreview(undefined)
-    if (next.x !== item.x || next.y !== item.y) void layout.save(item, next)
+    if (next.x === item.x && next.y === item.y) return
+    if (layout.placed.some(other => other.code !== item.code && furnitureOverlaps({ ...item, ...next }, other))) return
+    void layout.save(item, next)
+  }
+
+  function cancelDrag(e: PointerEvent<HTMLButtonElement>) {
+    if (drag.current?.pointer !== e.pointerId) return
+    drag.current = undefined
+    setPreview(undefined)
   }
 
   function interact(item: Furniture) {
@@ -203,7 +215,7 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
       const sparks = effect?.code === item.code
       const overlap = decorating && preview && drag.current?.code === item.code &&
         layout.placed.some(other => other.code !== item.code && furnitureOverlaps({ ...item, ...point }, other))
-      const layer = item.code === 'rug' ? 2 : Math.round(point.y * 10)
+      const layer = active && drag.current?.code === item.code ? 1051 : item.code === 'rug' ? 2 : Math.round(point.y * 10)
       const style = { left: point.x + '%', top: point.y + '%', zIndex: layer }
       return <div key={item.code} className="furniture-layer">
       <button type="button"
@@ -214,11 +226,8 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
         onPointerDown={e => start(e, item)}
         onPointerMove={e => move(e, item, false)}
         onPointerUp={e => move(e, item, true)}
-        onLostPointerCapture={e => {
-          if (drag.current?.pointer !== e.pointerId) return
-          drag.current = undefined
-          setPreview(undefined)
-        }}
+        onPointerCancel={cancelDrag}
+        onLostPointerCapture={cancelDrag}
         onKeyDown={e => {
           if (!decorating || !nudges[e.key]) return
           e.preventDefault()

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, CupSoda, Flower2, Lamp, ShoppingBag, Sparkles, Sprout, Users } from 'lucide-react'
+import { ShoppingBag, Sparkles } from 'lucide-react'
+import { GardenPot, ItemArt } from './art/ItemArt'
 import { Link } from 'react-router-dom'
 import type { GameControls } from './App'
 import type { Character } from './api'
@@ -68,7 +69,7 @@ function Frame({ page, retry, error, children }: {
 function Stock({ data, items }: { data: Garden; items: string[] }) {
   const labels: Record<string, string> = useV2().gardenUI
   const { number } = useLanguage()
-  return <div className="gw-stock">{items.map(code => <span key={code}>{labels[code]} × {number(data.bag[code] || 0)}</span>)}</div>
+  return <div className="gw-stock">{items.map(code => <span key={code}><ItemArt code={code}/>{labels[code]} × {number(data.bag[code] || 0)}</span>)}</div>
 }
 
 export function GardenPage({game}: Props) {
@@ -84,7 +85,7 @@ export function GardenPage({game}: Props) {
         const ready = stage === 'ripe' || stage === 'dry'
         const empty = stage === 'empty'
         return <article key={plot} className="surface gw-card">
-          <div className={'gw-plot gw-' + stage}><Sprout size={44}/>{!empty && stage !== 'seed' && <Flower2 size={24+(step || 0)*6}/>}</div>
+          <div className={'gw-plot gw-' + stage}><GardenPot stage={stage}/></div>
           <h2>{t.plot} {plot} · {t[stage]}</h2>
           {seconds > 0 && <p>{ready ? t.dry : (step || 0) + ' / 3'} · {clock(seconds - elapsed)}</p>}
           {empty && !data.bag.seed ? <Link to="/shop" className="primary-button">{t.buy} · {t.seed}</Link> :
@@ -121,11 +122,11 @@ export function KitchenPage({game}: Props) {
     {data && <>
       <Stock data={data} items={['plum','sugar','water','hawthorn']} />
       {ready && !job && <p className="gw-success" role="status"><Sparkles size={18}/>{t[ready]} · {t.finished}</p>}
-      <div className="feature-grid">{recipes.map((recipe,i) => {
+      <div className="feature-grid">{recipes.map(recipe => {
         const ingredients = Object.entries(data.recipes[recipe])
         const enough = ingredients.every(([code,count]) => (data.bag[code] || 0) >= count)
         return <article key={recipe} className="surface gw-card">
-          <div className="gw-plate" aria-hidden="true">{['🥮','🍵','🍡'][i]}</div>
+          <div className="gw-plate"><ItemArt code={recipe}/></div>
           <h2>{t[recipe]}</h2>
           <p>{ingredients.map(([code,count]) => t[code] + ' × ' + count).join(' + ')}</p>
           <p>{t[recipe+'Info']}</p>
@@ -141,7 +142,7 @@ export function KitchenPage({game}: Props) {
   </Frame>
 }
 
-const jobs = {welcome:Users,books:BookOpen,patrol:Lamp}
+const jobs: Shift[] = ['welcome', 'books', 'patrol']
 
 export function WorkPage({game}: Props) {
   const t = useV2().gardenUI
@@ -150,12 +151,11 @@ export function WorkPage({game}: Props) {
   const left = (order?.seconds || 0) - elapsed
   return <Frame page="work" retry={refresh} error={error}>
     {data && <>
-      {order?.message && <p className="gw-success"><CupSoda size={20}/>{order.message}</p>}
-      <div className="feature-grid">{(Object.keys(jobs) as Shift[]).sort((a,b) => Number(b === order?.type)-Number(a === order?.type)).map(type => {
-        const Icon = jobs[type]
+      {order?.message && <p className="gw-success"><ItemArt code={order.type}/>{order.message}</p>}
+      <div className="feature-grid">{[...jobs].sort((a,b) => Number(b === order?.type)-Number(a === order?.type)).map(type => {
         const active = order?.type === type && !order.claimed
         return <article key={type} className="surface gw-card">
-          <span className="feature-icon"><Icon/></span>
+          <div className="gw-job"><ItemArt code={type}/></div>
           <h2>{t[type]}</h2><p>{t[`${type}Info`]}</p>
           <button className="primary-button" disabled={!!game.pending || (!!order && (!active || left>0))}
             onClick={() => void (active ? act('/work/claim',{id:order.id}) : act('/work/start',{type}))}>

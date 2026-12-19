@@ -9,6 +9,7 @@ import type { LifeStatus, Memory } from './companion'
 import type { Language } from './copy'
 import { useLocalizedData } from './expansion'
 import { useLanguage } from './i18n'
+import { SoundControls, useSound } from './Sound'
 import './companionBook.css'
 
 const numerals = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ']
@@ -256,6 +257,7 @@ function Preferences({ status, words, saved }: { status: LifeStatus; words: Word
         </label>
       )}
     </fieldset>
+    <SoundControls />
     <div className="bond-submit">
       <button className="primary-button" disabled={!dirty || busy || length > 16}>{busy ? words.saving : words.save}</button>
       {notice && <span role="status">{notice}</span>}
@@ -266,6 +268,7 @@ function Preferences({ status, words, saved }: { status: LifeStatus; words: Word
 
 export default function CompanionBook() {
   const { language, copy, number } = useLanguage()
+  const { play } = useSound()
   const words = bookCopy(language)
   const { hash } = useLocation()
   const expanded = hash === '#memories'
@@ -296,14 +299,17 @@ export default function CompanionBook() {
         <div role="group" aria-label={words.title}>
           {pageNames.map((key, i) => {
             const Icon = icons[i]
-            return <button key={key} onClick={() => setSection(key)} aria-pressed={section === key}><Icon size={16}/>{words.tabs[key]}</button>
+            return <button key={key} onClick={() => { if (key !== section) play('page'); setSection(key) }} aria-pressed={section === key}><Icon size={16}/>{words.tabs[key]}</button>
           })}
         </div>
         <Link to="/#rainy-night"><CloudRain size={16}/>{words.preview}</Link>
       </div>
       {life.error ? <p role="alert" className="inline-error">{life.error} <button onClick={life.refresh}>{copy.common.retry}</button></p>
         : !status ? <p role="status">{words.loading}</p>
-        : section === 'stages' ? <StagePages status={status} words={words} selected={page ?? status.stage - 1} select={setPage}/>
+        : section === 'stages' ? <StagePages status={status} words={words} selected={page ?? status.stage - 1} select={index => {
+          if (index !== (page ?? status.stage - 1)) play('page')
+          setPage(index)
+        }}/>
         : section === 'moments' ? <MemoryList words={words}/>
         : <Preferences status={status} words={words} saved={life.replace}/>}
     </div>}

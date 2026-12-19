@@ -75,7 +75,11 @@
 .decoration-check svg:first-child { width: 13px; height: 13px; }
 
 .room-scene .room-furniture { z-index: auto; }
-.room-scene .room-furniture.is-editing { z-index: 1050; }
+.room-scene .room-furniture.is-editing {
+  z-index: 1050;
+  /* Establish the drag policy before touch capture, including SVG descendants. */
+  touch-action: none;
+}
 .furniture-layer { display: contents; }
 .room-furniture .furniture-bed { width: 27%; }
 .room-furniture .furniture-chair { width: 11.5%; }
@@ -115,6 +119,7 @@
   background: transparent;
   border-radius: 12px;
   user-select: none;
+  touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
   cursor: pointer;
 }

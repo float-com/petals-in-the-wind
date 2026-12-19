@@ -9,6 +9,8 @@
 .walk-floor {
   z-index: 0;
   cursor: pointer;
+  /* Taps pick a destination. A vertical swipe still scrolls the page. */
+  touch-action: pan-y pinch-zoom;
   border-radius: inherit;
   outline-offset: -7px;
 }

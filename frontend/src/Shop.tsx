@@ -6,6 +6,7 @@ import { furnitureImage, useLocalizedData, type ShopCatalog, type ItemType } fro
 import { expansionCopy } from './expansionCopy'
 import { useLanguage } from './i18n'
 import { useV2 } from './v2'
+import { ItemArt } from './art/ItemArt'
 
 const categories = [
   { id: 'ingredient', Icon: Sprout },
@@ -53,9 +54,10 @@ export default function Shop({ game }: { game: GameControls }) {
                 const price = copy.common.coinAmount(number(item.price), item.price === 1)
                 return (
                   <article key={item.code} className="surface feature-card shop-card">
-                    {id === 'furniture' && <div className={'shop-furniture-preview preview-' + item.code}>
-                      <img src={furnitureImage(item.code)} alt="" loading="lazy" />
-                    </div>}
+                    <div className={'shop-preview preview-' + item.code}>
+                      {id === 'furniture' ? <img src={furnitureImage(item.code)} alt="" loading="lazy" />
+                        : <ItemArt code={item.code}/>}
+                    </div>
                     <div className="shop-card-heading">
                       <h3>{item.name}</h3>
                       {item.price === 0

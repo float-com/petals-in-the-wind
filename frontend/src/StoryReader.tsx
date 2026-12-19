@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { expansionCopy } from './expansionCopy'
 import { useLanguage } from './i18n'
+import { useSound } from './Sound'
 import type { Choice, Line, Note, Paths } from './letterBook'
 import { storyText } from './storyText'
 import { storyLineDelay, storyPlaybackAction } from './storyPlayback'
@@ -83,6 +84,7 @@ export default function StoryReader({
   onOpen, onStep, onChoose, onInspect, onRechoose, onFinish,
 }: ReaderProps) {
   const { copy, language, number } = useLanguage()
+  const { play } = useSound()
   const story = expansionCopy[language].story
   const words = storyText(language)
   const [log, setLog] = useState(false)
@@ -100,6 +102,7 @@ export default function StoryReader({
     ? [...page.intro, { speaker: 'you', text: chosen.label }, ...chosen.lines, ...(page.outro ?? [])]
     : page.intro
   const pos = Math.min(index, lines.length - 1)
+  useEffect(() => { play('page') }, [id, pos, play])
   const line = lines[pos]
   const last = pos === lines.length - 1
   const deciding = !!paths && !chosen
@@ -158,6 +161,7 @@ export default function StoryReader({
 
   useEffect(() => {
     function navigate(event: KeyboardEvent) {
+      if (event.target instanceof Element && event.target.matches('input, select, textarea')) return
       if (busy || event.altKey || event.metaKey || event.ctrlKey || document.querySelector(modalSelector)) return
       if (event.key === 'ArrowLeft' && pos > 0) onStep(pos - 1)
       else if (event.key === 'ArrowRight' && !last) onStep(pos + 1)

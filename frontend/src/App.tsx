@@ -11,7 +11,8 @@ import { RainPreview } from './RainPreview'
 import Quests from './Quests'
 
 import { LifeNav } from './Life'
-import './mobile-navigation.css'
+import { SoundControls, SoundProvider, useSound } from './Sound'
+import { weatherSound } from './soundscape'
 
 // A friend may leave the room open through an update. Let them reload only
 // when they choose to, if an old page bundle is no longer on the server.
@@ -68,11 +69,14 @@ export default function App() {
   if (pathname === '/' && hash === '#rainy-night') {
     return <LanguageProvider key="preview" localOnly><RainPreview /></LanguageProvider>
   }
-  return <AccessGate>{props => <Game {...props} />}</AccessGate>
+  return <AccessGate>{props =>
+    <SoundProvider key={props.saveScope} scope={props.saveScope}><Game {...props} /></SoundProvider>
+  }</AccessGate>
 }
 
 function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 'isActive'> & { logout?: () => void }) {
   const { language, setLanguage, copy, number } = useLanguage()
+  const { mixer, play } = useSound()
   const location = useLocation()
   const { pathname } = location
   const [navigationLocation, setNavigationLocation] = useState<string>()
@@ -99,6 +103,8 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   currentLanguage.current = language
   const hasCharacter = character !== null
   const gameDate = character?.game_date
+  const weather = pathname === '/' ? weatherSound(character?.atmosphere) : null
+  useEffect(() => { mixer.weather(weather) }, [mixer, weather])
 
   const loadEvent = useCallback(async () => {
     if (!isActive()) return
@@ -130,10 +136,11 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
       setNotice({ message: next.message, language: requestedLanguage })
     }
     if (next.achievements?.length) {
+      play('award')
       const added = next.achievements.map(award => ({ award, language: requestedLanguage }))
       setAwards(current => [...current, ...added])
     }
-  }, [isActive])
+  }, [isActive, play])
 
   const reload = useCallback(async (signal?: AbortSignal, background = false) => {
     if (!isActive() || mutating.current || loadRequest.current) return
@@ -297,6 +304,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
             <LifeNav mobile onNavigate={closeNavigation} />
             <div className="header-tools">
               {coinBalance}
+              <SoundControls compact />
               <button className="signin-button" type="button" disabled={signedIn || !!pending || !character} onClick={() => void mutate('/character/signin')} title={character?.streak ? copy.header.streak(number(character.streak), character.streak === 1) : copy.header.daily}>
                 <CalendarCheck size={17} aria-hidden="true" />
                 <span>{signedIn ? copy.header.checkedIn : copy.header.checkIn}</span>

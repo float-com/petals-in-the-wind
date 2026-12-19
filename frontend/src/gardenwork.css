@@ -7,13 +7,14 @@
 .gw-card p,.gw-card small{color:var(--soft-ink);font-variant-numeric:tabular-nums}
 .gw-card .primary-button{margin-top:auto;max-width:100%;white-space:normal;justify-content:center}
 .gw-card progress{width:100%;accent-color:#ab495b}
-.gw-plot,.gw-plate{display:flex;align-items:center;justify-content:center;height:112px;width:100%;border-radius:14px;background:linear-gradient(#ffedd6,#f4d4c7);font-size:54px}
-.gw-plot{color:#719771;background:linear-gradient(#fff6df99,#ffddcb88),url('/art/rooms/greenhouse.webp') center 54% / cover;position:relative}
-.gw-plot svg{filter:drop-shadow(1px 2px 0 #fff);stroke-width:2.5}
-.gw-plot svg+svg{color:#c33f54;fill:#ffd3cd}
-.gw-empty svg{opacity:.55}
-.gw-dry{filter:sepia(1)}
+.gw-plot,.gw-plate,.gw-job{display:grid;place-items:center;height:136px;width:100%;border-radius:14px;background:radial-gradient(ellipse at 50% 60%,#fff8e3,#f8dccb)}
+.gw-plot{background:linear-gradient(165deg,#fff8da,#dcebd9 69%,#f8e2bd 70%)}
+.gw-dry{background:linear-gradient(165deg,#fff4da,#f3ddc5 69%,#efd3b2 70%)}
+.gw-job{background:repeating-linear-gradient(125deg,#fbf0da,#fbf0da 8px,#f8e8d3 8px,#f8e8d3 10px)}
+.gw-card .item-art{width:100%;height:124px}
+.gw-stock span{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 7px}
+.gw-stock .item-art,.gw-success .item-art{width:30px;height:30px;flex:none}
 .gw-success{animation:gw-arrive .5s ease-out}
 @keyframes gw-arrive{from{opacity:0;transform:translateY(5px)}}
 @media (prefers-reduced-motion:reduce){.gw-success{animation:none}}
-@media(max-width:700px){.gw .feature-grid{grid-template-columns:1fr}.gw-card{padding:15px;gap:7px}.gw-plot,.gw-plate{height:74px}.gw-links{gap:5px}.gw-links .secondary-button{font-size:13px;padding:7px 10px}}
+@media(max-width:700px){.gw .feature-grid{grid-template-columns:1fr}.gw-card{padding:15px;gap:7px}.gw-plot,.gw-plate,.gw-job{height:105px}.gw-card .item-art{height:100px}.gw-links{gap:5px}.gw-links .secondary-button{font-size:13px;padding:7px 10px}}

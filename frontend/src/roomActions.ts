@@ -81,9 +81,9 @@ type DressedOutfit = Exclude<OutfitId, 'default'>
 
 // Keep reaction sprites in the same outfit, including in games and on outings.
 export const dressedReactions = {
-  pajamas: { wave: 'bell', shy: 'bow', heart: 'pray', sleep: undefined },
-  gothic: { wave: 'cast', shy: 'wink', heart: 'moon', sleep: undefined },
-  techwear: { wave: 'cheer', shy: 'cocoa', heart: 'snowman', sleep: undefined },
+  pajamas: { wave: 'bell', shy: 'bow', heart: 'pray', sleep: 'doze' },
+  gothic: { wave: 'cast', shy: 'wink', heart: 'moon', sleep: 'doze' },
+  techwear: { wave: 'cheer', shy: 'cocoa', heart: 'snowman', sleep: 'doze' },
   reindeer: { wave: 'ring', shy: 'cookie', heart: 'wreath', sleep: 'sleep' },
   jade: { wave: 'dance', shy: 'fan', heart: 'lotus', sleep: 'sleep' },
   detective: { wave: 'case', shy: 'inspect', heart: 'mail', sleep: 'sleep' },
@@ -94,11 +94,15 @@ export const dressedReactions = {
   bunny: { wave: 'stretch', shy: 'yawn', heart: 'rabbit', sleep: 'sleep' },
 } as const satisfies {
   [K in DressedOutfit]: Record<'wave' | 'heart' | 'shy', (typeof repertoire)[K][number][0]>
-    & { sleep: 'sleep' | undefined }
+    & { sleep: 'sleep' | 'doze' }
 }
 
 export function roomPoseImage(outfit: OutfitId, pose: RoomAction | typeof stride[number] | 'idle' | 'walk' | 'walk-pass') {
-  return '/assets/hutao/actions/' + outfit + '/' + pose + '.webp'
+  const sprite = pose === 'swing' ? 'sit' :
+    pose === 'glance' || pose === 'water' ? 'window' : pose === 'rise' ? 'wake' :
+    pose === 'tiptoe' || pose === 'reach' ? 'welcome' :
+    pose === 'sleep' && outfit !== 'default' ? dressedReactions[outfit].sleep : pose
+  return '/assets/hutao/actions/' + outfit + '/' + sprite + '.webp'
 }
 
 export function getRoomActions(outfit: OutfitId, language: Language) {

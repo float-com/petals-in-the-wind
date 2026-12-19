@@ -7,6 +7,7 @@ import type { Language } from './copy'
 import type { GameAllowance, GameResult, GameRound, GameSubmission, GameType, Move, TimedGame } from './gamesQuests'
 import { arcadeCopy } from './gamesQuestsCopy'
 import { useLanguage } from './i18n'
+import { useSound } from './Sound'
 import { saveStorageKey } from './saveStorage'
 import './games-quests.css'
 
@@ -54,6 +55,8 @@ function playRequestId() {
 
 export default function Games({ game }: { game: GameControls }) {
   const { copy, language, number } = useLanguage()
+  const { play } = useSound()
+  const lastScore = useRef<{ id: string; count: number }>()
   const text = arcadeCopy[language]
   const [available, setAvailable] = useState<{ games: GameAllowance[]; measured: number } | null>(null)
   const [refresh, setRefresh] = useState(0)
@@ -92,8 +95,14 @@ export default function Games({ game }: { game: GameControls }) {
   }, [phase?.step])
 
   useEffect(() => {
-    if (phase?.step === 'timed') storeHits(phase.game, phase.round.round_id, phase.hits, game.saveScope)
-  }, [phase, game.saveScope])
+    if (phase?.step !== 'timed') return
+    const id = phase.round.round_id
+    const count = phase.hits.length
+    // Hydrating a resumed round should not replay the previous hits.
+    if (lastScore.current?.id === id && count > lastScore.current.count) play('hit', count)
+    lastScore.current = { id, count }
+    storeHits(phase.game, id, phase.hits, game.saveScope)
+  }, [phase, game.saveScope, play])
 
   const timerExpired = phase?.step === 'timed'
     ? now >= phase.started + phase.round.duration_seconds * 1000 + 75

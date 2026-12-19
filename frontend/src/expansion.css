@@ -1,6 +1,3 @@
-.site-nav { flex-wrap: wrap; row-gap: 3px; }
-.site-nav a { padding-inline: 8px; }
-
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -64,14 +61,7 @@
 .outfit-gallery-card img { display: block; width: 100%; height: auto; }
 .outfit-gallery-card figcaption { padding: 8px 12px; font-size: 14px; font-weight: 750; }
 
-@media (max-width: 1090px) {
-  .site-header-inner { grid-template-columns: minmax(0, 1fr) auto; padding-block: 9px; row-gap: 4px; }
-  .site-nav { grid-column: 1 / -1; grid-row: 2; }
-  .header-tools { grid-column: 2; grid-row: 1; }
-}
 @media (max-width: 720px) {
-  .site-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .site-nav a { min-width: 0; padding-inline: 2px; }
   .feature-grid, .outfit-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
 @media (max-width: 490px) {
@@ -82,7 +72,7 @@
 @media (max-width: 350px) {
   .feature-grid { grid-template-columns: 1fr; }
 }
-.shop-furniture-preview {
+.shop-preview {
   display: grid;
   height: 110px;
   margin-bottom: 10px;
@@ -91,6 +81,8 @@
   border-radius: 12px;
   background: radial-gradient(ellipse at 50% 75%, #fff6e4, #f2ddcf 80%);
 }
-.shop-furniture-preview img { display: block; width: 100%; height: 98px; object-fit: contain; }
-.preview-plum_bonsai { background: radial-gradient(ellipse at 50% 75%, #fff8e8, #dce9d9 80%); }
-.preview-red_lantern, .preview-rug { background: radial-gradient(ellipse at 50% 75%, #fff1df, #f1d8d6 80%); }
+.shop-preview img, .shop-preview .item-art { display: block; width: 100%; height: 98px; object-fit: contain; }
+.preview-plum_bonsai, .preview-water, .preview-seed, .preview-tanghulu { background: radial-gradient(ellipse at 50% 75%, #fff8e8, #dce9d9 80%); }
+.preview-red_lantern, .preview-rug, .preview-ghost_plush, .preview-milk_tea { background: radial-gradient(ellipse at 50% 75%, #fff1df, #f1d8d6 80%); }
+.shop-card, .shop-card h3 { min-width: 0; overflow-wrap: anywhere; }
+.shop-card-actions button { max-width: 100%; white-space: normal; }

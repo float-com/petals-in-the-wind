@@ -2,14 +2,25 @@
 	admin off
 }
 
-https://{$HUTAO_SITE} {
-	root * /srv
-	encode zstd gzip
+(game_headers) {
 	header {
 		-Server
 		X-Content-Type-Options nosniff
 		Referrer-Policy same-origin
 		X-Frame-Options SAMEORIGIN
+	}
+}
+
+https://{$HUTAO_SITE} {
+	root * /srv
+	encode zstd gzip
+	import game_headers
+
+	# File-server errors must not inherit the immutable lifetime of hashed assets.
+	handle_errors {
+		import game_headers
+		header Cache-Control no-store
+		respond "{err.status_code}" {err.status_code}
 	}
 
 	@upload {

@@ -12,6 +12,7 @@ from app import (  # noqa: F401  Register feature tables.
     quests,
     shop,
     story,
+    titles,
     trips,
     v2progress,
 )

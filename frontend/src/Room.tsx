@@ -3,6 +3,7 @@ import { Apple, Armchair, BookOpen, CalendarHeart, ChevronRight, Coffee, Coins, 
 import { roomLetter } from './letterBook'
 import { Link, useLocation } from 'react-router-dom'
 import { CloudRain } from 'lucide-react'
+import { PlayerTitle } from './PlayerTitle'
 import { PlumBranch } from './PlumBranch'
 import { PromisePanel, PromiseScenery } from './PromisePanel'
 import { SeasonOrnament, drawLantern } from './Seasons'
@@ -23,7 +24,7 @@ import { useLanguage } from './i18n'
 import type { Language } from './copy'
 import { useLocalizedData, type RoomLayout, type ShopCatalog } from './expansion'
 import { expansionCopy } from './expansionCopy'
-import { DecorationPanel, RoomFurniture, useRoomFurniture } from './RoomFurniture'
+import { DecorationPanel, FurnitureDuets, RoomFurniture, useRoomFurniture } from './RoomFurniture'
 import { QuestSummary } from './Quests'
 import { RoomSticker } from './art/RoomStickers'
 
@@ -68,6 +69,7 @@ export interface RoomBootstrap {
   character: Character
   layout: RoomLayout
   life: LifeStatus
+  title: { code: string; zh: string; en: string } | null
   ghost: Pet
   event: DailyEvent
 }
@@ -161,7 +163,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
       : dialogue === 'letter' ? roomLetter[language].line
       : dialogue === 'levelUp' ? room.levelUp : room.actions[dialogue].line
 
-  const words = life.source === 'manual' && station ? extra.reactions[station.code] :
+  const words = life.source === 'manual' && station && !cue?.line ? extra.reactions[station.code] :
     life.frame ? life.text(language, ghostName) : (speaking || !companion.status?.autonomy) ? line : ''
 
   function takeControl(target: EventTarget) {
@@ -314,7 +316,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           <div className="scene-shading" aria-hidden="true" />
           <div className="scene-motes" aria-hidden="true">{motes}</div>
           <WalkFloor walk={walk} disabled={decorating || !character} />
-          <RoomFurniture layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
+          <RoomFurniture duet={cue?.duet} lampLit={cue?.lampLit} layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
             onReact={code => {
               if (code === 'tea_table' && offerTea && !teaSave) {
                 if (!havingTea) startTea()
@@ -386,6 +388,11 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           {!decorating && dialogue === 'letter' && <Link className="room-letter" to="/story?letter=6">
             <Mail size={18} />{roomLetter[language].link}<ChevronRight size={16} />
           </Link>}
+          {character && !decorating && !havingTea && <FurnitureDuets layout={layout} active={cue?.duet} onPlay={duet => {
+            setPerformance(undefined)
+            setReaction(prev => ({ ...prev, pose: 'idle' }))
+            life.playDuet(duet)
+          }} />}
           {character && !decorating && <PoseRibbon outfit={character.outfit} active={performance?.id} perform={perform} />}
 
           <section className="interaction-section" aria-labelledby="interaction-heading">
@@ -435,6 +442,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
               <span className="level-badge"><Sparkles size={13} aria-hidden="true" />{copy.common.level(character ? number(character.level) : '—')}</span>
             </div>
 
+            <PlayerTitle title={bootstrap?.title ?? null}/>
             <div className="stats">
               {stats.map(({ id, Icon, tone }) => {
                 const value = character?.[id]

@@ -39,7 +39,13 @@ button { touch-action: manipulation; }
 }
 button:disabled { cursor: default; }
 svg { flex-shrink: 0; }
+progress { appearance: none; border: 0; border-radius: 10px; overflow: hidden; background: #ecdcd4; }
+progress::-webkit-progress-bar { background: #ecdcd4; }
+progress::-webkit-progress-value { background: var(--berry); border-radius: 10px; }
+progress::-moz-progress-bar { background: var(--berry); border-radius: 10px; }
 
+.skip-link { position: fixed; z-index: 2000; top: 8px; left: 12px; padding: 10px 14px; border-radius: 9px; background: var(--paper); color: var(--berry); }
+.skip-link:not(:focus) { transform: translateY(-150%); }
 .page-shell { max-width: 1280px; min-height: calc(100vh - 155px); margin: 0 auto; padding: 34px 32px 45px; }
 .room-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px 20px; margin: 0 0 25px; }
 .room-heading h1 { font-size: clamp(29px, 3.2vw, 45px); line-height: 1.19; font-weight: 850; letter-spacing: .035em; }
@@ -204,7 +210,7 @@ svg { flex-shrink: 0; }
 .event-shortcut { display: inline-flex; align-items: center; gap: 7px; padding: 7px 9px; color: #915067; background: #fcf2ed; border: 1px solid #edd5cc; border-radius: 999px; white-space: nowrap; font-size: 12px; font-weight: 700; }
 .event-shortcut:hover { background: #f5e3df; }
 .event-card { display: flex; align-items: flex-start; gap: 14px; padding: 17px 20px; margin-top: 23px; }
-.event-icon, .award-icon { display: grid; place-items: center; flex-shrink: 0; border-radius: 13px; background: #f8e8cf; color: #a16d32; }
+.event-icon { display: grid; place-items: center; flex-shrink: 0; border-radius: 13px; background: #f8e8cf; color: #a16d32; }
 .event-icon { width: 42px; height: 42px; }
 .event-body h2 { font-size: 16px; font-weight: 800; }
 .event-body p { margin: 4px 0 0; font-size: 13px; color: var(--soft-ink); }
@@ -251,11 +257,12 @@ svg { flex-shrink: 0; }
 .toast-error { color: #94394c; background: #fce9e8; }
 .toast button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; }
 .toast button:hover { background: #f4e4e0; }
-.award-backdrop { position: fixed; z-index: 12; inset: 0; padding: 16px; background: #40253566; display: grid; place-items: center; }
-.award-dialog { display: grid; justify-items: center; gap: 12px; width: min(100%, 345px); padding: 24px; text-align: center; box-shadow: 0 15px 50px #4a283a56; }
+.award-dialog { width: min(calc(100% - 32px), 345px); margin: auto; padding: 0; text-align: center; color: var(--ink); box-shadow: 0 15px 50px #4a283a56; }
+.award-dialog::backdrop { background: #40253566; }
+.award-dialog > div { display: grid; justify-items: center; gap: 12px; padding: 24px; }
 .award-dialog h2 { font-size: 23px; font-weight: 800; }
 .award-dialog p { color: var(--soft-ink); }
-.award-icon { width: 58px; height: 58px; }
+.award-icon { width: 76px; height: 76px; }
 
 .chat-panel { overflow: hidden; max-width: 960px; margin-inline: auto; }
 .chat-header { border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 15px 22px; background: #fff9f3; }
@@ -365,13 +372,6 @@ svg { flex-shrink: 0; }
 .diary-entry time { display: flex; align-items: center; gap: 7px; color: #975165; font-size: 13px; font-weight: 750; }
 .diary-entry p { margin-top: 8px; white-space: pre-wrap; color: #634c4a; font-size: 14px; line-height: 1.75; }
 .award-count { background: #f7e7d4; color: #815931; border-radius: 10px; font-size: 12px; font-weight: 700; padding: 4px 7px; }
-.achievement-list { padding: 4px 15px; }
-.achievement { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
-.achievement + .achievement { border-top: 1px solid #f0e4da; }
-.achievement-icon { display: grid; place-items: center; width: 41px; height: 41px; flex-shrink: 0; border-radius: 12px; color: #806a6c; background: #f0e8e5; }
-.unlocked .achievement-icon { color: #956224; background: #faeccd; }
-.achievement h3 { font-size: 14px; font-weight: 800; }
-.achievement p, .achievement time { color: var(--soft-ink); font-size: 12px; }
 .empty-state { padding: 16px; color: var(--soft-ink); font-size: 14px; }
 
 @media (max-width: 1020px) {

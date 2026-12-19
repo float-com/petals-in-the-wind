@@ -3,6 +3,7 @@ import type { useRoomWalk } from './RoomMovement'
 import type { Arrival, LifeStatus, Reply } from './companion'
 import type { Language } from './copy'
 import { eligibleTales, scriptFor } from './cottageTales'
+import { duetAt, duetScript, pairedPieces, type Duet } from './furnitureDuets'
 import { activityScript, furnitureScript, type Furnishing, chooseActivity, greetingScript, rememberActivity, replyCue, stationActivity, type Cue, type RoomContext } from './lifeScene'
 import { lifeLines } from './lifeLines'
 import { saveStorageKey } from './saveStorage'
@@ -177,14 +178,31 @@ export function useRoomLife(options: Options) {
     next()
   }
 
+  function rememberScene(activity: string, steps: Cue[]) {
+    const duet = steps[0]?.duet
+    if (duet) state.recent = rememberActivity(state.recent, stationActivity[pairedPieces[duet][1]])
+    state.recent = rememberActivity(state.recent, activity)
+  }
+
+  function performFurniture(steps: Cue[]) {
+    const first = steps[0]?.furniture
+    if (!first || live.current.preview || state.source === 'tea') return
+    interrupt()
+    live.current.walk.stop()
+    rememberScene(stationActivity[first], steps)
+    start(steps, 'manual')
+  }
+
+  function playDuet(duet: Duet) {
+    const ctx = live.current.context
+    if (ctx) performFurniture(duetScript(duet, ctx))
+  }
+
   function interactWith(item: Furnishing) {
     const ctx = live.current.context
     if (!ctx) return
-    interrupt()
-    live.current.walk.stop()
-    state.recent = rememberActivity(state.recent, stationActivity[item.code])
-    const script = furnitureScript(item, ctx, true)
-    start(script, 'manual')
+    const duet = duetAt(item.code, ctx, true)
+    performFurniture(duet ? duetScript(duet, ctx) : furnitureScript(item, ctx, true))
   }
 
   function startTea() {
@@ -291,7 +309,7 @@ export function useRoomLife(options: Options) {
           state.storyAt - state.log.last >= 180_000 && eligibleTales(ctx, state.away, state.log.seen).length) {
         start([{ ms: Math.max(1100, Math.min(4200, untilStory)), action: 'glance', wisp: 'follow' }], 'routine')
       } else {
-        state.recent = rememberActivity(state.recent, activity.name)
+        rememberScene(activity.name, steps)
         start(steps, 'routine')
       }
     }
@@ -306,7 +324,7 @@ export function useRoomLife(options: Options) {
   }, [])
 
   return {
-    frame, ended, answer, answerState, interrupt, replay, interactWith, startTea, advanceTea, teaPaused, setTeaPaused,
+    frame, ended, answer, answerState, interrupt, replay, interactWith, playDuet, startTea, advanceTea, teaPaused, setTeaPaused,
     source: state.source, next: () => next(),
     text: (lang: Language, ghost: string) => frame && options.context
       ? speech(frame, lang, options.context.status, ghost) : '',

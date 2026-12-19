@@ -73,7 +73,9 @@ def run():
         sys.path.insert(0, str(BACKEND))
         from app.auth import manage_invite
         from app.db import SessionLocal, engine as game_engine
+        from app.inventory import ShopItem
         from app.models import PlayerFeedback, User
+        from app.v2progress import Collection
         from app.trips import GhostPet
 
         stack.callback(game_engine.dispose)
@@ -88,6 +90,10 @@ def run():
             with SessionLocal.begin() as db:
                 uid = db.scalar(select(User.id).where(User.username == name))
                 db.add(GhostPet(user_id=uid, level=4 + i % 2))
+                for item in ("plum_bonsai", "wooden_table", "bookshelf"):
+                    db.add(ShopItem(user_id=uid, item_code=item, item_type="furniture", owned=1))
+                for item in ("plum_cake", "tanghulu"):
+                    db.add(Collection(user_id=uid, type="food", key=item, unlocked_at=datetime.now(UTC)))
 
         api_port = str(port())
         target = f"http://127.0.0.1:{api_port}"

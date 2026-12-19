@@ -162,7 +162,7 @@
 .tea-controls button:disabled { opacity: .55; }
 .tea-controls .tea-pause { justify-self: start; color: #74495a; }
 .tea-controls .tea-next { justify-self: end; min-width: min(100%, 135px); }
-@media (min-width: 781px) and (max-width: 1050px) {
+@media (max-width: 1050px) {
   .room-page .room-heading { align-items: center; flex-wrap: wrap; gap: 8px 14px; }
   .room-page .room-heading h1 { font-size: 27px; }
   .room-page .room-heading p { display: none; }
@@ -173,9 +173,7 @@
 }
 @media (max-width: 780px) {
   .page-shell.page-shell--room { padding-top: 13px; }
-  .room-page .room-heading { margin-bottom: 12px; align-items: center; flex-wrap: wrap; gap: 8px; }
-  .room-page .room-heading h1 { font-size: 27px; }
-  .room-page .room-heading p { display: none; }
+  .room-page .room-heading { margin-bottom: 12px; gap: 8px; }
   .room-page .room-grid { grid-template-areas: "scene" "calendar" "controls" "side"; row-gap: 12px; }
   .room-page .room-grid:has(.first-tea-invite) { grid-template-areas: "scene" "invite" "calendar" "controls" "side"; }
   .room-page[data-tea] .room-grid { grid-template-areas: "scene" "tea" "controls" "side"; }
@@ -186,13 +184,14 @@
   .room-grid .season-card button { min-width: 36px; min-height: 36px; display: grid; place-items: center; }
 }
 @media (max-width: 560px) {
-  .room-page .room-heading-tools { width: 100%; gap: 6px; }
+  .room-page .room-heading-tools { width: 100%; }
   .room-heading .room-date { font-size: .75rem; }
   :root:lang(en) .room-page .room-heading h1 { font-size: clamp(19px, 5.9vw, 27px); }
   .room-page .room-heading .rain-link, .room-heading .event-shortcut { padding: 6px 8px; gap: 4px; font-size: .76rem; min-height: 36px; }
   .room-heading .event-shortcut { margin-left: auto; }
-  .room-heading .event-shortcut svg:last-child, .room-heading .event-shortcut span:first-of-type { display: none; }
-  .room-heading .short-event-label { display: inline; }
+  :root:lang(en) .room-heading-tools:has(.tea-replay):has(.event-shortcut) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root:lang(en) .room-heading-tools:has(.tea-replay) .event-shortcut { margin: 0; justify-content: center; }
+  :root:lang(en) .room-heading-tools:has(.tea-replay) .rain-link { justify-content: center; }
   .first-tea-invite { flex-wrap: wrap; gap: 9px 12px; padding: 11px 14px; }
   .first-tea-actions { width: 100%; margin-inline-start: 0; }
   .first-tea-actions button { flex: 1; }

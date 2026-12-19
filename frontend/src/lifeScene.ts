@@ -4,6 +4,7 @@ import type { FurnitureCode } from './expansion'
 import type { RoomAction } from './roomActions'
 import type { TeaBeat } from './firstTea'
 import type { PromiseKind } from './promiseCopy'
+import { duetAt, duetScript, type Duet } from './furnitureDuets.ts'
 
 import { approach } from './roomGeometry.ts'
 
@@ -22,6 +23,8 @@ export type Cue = {
   flipped?: boolean
   savedCake?: boolean
   promiseScene?: PromiseKind
+  duet?: Duet
+  lampLit?: boolean
   furniture?: FurnitureCode
   line?: [string, string]
   title?: [string, string]
@@ -234,6 +237,8 @@ export function activityScript(ctx: RoomContext, activity: ReturnType<typeof cho
   const { name, cue } = activity
   const item = ctx.furniture.find(f => stationActivity[f.code] === name)
   if (item) {
+    const duet = duetAt(item.code, ctx)
+    if (duet) return duetScript(duet, ctx)
     const steps = furnitureScript(item, ctx)
     if (name === 'tea' || name === 'sit') {
       steps[1].line = name === 'tea' ? ['吹一吹，小心烫。', 'Give it a little puff. It’s hot!'] :

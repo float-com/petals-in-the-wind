@@ -6,15 +6,6 @@
 .feature-card { padding: 19px; }
 .feature-card h2, .feature-card h3 { color: var(--ink); font-size: 18px; font-weight: 800; }
 .feature-description { color: var(--soft-ink); font-size: 14px; line-height: 1.55; }
-.feature-icon {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  color: var(--berry);
-  background: #f6e4e3;
-  border-radius: 12px;
-}
 .completed-tag { display: inline-flex; align-items: center; gap: 6px; color: #516b55; }
 
 .shop-section + .shop-section { margin-top: 24px; }

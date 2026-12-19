@@ -32,7 +32,7 @@ body:has(.study[open]) { overflow: hidden; }
 .study .study-actor { position: absolute; height: 65%; width: 36%; left: 32%; bottom: 3%; filter: drop-shadow(0 4px 3px #49243980); }
 .study-window .little-wisp { position: absolute; width: 11%; height: auto; left: 64%; top: 46%; transform: rotate(-12deg); }
 .study-clock { color: #6b3449; font-size: clamp(44px, 9vmin, 84px); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.study progress { width: min(78%, 300px); height: 5px; accent-color: var(--berry); }
+.study progress { width: min(78%, 300px); height: 5px; }
 .study p { margin: 12px auto 6px; max-width: 46ch; text-wrap: balance; }
 .study small { display: block; color: var(--soft-ink); }
 .study-buttons { margin-top: 20px; }

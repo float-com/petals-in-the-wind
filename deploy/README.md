@@ -1,4 +1,4 @@
-# 好友内测服务器手册 · 3.7.0
+# 好友内测服务器手册 · 3.8.0
 
 [回到项目说明](../README.md) · [服务配置](../compose.production.yaml) · [环境变量模板](../.env.production.example) · [反向代理](Caddyfile)
 

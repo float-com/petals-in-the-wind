@@ -1,20 +1,53 @@
-import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
-import { Armchair, Check, FlipHorizontal2, PackageOpen, RotateCcw } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { Armchair, BookOpen, Check, FlipHorizontal2, Flower2, PackageOpen, Play, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { networkWords } from './connectivity'
 import { errorMessage, post, RequestError } from './api'
 import { furnitureImage, useLocalizedData, type Furniture, type FurnitureCode, type RoomLayout } from './expansion'
-import { approach, furnitureOverlaps, obstacle } from './roomGeometry'
+import { furnitureOverlaps, obstacle } from './roomGeometry'
 import { expansionCopy } from './expansionCopy'
+import { duetText, duetTypes, pairFor, type Duet } from './furnitureDuets'
 import { useLanguage } from './i18n'
 import './room-furniture-art.css'
+import './furnitureDuets.css'
 
 const furnitureHeight: Record<FurnitureCode, number> = {
   wooden_table: 70, red_lantern: 112, plum_bonsai: 103, bookshelf: 107, rug: 43, bed: 42, chair: 111, tea_table: 50,
 }
 
-export function FurnitureArt({ code, flipped = false, savedCake = false, active = false, foreground = false }: {
+function DeskLamp() {
+  return <g className="duet-lamp" transform="translate(14 25)" stroke="#713f30" strokeWidth="1.4" strokeLinejoin="round">
+    <ellipse cy="1" rx="11" ry="3.3" fill="#512839" opacity=".45" stroke="none"/>
+    <g className="duet-halo" fill="#ffcf73" stroke="none">
+      <circle cy="-12" r="12" opacity=".35"/><circle cy="-12" r="9" opacity=".5"/>
+    </g>
+    <path fill="#ad6950" d="M-4-7H4L5-3Q12-2 8 1H-8Q-12-2-5-3Z"/>
+    <path fill="#fff1ad" d="M-5-19H5L8-6Q0-3-8-6Z"/>
+    <path fill="#c36046" d="M-7-18Q-5-22 0-22Q5-22 7-18Z"/>
+    <path d="M-6-18L-7-6M6-18L7-6M0-22V-24" strokeLinecap="round"/>
+    <g className="duet-flame" stroke="none">
+      <path fill="#f69d40" d="M0-7C-5-7-2-12 1-16Q6-7 0-7Z"/>
+      <path fill="#ffffdc" d="M0-7Q-3-8 0-12Q3-8 0-7Z"/>
+    </g>
+    <path stroke="#ffc275" d="M-5-1H5" strokeLinecap="round"/>
+  </g>
+}
+
+function Petals() {
+  return <g className="duet-petals" stroke="#a54349" strokeWidth=".9" strokeLinejoin="round">
+    {[[22, 40], [64, 49], [90, 27]].map(([x, y]) =>
+      <g key={x} transform={`translate(${x} ${y})`}>
+        <g className="duet-petal">
+          <path fill="#feb0a5" d="M0 0Q-8-1-5-5Q0-10 0 0Z"/>
+          <path d="M-4-4L-2-2" stroke="#ffe5be" strokeLinecap="round"/>
+        </g>
+      </g>)}
+  </g>
+}
+
+export function FurnitureArt({ code, flipped = false, savedCake = false, active = false, foreground = false, duet, lampLit }: {
   code: FurnitureCode; flipped?: boolean; savedCake?: boolean; active?: boolean; foreground?: boolean
+  duet?: Duet; lampLit?: boolean
 }) {
   const height = furnitureHeight[code]
   const clip = useId()
@@ -31,6 +64,14 @@ export function FurnitureArt({ code, flipped = false, savedCake = false, active 
         clipPath={foreground ? 'url(#' + clip + ')' : undefined}/>
       {!foreground && active && code === 'tea_table' &&
         <path className="furniture-steam" fill="none" stroke="#fff5db" strokeLinecap="round" d="M32 15q-4-4 0-8t0-6m33 13q4-4 0-8t0-6"/>}
+      {!foreground && duet === 'tea' && code === 'plum_bonsai' && <Petals/>}
+      {foreground && duet === 'tea' && code === 'tea_table' &&
+        <g transform="translate(31 13)">
+          <g className="duet-cup-petal">
+            <path d="M3 0Q-1-5-4 0Q-2 3 3 0Z" fill="#ffaca4" stroke="#b04454" strokeWidth=".7"/>
+          </g>
+        </g>}
+      {foreground && lampLit && code === 'wooden_table' && <DeskLamp/>}
       {savedCake && code === 'wooden_table' && <g transform="translate(20 24) rotate(4)" strokeLinejoin="round">
         <ellipse cy="3" rx="14" ry="4.5" fill="#452426" opacity=".6"/>
         <ellipse cy="1" rx="14" ry="5.3" fill="#fff1d3" stroke="#8f5037" strokeWidth=".85"/>
@@ -96,23 +137,19 @@ export function useRoomFurniture(seed?: RoomLayout) {
   }
 }
 
-const reactions = {
-  wooden_table: { pose: 'heart', effect: '♨' },
-  red_lantern: { pose: 'wave', effect: '✦' },
-  plum_bonsai: { pose: 'shy', effect: '❀' },
-  bookshelf: { pose: 'wave', effect: '♪' },
-  bed: { pose: 'sleep', effect: 'z' },
-  chair: { pose: 'heart', effect: '♪' },
-  tea_table: { pose: 'heart', effect: '♨' },
-  rug: { pose: 'sleep', effect: 'z' },
-} as const
+const effects: Record<FurnitureCode, string> = {
+  wooden_table: '♨', red_lantern: '✦', plum_bonsai: '❀', bookshelf: '♪',
+  bed: 'z', chair: '♪', tea_table: '♨', rug: 'z',
+}
 
 interface FurnitureProps {
   layout: ReturnType<typeof useRoomFurniture>
   decorating: boolean
   savedCake?: boolean
   activeCode?: FurnitureCode
-  onReact: (code: FurnitureCode, pose: typeof reactions[FurnitureCode]['pose'], x: number, y: number) => void
+  duet?: Duet
+  lampLit?: boolean
+  onReact: (code: FurnitureCode) => void
 }
 
 function constrain(item: Furniture, x: number, y: number): Point {
@@ -135,7 +172,7 @@ interface Drag {
   scene: DOMRect
 }
 
-export function RoomFurniture({ layout, decorating, savedCake, activeCode, onReact }: FurnitureProps) {
+export function RoomFurniture({ layout, decorating, savedCake, activeCode, onReact, duet, lampLit }: FurnitureProps) {
   const { language } = useLanguage()
   const room = expansionCopy[language].room
   const drag = useRef<Drag>()
@@ -143,9 +180,9 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
   const [effect, setEffect] = useState<{ code: FurnitureCode; id: number }>()
 
   useEffect(() => {
-    if (activeCode && !decorating) setEffect({ code: activeCode, id: Date.now() })
+    if (activeCode && !decorating && !duet) setEffect({ code: activeCode, id: Date.now() })
     else setEffect(undefined)
-  }, [activeCode, decorating])
+  }, [activeCode, decorating, duet])
 
   useEffect(() => {
     if (!effect) return
@@ -200,14 +237,20 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
       layout.select(item.code)
       return
     }
-    const { x, y } = approach(item)
-    onReact(item.code, reactions[item.code].pose, x, y)
+    onReact(item.code)
   }
 
   // Paint the rug below the other pieces, both in the room and in album snapshots.
   const ordered = [...layout.placed].sort((a, b) => Number(b.code === 'rug') - Number(a.code === 'rug') || a.y - b.y)
   const bounds = layout.active?.placement
-  return <div className={'room-furniture' + (decorating ? ' is-editing' : '')}>
+  const pair = duet && !decorating ? pairFor(duet, ordered) : undefined
+  const desk = duet === 'reading' && lampLit && activeCode === 'wooden_table' ? pair?.[1] : undefined
+  const light = desk ? {
+    '--duet-x': (desk.x + (desk.flipped ? 6.5 : -6.5)) + '%',
+    '--duet-y': (desk.y - 18) + '%',
+  } as CSSProperties : undefined
+  return <div className={'room-furniture' + (decorating ? ' is-editing' : '')}
+    data-duet={pair && duet} data-lit={desk ? true : undefined} style={light}>
     {decorating && bounds && <div className="furniture-placement-area" aria-hidden="true"
       style={{ left: bounds.min_x + '%', top: bounds.min_y + '%',
         width: bounds.max_x - bounds.min_x + '%', height: bounds.max_y - bounds.min_y + '%' }} />}
@@ -229,6 +272,7 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
       const style = { left: point.x + '%', top: point.y + '%', zIndex: layer }
       return <div key={item.code} className="furniture-layer">
       <button type="button"
+        data-paired={pair?.includes(item) || undefined}
         className={'furniture-piece furniture-' + item.code + (active ? ' is-selected' : '') + (playing ? ' is-playing' : '') + (overlap ? ' has-overlap' : '')}
         style={style}
         aria-label={decorating ? room.editPiece(item.name) : item.name}
@@ -246,18 +290,47 @@ export function RoomFurniture({ layout, decorating, savedCake, activeCode, onRea
           void layout.save(item, constrain(item, item.x + dx, item.y + dy))
         }}
         onClick={e => { e.stopPropagation(); interact(item) }}>
-        <FurnitureArt code={item.code} flipped={item.flipped} savedCake={savedCake} active={playing} />
-        {playing && sparks && <span key={effect.id} className="furniture-sparks" aria-hidden="true">
-          {[0, 1, 2].map(index => <i key={index}>{reactions[item.code].effect}</i>)}
+        <FurnitureArt code={item.code} flipped={item.flipped} savedCake={savedCake} active={playing} duet={pair && duet} />
+        {playing && sparks && !pair && <span key={effect.id} className="furniture-sparks" aria-hidden="true">
+          {[0, 1, 2].map(index => <i key={index}>{effects[item.code]}</i>)}
         </span>}
       </button>
       {playing && (item.code === 'bed' || item.code === 'chair' || item.code === 'tea_table' || item.code === 'wooden_table') &&
         <div className={'furniture-piece furniture-overlay furniture-' + item.code}
           style={{ ...style, zIndex: layer + 20 }} aria-hidden="true">
-          <FurnitureArt code={item.code} flipped={item.flipped} active foreground />
+          <FurnitureArt code={item.code} flipped={item.flipped} active foreground duet={pair && duet} lampLit={!!desk} />
         </div>}
       </div>
     })}
+  </div>
+}
+
+export function FurnitureDuets({ layout, active, onPlay }: {
+  layout: ReturnType<typeof useRoomFurniture>; active?: Duet; onPlay: (duet: Duet) => void
+}) {
+  const text = duetText[useLanguage().language]
+  const buttons = duetTypes.map(duet => {
+    const pair = pairFor(duet, layout.placed)
+    if (!pair) return null
+    const Icon = duet === 'tea' ? Flower2 : BookOpen
+    const Action = active === duet ? RotateCcw : Play
+    return <button type="button" key={duet} data-play-duet={duet} data-active={active === duet || undefined}
+      disabled={!!layout.pending} onClick={event => {
+        onPlay(duet)
+        const scene = event.currentTarget.closest('.room-grid')?.querySelector('.room-scene')
+        scene?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+      }}>
+      <Icon size={19} aria-hidden="true" />
+      <span><strong>{text[duet]}</strong>
+        <small>{pair[0].name} + {pair[1].name}</small>
+      </span>
+      {active === duet && <span className="sr-only">{text.replay}</span>}
+      <Action size={15} aria-hidden="true" />
+    </button>
+  })
+  if (!buttons.some(Boolean)) return null
+  return <div className="furniture-duets" role="group" aria-label={text.stage} data-life-control>
+    <strong>{text.stage}</strong>{buttons}
   </div>
 }
 
@@ -282,6 +355,7 @@ export function DecorationPanel({ layout }: { layout: ReturnType<typeof useRoomF
         <p>{room.noFurniture} <Link to="/shop">{room.visitShop}</Link></p>}
       {layout.furniture.length > 0 && <>
         <p className="furniture-help">{room.moveHelp}</p>
+        <p className="furniture-help">{duetText[language].hint}</p>
         <div className="room-tray-items decoration-items">
           {layout.furniture.map(piece => <button type="button" key={piece.code} className="secondary-button furniture-option"
             aria-pressed={item?.code === piece.code} aria-label={piece.placed ? room.editPiece(piece.name) : room.place(piece.name)}

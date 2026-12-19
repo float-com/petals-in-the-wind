@@ -72,7 +72,13 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0012` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0013` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+
+### 3.8.0 · Stamps, badges and room scenes
+
+- Open [Collection](http://localhost:5173/collection) to read the congratulations on earned stamps. Each group has three one-time coin gifts of 10, 20 and 40. `GET /api/collection/status` includes `milestones`. Send the displayed `group` and numeric `target` to `POST /api/collection/claim`. A repeated claim grants zero.
+- Choose an earned title on the [achievement wall](http://localhost:5173/diary#achievements). `GET /api/titles` returns available labels, selection and revision. `POST /api/titles` takes the latest `revision` and an earned `code`, or null to remove it. The room bootstrap includes the selected title in both languages.
+- Place a round tea table with a potted plum, or a little bookshelf with a wooden table. Play either scene from the room, or wait for afternoon tea or evening reading. Keyboard users can skip the navigation and dismiss an achievement with Escape.
 
 ### 3.7.0 · Keepsakes and the wishing branch
 
@@ -165,7 +171,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | Outings · `/outing` | Spend 10 energy on a walk to one of four locations. Take three walks per day with 30 minutes between them. Each walk has a 30% encounter chance until the daily encounter is found. Read the postcard, journal entry and chat message afterwards. |
 | Ghost companion · room corner | Tap your ghost to chat, rename it, or feed it. A biscuit costs 5 coins. A plum cake uses one from your bag. Three feeds per day each grant 2 bond and 10 ghost XP. The companion starts at 70 XP. Every 100 XP gives a level. From level 3, find it five times in 30 seconds for 30 coins and 20 character XP, once a day. |
 | Plum garden · `/garden` | Plant a 20-coin seed in any of three beds. A plant advances every four hours, gives three blossoms from hour 12 and one from hour 24. |
-| Kitchen · `/kitchen` | Make plum cake with two blossoms and one sugar, plum tea with one blossom and hot water, or tanghulu with two hawthorns and one sugar. Sugar, water and hawthorn cost 5, 3 and 5 coins. All four recipes finish after ten seconds. Feed homemade treats from your bag to hear their special lines. |
+| Kitchen · `/kitchen` | Make plum cake with two blossoms and one sugar, plum tea with one blossom and hot water, tanghulu with two hawthorns and one sugar, or a Snow Plum Puff with three blossoms, one sugar and one hawthorn. Sugar, water and hawthorn cost 5, 3 and 5 coins. All four recipes finish after ten seconds. Feed homemade treats from your bag to hear their special lines. |
 | Work · `/work` | Take one shift a day. Welcoming guests takes 30 minutes for 40 coins and 3 bond. Books take 15 minutes for 25 coins and 10 XP. Patrol takes 45 minutes for 60 coins and consumes 10 energy at settlement. Leave and return to claim pay after the server deadline. |
 | Album · `/album` | Use the camera in the room to take up to five photos a day. View, enlarge, delete and star up to three favorites. Open the room or album on the original browser to sync legacy images. Export the album as a self-contained bilingual HTML file. PostgreSQL stores its caption ID, date, outfit, weather, scene and favorite status. The first meeting and the dates you reached 50 and 80 bond each earn an anniversary greeting and 50 coins on their yearly return. |
 | Main story · `/story` | Auto-play, pause, look back or fast-forward. Chapters 1–3 open at 20, 50 and 80 bond. Each offers two responses. These choices last only for this reading and leave rewards unchanged. |
@@ -364,7 +370,13 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0012` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0013` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 3.8.0 · 图鉴纪念印、称谓与家具小剧场
+
+- 打开[图鉴](http://localhost:5173/collection)看纪念印和贺词。每类三档分别可领 10、20、40 金币。`GET /api/collection/status` 包含 `milestones`，用其中的分组 `group` 和数字门槛 `target` 调用 `POST /api/collection/claim`，已领过的奖励不会重复发放。
+- 到[成就墙](http://localhost:5173/diary#achievements)佩戴已解锁称谓。`GET /api/titles` 返回名称、当前选择和版本。`POST /api/titles` 传最新 `revision` 和已解锁的 `code`，摘下时传 null。房间首屏数据会带上当前称谓的双语名称。
+- 摆好圆茶几和梅花盆栽，或小书架和木桌，就能在房间点播家具小剧场，也可以等她午后喝茶或夜里读书。键盘可跳过导航，按 Esc 可关闭成就弹窗。
 
 ### 3.7.0 · 梅花诗笺与好友寄语
 
@@ -451,7 +463,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 | 出门散步 `/outing` | 每次消耗 10 精力，随机到四个地点之一。每天 3 次，间隔 30 分钟。遇到当天首个奇遇前，每次散步有 30% 几率遇到糖葫芦奶奶、迷路幽灵、梅瓣或熟人。地点和经历会出现在明信片、日记和聊天记录里。 |
 | 房间角落的小幽灵 | 点击阿飘可改名、看台词、喂食。5 金币买小饼干，也可用背包里的梅花糕。每天喂 3 次，每次 +2 亲密度、+10 幽灵经验。初始 70 经验，满 100 升级。3 级起每天可一起捉迷藏一次，30 秒找出 5 次，得 30 金币和 20 角色经验。 |
 | 梅花园 `/garden` | 三块花圃，种子每颗 20 金币。每 4 小时长一阶，播种后第 12 小时起收 3 朵，第 24 小时起枯萎，只能收 1 朵。 |
-| 厨房 `/kitchen` | 两朵梅花和一份糖做梅花糕，一朵梅花和一份热水泡梅花茶，两份山楂和一份糖做糖葫芦。糖、热水、山楂价格分别为 5、3、5 金币。制作需 10 秒。成品进背包，自制食物有专属投喂台词。 |
+| 厨房 `/kitchen` | 两朵梅花和一份糖做梅花糕，一朵梅花和一份热水泡梅花茶，两份山楂和一份糖做糖葫芦，三朵梅花、一份糖和一份山楂做幽幽雪梅酥。糖、热水、山楂价格分别为 5、3、5 金币。制作需 10 秒。成品进背包，自制食物有专属投喂台词。 |
 | 打工 `/work` | 每天接一单。接待客人 30 分钟得 40 金币、3 亲密度。整理账本 15 分钟得 25 金币、10 经验。夜里巡逻 45 分钟得 60 金币，结算消耗 10 精力。后端保存截止时间，回来后手动领钱。 |
 | 相册 `/album` | 房间右下角可拍照，每天 5 张。照片卡可放大、删除、最多收藏 3 张置顶。回到拍摄时使用的浏览器，打开房间或相册自动同步旧图。可一键导出离线双语 HTML 纪念册。数据库保存日期、台词编号、场景、天气、服装和收藏状态。初见、亲密度首次到 50 和 80 的周年当天分别送台词和 50 金币。 |
 | 主线剧情 `/story` | 支持自动播放、暂停、回看和快进。前三章在亲密度 20、50、80 时依次解锁，每章各有一次二选一。重读时可以换个回答，这些选择不另存，也不影响奖励。 |

@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
-import { BookOpen, BookOpenText, CalendarCheck, ClipboardList, Coins, Gamepad2, House, LogOut, Menu, MessageCircle, Shirt, Sparkles, Store, X } from 'lucide-react'
+import { BookOpen, BookOpenText, CalendarCheck, ClipboardList, Coins, Gamepad2, House, LogOut, Menu, MessageCircle, Shirt, Store, X } from 'lucide-react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { type Achievement, type Character, type DailyEvent, errorMessage, post, request } from './api'
+import { AchievementBadge } from './art/AchievementBadge'
 import { languageLabels, type Language } from './copy'
 import { LanguageProvider, useLanguage } from './i18n'
 import { networkWords, reconnected } from './connectivity'
@@ -99,6 +100,15 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   const [loadError, setLoadError] = useState<{ error: unknown } | null>(null)
   const [notice, setNotice] = useState<{ message: string; language: Language } | { error: unknown } | null>(null)
   const [awards, setAwards] = useState<{ award: Achievement; language: Language }[]>([])
+  const awardDialog = useRef<HTMLDialogElement>(null)
+  const hasAwards = awards.length > 0
+  useEffect(() => {
+    if (!hasAwards) return
+    const dialog = awardDialog.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [hasAwards])
+
   const [loading, setLoading] = useState(false)
   const mutating = useRef(false)
   const loadRequest = useRef<symbol | null>(null)
@@ -179,7 +189,6 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   useEffect(() => {
     const controller = new AbortController()
     if (inRoom || !stateVersion.current) void reload(controller.signal)
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
     function refreshWhenVisible() {
       if (document.visibilityState === 'visible') {
         setNow(Date.now())
@@ -193,7 +202,6 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
     return () => {
       controller.abort()
       loadRequest.current = null
-      window.clearInterval(timer)
       window.clearInterval(refreshTimer)
       window.removeEventListener(reconnected, refreshWhenVisible)
       window.removeEventListener('focus', refreshWhenVisible)
@@ -259,10 +267,18 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
     return runMutation<T>(path, payload, next => next.character)
   }
 
+  const elapsed = Math.max(0, Math.floor((now - updated) / 1000))
   function cooldown(action: keyof Character['cooldowns']) {
-    const elapsed = Math.max(0, Math.floor((now - updated) / 1000))
     return Math.max(0, (character?.cooldowns[action] || 0) - elapsed)
   }
+
+  // Don't re-render the whole room once a second when no action is cooling down.
+  const ticking = Object.values(character?.cooldowns ?? {}).some(seconds => Number(seconds) > elapsed)
+  useEffect(() => {
+    if (!ticking) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [ticking])
 
   const game: GameControls = { saveScope, isActive, character, pending, accept, mutate, mutateWithResult, cooldown }
   const logoutLabel = language === 'zh' ? '退出存档' : 'Sign out'
@@ -278,6 +294,10 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
 
   return (
     <>
+      <a className="skip-link" href="#game-main" onClick={event => {
+        event.preventDefault()
+        document.getElementById('game-main')?.focus()
+      }}>{language === 'zh' ? '跳到游戏内容' : 'Skip to the game'}</a>
       <header className="site-header" onKeyDown={event => {
         if (event.key === 'Escape' && navigationOpen && menuButton.current?.getClientRects().length) {
           closeNavigation()
@@ -341,7 +361,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
       </header>
       <LifeNav />
 
-      <main className={pathname === '/' ? 'page-shell page-shell--room' : 'page-shell'}>
+      <main id="game-main" tabIndex={-1} className={pathname === '/' ? 'page-shell page-shell--room' : 'page-shell'}>
         {connection.lost ? (
           <div className="connection-banner" role="status">
             <span>{network.offline}</span>
@@ -382,16 +402,17 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
       </footer>
 
       {noticeText && <div className={isErrorNotice ? 'toast toast-error' : 'toast'} role={isErrorNotice ? 'alert' : 'status'}>{noticeText}<button type="button" aria-label={copy.common.dismiss} onClick={() => setNotice(null)}><X size={16} /></button></div>}
-      {awards.length > 0 && (
-        <div className="award-backdrop" onClick={() => setAwards([])}>
-          <section className="award-dialog surface" role="alertdialog" aria-modal="true" aria-labelledby="award-heading" onClick={event => event.stopPropagation()}>
-            <div className="award-icon"><Sparkles size={32} /></div>
-            <h2 id="award-heading">{copy.diary.unlocked}</h2>
-            {awards.filter(item => item.language === language).map(({ award }) => <p key={award.code}>{award.name}{award.reward ? ' · +' + copy.common.coinAmount(number(award.reward), award.reward === 1) : ''}</p>)}
-            <button autoFocus type="button" className="primary-button" onClick={() => setAwards([])} onKeyDown={event => { if (event.key === 'Escape') setAwards([]) }}>{copy.diary.accept}</button>
-          </section>
+      {hasAwards && <dialog ref={awardDialog} className="award-dialog surface" role="alertdialog"
+        aria-labelledby="award-heading" onCancel={() => setAwards([])} onClick={event => {
+          if (event.target === event.currentTarget) setAwards([])
+        }}>
+        <div>
+          <div className="award-icon"><AchievementBadge code={awards[0].award.code} /></div>
+          <h2 id="award-heading">{copy.diary.unlocked}</h2>
+          {awards.filter(item => item.language === language).map(({ award }) => <p key={award.code}>{award.name}{award.reward ? ' · +' + copy.common.coinAmount(number(award.reward), award.reward === 1) : ''}</p>)}
+          <button type="button" className="primary-button" onClick={() => setAwards([])}>{copy.diary.accept}</button>
         </div>
-      )}
+      </dialog>}
     </>
   )
 }

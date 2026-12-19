@@ -64,15 +64,16 @@ async function layout(page, lang, route) {
       const x = a.getBoundingClientRect(), y = b.getBoundingClientRect()
       return Math.min(x.right, y.right) > Math.max(x.left, y.left) && Math.min(x.bottom, y.bottom) > Math.max(x.top, y.top)
     }))
+    const rows = new Set(visible('.site-nav a').map(el => el.offsetTop))
     return {
-      path: location.pathname, lang: root.lang, title: document.querySelector('main h1').innerText,
+      wrapped: rows.size > 1, path: location.pathname, lang: root.lang, title: document.querySelector('main h1').innerText,
       overflow: Math.max(root.scrollWidth, document.body.scrollWidth) - root.clientWidth, overlap,
       errors: visible('.inline-error,.connection-banner,[role="alert"]').map(el => el.innerText),
     }
   })
   assert.match(state.title, lang === 'zh' ? /[\u4e00-\u9fff]/ : /[a-zA-Z]/)
   assert.deepEqual(state, {
-    path: route, lang: lang === 'zh' ? 'zh-CN' : 'en', title: state.title, overflow: 0, overlap: false, errors: [],
+    wrapped: false, path: route, lang: lang === 'zh' ? 'zh-CN' : 'en', title: state.title, overflow: 0, overlap: false, errors: [],
   })
   assert.deepEqual(issues, [])
 }
@@ -108,6 +109,9 @@ async function login(page, lang, code) {
   assert.equal(seed.character.atmosphere.period, 'evening')
   await layout(page, lang, '/')
   await capture(page, 'home')
+  await page.locator('.skip-link').focus()
+  await page.keyboard.press('Enter')
+  await page.locator('main:focus').waitFor()
   for (const expected of [lang === 'zh' ? 'en' : 'zh', lang]) {
     await menu(page)
     await page.locator('.site-header .language-switch:not(.access-logout)').click()
@@ -178,6 +182,11 @@ async function decorate(page) {
   assert.equal((await page.request.post('/api/shop/buy', { data })).status(), 200)
   const placed = await page.request.post('/api/room/layout', { data: { ...data, placed: true } })
   assert.equal(placed.status(), 200)
+  for (const code of ['plum_bonsai', 'wooden_table', 'bookshelf']) {
+    const response = await page.request.post('/api/room/layout', { data: { code, placed: true } })
+    assert.equal(response.status(), 200)
+  }
+  assert.equal((await page.request.post('/api/character/signin')).status(), 200)
   await page.reload()
   await page.locator('.tea-replay').waitFor()
   const fortune = await (await submit(page, '.furniture-red_lantern', 'calendar/fortune')).json()
@@ -191,6 +200,24 @@ async function room(page, lang) {
   await sound(page)
   await tea(page)
   await decorate(page)
+  await submit(page, '.action-grid button', 'character/feed')
+  const award = page.locator('.award-dialog[open]')
+  await award.locator('button:focus').waitFor()
+  assert.ok(await award.evaluate(el => el.matches(':modal')))
+  await capture(page, 'award')
+  await page.keyboard.press('Escape')
+  await award.waitFor({ state: 'hidden' })
+  for (const duet of ['tea', 'reading']) {
+    await page.locator('[data-play-duet=' + duet + ']').click()
+    const effect = duet === 'tea' ? '.duet-petals' : '.duet-lamp'
+    await page.locator('.room-furniture[data-duet=' + duet + '] ' + effect).first().waitFor({ timeout: 20000 })
+    if (phone(page)) {
+      const motion = page.locator(duet === 'tea' ? '.duet-petal' : '.duet-flame').first()
+      assert.equal(await motion.evaluate(el => getComputedStyle(el).animationName), 'none')
+    }
+    await page.locator('.room-scene').scrollIntoViewIfNeeded()
+    await capture(page, duet + '-duet')
+  }
   await page.locator('.wisp-corner').focus()
   await page.keyboard.press('Enter')
   const trick = lang === 'zh' ? 'petal' : 'lantern'
@@ -371,14 +398,29 @@ async function check(browser, viewport, lang, code) {
     await layout(page, lang, route)
     if (route === '/chat') await poetry(page)
     if (route === '/games') await games(page)
+    if (route === '/collection') {
+      await page.locator('.scrap-tabs button').nth(1).click()
+      const receipt = await submit(page, '.collection-claim', 'collection/claim')
+      assert.equal((await receipt.json()).granted, 10)
+      await page.locator('.collection-claimed').waitFor()
+      await capture(page, 'stamps')
+      const retry = await page.request.post('/api/collection/claim', { data: receipt.request().postDataJSON() })
+      assert.equal((await retry.json()).granted, 0)
+    }
     if (route === '/album') await album(page, photo)
     if (route === '/diary') {
+      await submit(page, '[data-title=first_feed]', 'titles')
+      await page.locator('[data-title=first_feed][aria-pressed=true]').waitFor()
+      await capture(page, 'titles')
       await card(page)
       await feedback(page)
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
     assert.deepEqual(issues, [])
   }
+  await page.goto('/')
+  await page.locator('.player-title[data-equipped=first_feed]').waitFor()
+  await layout(page, lang, '/')
   await context.close()
   console.log(viewport.width + '×' + viewport.height, lang, Object.keys(pages).length, 'routes passed')
 }

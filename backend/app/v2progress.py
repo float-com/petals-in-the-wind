@@ -292,7 +292,18 @@ def remember_bond(session, c):
         p.milestones = dates
 
 
-def observe(session, c, locale):
+def collection_dates(session, c):
+    return {
+        (group, key): unlocked_at
+        for group, key, unlocked_at in session.execute(
+            select(Collection.type, Collection.key, Collection.unlocked_at)
+            .where(Collection.user_id == c.user_id)
+        )
+        if key in COLLECTION.get(group, ())
+    }
+
+
+def observe(session, c, locale, entries=None):
     now = clock()
     day = calendar_day(session, c, now)
     remember_bond(session, c)
@@ -314,10 +325,9 @@ def observe(session, c, locale):
                 record_activity(session, c, note_key("anniversary", index))
     if c.intimacy >= 100:
         award(session, c, "bond100", locale)
-    entries = list(
-        session.scalars(select(Collection).where(Collection.user_id == c.user_id))
-    )
-    if sum(1 for e in entries if e.type == "outfit") >= 4:
+    if entries is None:
+        entries = collection_dates(session, c)
+    if sum(group == "outfit" for group, key in entries) >= 4:
         award(session, c, "wardrobe4", locale)
     season = season_at(now)
     token = (

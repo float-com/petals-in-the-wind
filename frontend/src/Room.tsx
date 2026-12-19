@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Apple, Armchair, BookOpen, CalendarHeart, ChevronRight, Coffee, Coins, Gift, Heart, Image, Mail, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
+import { RoomInvite } from './RoomInvite'
 import { roomLetter } from './letterBook'
 import { Link, useLocation } from 'react-router-dom'
 import { CloudRain } from 'lucide-react'
@@ -123,7 +124,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const life = useRoomLife({
     context: character && companion.status && a && !layout.loading ? {
       outfit: character.outfit, scene, atmosphere: a, stats: character,
-      furniture: layout.placed, status: companion.status,
+      furniture: layout.placed, status: { ...companion.status, first_tea_pending: offerTea },
       poses: getRoomActions(character.outfit, language).map(p => p.id),
     } : undefined,
     arrival: companion.arrival, activeVisit: companion.activeVisit, walk, respond: companion.respond, saveScope: game.saveScope,
@@ -344,6 +345,8 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
             </button>
           </div>
           {cue?.title && <div className="tale-caption"><Sparkles size={13}/>{cue.title[language === 'zh' ? 0 : 1]}</div>}
+          {cue?.invitation && !walk.walking && !offerTea && !decorating &&
+            <RoomInvite kind={cue.invitation} key={life.frame?.serial} finish={life.next}/>}
           <div className="actor-plane" style={actorStyle}>
             {walk.walking && <div className="walk-destination" aria-hidden="true" />}
             {!havingTea && !walk.walking && !decorating && words && <div className="character-dialogue" key={words} aria-live="polite">{words}</div>}

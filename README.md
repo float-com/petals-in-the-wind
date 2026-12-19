@@ -72,7 +72,7 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0014` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0015` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
 
 ### 4.0.0 · Framed photos, window skies and bouquets
 
@@ -110,6 +110,8 @@ Make a promise in the room and return after at least 30 minutes away. Chat has v
 Choose **Study together** for a quiet 25 minutes in the room. Pause, resume or end at any time. The first three completed sessions each day give 3 mood and 5 XP. Reopening the cottage recovers the server timer. In chat, try asking about the weather, outfits, your last snack or your bond.
 
 - `POST /api/focus/start` starts or recovers a timer. Send its `token`, `revision` and an `action` of `pause`, `resume`, `stop` or `finish` to `POST /api/focus/control`.
+- In **Lantern Rhythm**, choose Still courtyard (96 BPM, 32 notes, 23 seconds) or Petal flurry (120 BPM, 48 notes, 19 seconds). Tap D F J K or a lantern. Perfect and Good earn 100 and 60 points. Each hit gives one coin, every four Perfect notes give one XP and a full combo adds five coins. Both tempos share three plays a day. Leave and rejoin within two minutes to finish the same song. The clock keeps running.
+- With autonomous life on, tap the occasional speech bubble to play one hand, finish a poem or name a blossom. These local invitations use no turns and give no rewards. Close the card to let the room carry on.
 - Start Plum Blossom Pairs with `memory`, then `POST /api/games/flip` with `round_id` and zero-based `turn` and `index`. Settle using the round ID and game type. Match six pairs in 90 seconds, up to 120 flips and five rounds per day. Each pair gives 4 coins and 1 XP. Ghosts and blossoms pay double coins from the third consecutive hit. Best-of-three uses one turn per throw, including ties.
 - Use `POST /api/garden/water` with `plot`, `plant_id` and `step` from garden status. Save up to one hour per growth stage. Wilting still starts at 24 hours. Wisp’s Snow Plum Puff uses three blossoms, one sugar and one hawthorn. Send `last_recipe_id` as `after_id` when cooking to avoid repeated orders.
 
@@ -250,8 +252,9 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/events/trigger` | Create or retrieve today's event and choices. |
 | POST | `/api/events/choose` | Send a `choice` ID and apply its result. |
 | GET | `/api/games/today` | Read turns left and remaining cooldowns. |
-| POST | `/api/games/start` | Start or resume a timed game with `game_type` set to `ghost`, `blossom` or `memory`. |
-| POST | `/api/games/play` | Settle a timed round with its `round_id` and `hits`, or play `rps` with a `move` and optional retry-safe `request_id`. |
+| POST | `/api/games/start` | Start or resume a timed game with `game_type` set to `ghost`, `blossom` or `memory`. For `rhythm` also send a UUID `request_id` and `difficulty` (`calm` or `flurry`). |
+| POST | `/api/games/rhythm/tap` | Submit `round_id`, zero-based `index` and `lane` and integer `offset_ms` since the start. Each note accepts one judgement. |
+| POST | `/api/games/play` | Settle memory or rhythm by type and round ID. Settle a catch round with its `round_id` and `hits`, or play `rps` with a `move` and optional retry-safe `request_id`. |
 | GET | `/api/quests/today` | Read today's three quests, progress, and reward status. |
 | POST | `/api/quests/claim` | Claim a completed quest by `code`, optionally including its `date`. |
 | GET | `/api/story` | List chapter metadata and unlocked dialogue. |
@@ -382,7 +385,7 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0014` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0015` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
 
 ### 4.0.0 · 小屋相框、窗外天色与花艺台
 
@@ -420,6 +423,8 @@ npm run dev
 从房间「一起自习」开始 25 分钟专注。可暂停、继续、提前结束，重新打开可接回计时。每天前 3 次自然完成各加 3 心情和 5 经验。聊天可问天气、穿搭、上次吃的点心和羁绊阶段。
 
 - `POST /api/focus/start` 开始或接回计时。向 `POST /api/focus/control` 发送 `token`、`revision` 和 `action`（`pause`、`resume`、`stop` 或 `finish`）。
+- **檐下接花瓣 · 节拍灯笼**有闲庭（96 BPM，32 音，23 秒）和飞花（120 BPM，48 音，19 秒）。按 D F J K 或点灯笼，完美和不错各得 100 和 60 分。每次命中得 1 金币，每 4 个完美得 1 经验，全连另奖 5 金币。两档共用每日 3 局。两分钟内重进接续原曲，计时不停。
+- 开启自主生活后，偶尔会有猜拳、对诗或赏梅的小气泡。点开可在屋里玩一回，关掉卡片就回到日常演出。邀约只在本机进行，不扣次数也不发奖励。
 - 翻翻乐用 `memory` 开局，向 `POST /api/games/flip` 发送 `round_id` 和从 0 开始的 `turn`、`index`，按游戏类型和局号结算。每日 5 局，每局 90 秒、至多翻 120 次，6 对牌每对 4 金币和 1 经验。抓幽灵和摘梅花从连续第 3 次命中起金币翻倍。猜拳挑战三局两胜，平局重比也计次数。
 - `POST /api/garden/water` 传入花园状态的 `plot`、`plant_id`、`step`，每阶最多省 1 小时，仍在播种后 24 小时枯萎。幽幽雪梅酥需要 3 朵梅花、1 份糖、1 份山楂。开灶可把 `last_recipe_id` 作为 `after_id` 传入，防止重复下单。
 
@@ -556,8 +561,9 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/events/trigger` | 创建或读回当天事件和选项。 |
 | POST | `/api/events/choose` | 传入 `{"choice":"选项 ID"}`，保存选择并结算状态。 |
 | GET | `/api/games/today` | 查看每日剩余次数与冷却。 |
-| POST | `/api/games/start` | 按 `game_type` 开始或继续一局限时游戏，支持 `ghost`、`blossom` 或 `memory`。 |
-| POST | `/api/games/play` | 用 `round_id` 和 `hits` 结算限时游戏，或用 `move` 进行猜拳 `rps`，可选 `request_id` 用于重试。 |
+| POST | `/api/games/start` | 按 `game_type` 开始或继续一局限时游戏，支持 `ghost`、`blossom`、`memory` 或 `rhythm`。音游另传 UUID `request_id` 和难度 `difficulty`（`calm` 或 `flurry`）。 |
+| POST | `/api/games/rhythm/tap` | 传 `round_id`、从 0 开始的音符 `index` 和灯笼 `lane`，以及相对开局的整数毫秒 `offset_ms`。每音只判一次。 |
+| POST | `/api/games/play` | 翻翻乐和音游只用游戏类型和局号结算，抓幽灵与收集梅花另传 `hits`，或用 `move` 进行猜拳 `rps`，可选 `request_id` 用于重试。 |
 | GET | `/api/quests/today` | 查看今天的三项任务、进度和领奖状态。 |
 | POST | `/api/quests/claim` | 按 `code` 领取已完成任务的奖励，可附带 `date`。 |
 | GET | `/api/story` | 查看章节信息和已解锁对话。 |

@@ -1,0 +1,65 @@
+.room-invite {
+  z-index: 1103;
+  position: absolute;
+  bottom: 48%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  color: #8a343b;
+  background: #fff6da;
+  border: 2px solid #a45043;
+  box-shadow: 0 4px 0 #7e353535, 0 8px 18px #4d2c3433;
+  border-radius: 18px;
+  font-size: clamp(13px, 2.2cqw, 16px);
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: left;
+  min-height: 40px;
+  max-width: 78%;
+  overflow: visible;
+}
+.room-invite::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 5px);
+  left: calc(50% - 5px);
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  background: inherit;
+  border-right: inherit;
+  border-bottom: inherit;
+}
+.room-invite:hover { background: #ffe6b5; }
+.room-invite-card {
+  color: var(--ink);
+  width: min(380px, calc(100% - 24px));
+  max-height: calc(100dvh - 30px);
+  margin: auto;
+  padding: 14px 16px 20px;
+  background-image: radial-gradient(ellipse at 0 0, #ffe7cd, transparent 68%);
+}
+.room-invite-card::backdrop { background: #381c2a70; }
+.room-invite-card header { color: var(--berry); display: flex; align-items: center; gap: 8px; }
+.room-invite-card header button { margin-left: auto; display: grid; place-items: center; min-width: 42px; min-height: 42px; }
+.room-invite-card h2 { font-size: 19px; font-weight: 800; line-height: 1.25; }
+.room-invite-card p { font-size: 15px; margin: 10px auto 15px; line-height: 1.6; text-wrap: pretty; }
+.invite-options { display: grid; gap: 7px; grid-template-columns: repeat(3, 1fr); }
+.invite-options.invite-verse { grid-template-columns: 1fr; }
+.invite-options button { min-width: 0; padding: 7px 4px; min-height: 44px; flex-direction: column; font-size: 14px; }
+.invite-outcome { text-align: center; }
+.invite-outcome > svg { margin: auto; }
+.invite-outcome strong { color: var(--berry); }
+@media (prefers-reduced-motion: no-preference) {
+  .room-invite { animation: show-dialogue .22s ease-out; }
+}
+
+@media (min-width: 1020px) {
+  .room-invite-card { margin-inline: calc(65% - 70px) auto; }
+}
+@media (max-width: 570px) {
+  .room-invite-card { margin: auto auto max(6svh, env(safe-area-inset-bottom)); }
+}

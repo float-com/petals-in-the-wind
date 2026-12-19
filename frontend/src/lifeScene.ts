@@ -2,6 +2,7 @@ import type { BackgroundId, Character, OutfitId } from './api'
 import type { Greeting, LifeStatus, Memory, Reply } from './companion'
 import type { FurnitureCode } from './expansion'
 import type { RoomAction } from './roomActions'
+import type { Invitation } from './roomInvites'
 import type { TeaBeat } from './firstTea'
 import type { PromiseKind } from './promiseCopy'
 import { duetAt, duetScript, type Duet } from './furnitureDuets.ts'
@@ -20,6 +21,7 @@ export type Cue = {
   initial?: boolean
   ask?: boolean
   tea?: TeaBeat
+  invitation?: Invitation
   flipped?: boolean
   savedCake?: boolean
   promiseScene?: PromiseKind

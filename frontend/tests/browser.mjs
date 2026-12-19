@@ -327,6 +327,11 @@ async function album(page, photo) {
 }
 
 async function games(page) {
+  await page.locator('.arcade-card.arcade-rhythm button').click()
+  await page.locator('.lantern-modes [data-level=calm]').waitFor()
+  assert.equal(await page.locator('.lantern-modes button').count(), 2)
+  await capture(page, 'lantern')
+  await page.locator('.lantern-intro .arcade-back').click()
   await page.locator('.arcade-card.arcade-memory button').first().click()
   await page.locator('.memory-card').first().waitFor()
   assert.equal(await page.locator('.memory-card').count(), 12)

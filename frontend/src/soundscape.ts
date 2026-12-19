@@ -1,3 +1,4 @@
+import { pentatonic, scheduleSong, type Song } from './lanternScore.ts'
 import type { Atmosphere } from './api'
 import { saveStorageKey } from './saveStorage.ts'
 
@@ -41,8 +42,6 @@ export function weatherSound(sky?: Sky): Weather {
   return null
 }
 
-const scale = [392, 440, 523.25, 587.33, 659.25, 784, 880, 1046.5]
-
 // One mixer per signed-in game. No audio device or noise buffer is allocated
 // until an opted-in player interacts with the page.
 export function createSoundscape(initial: SoundSettings, unavailable: () => void) {
@@ -56,7 +55,37 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
   let ambience: AudioBufferSourceNode | undefined
   const voices = new Set<AudioScheduledSourceNode>()
 
+  const envelopes: GainNode[] = []
+  let score: { song: Song; started: number } | undefined
+  let cancel: (() => void) | undefined
+
+  function syncSong() {
+    if (hidden || !context || context.state !== 'running' || !settings.volume || !settings.enabled) {
+      cancel?.()
+      cancel = undefined
+    } else if (score && !cancel) {
+      try { cancel = scheduleSong(context, master, score.song, score.started) }
+      catch { unavailable() }
+    }
+  }
+
+  function perform(song: Song, started: number) {
+    cancel?.()
+    cancel = undefined
+    const current = { song, started }
+    score = current
+    syncSong()
+    return () => {
+      if (score !== current) return
+      score = undefined
+      cancel?.()
+      cancel = undefined
+    }
+  }
+
   function stop() {
+    cancel?.()
+    cancel = undefined
     for (const voice of voices) voice.stop()
     voices.clear()
     ambience?.stop()
@@ -65,6 +94,8 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
 
   function close() {
     stop()
+    envelopes.length = 0
+    if (context) context.onstatechange = null
     void context?.close().catch(() => {})
     context = undefined
     noise = undefined
@@ -103,16 +134,18 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
   }
 
   function activate(event: Event) {
-    if (!event.isTrusted || hidden || !settings.enabled) return
+    if (!event.isTrusted || hidden || !settings.enabled || !settings.volume) return
     try {
       if (!context) {
         context = new AudioContext()
+        context.onstatechange = syncSong
         master = context.createGain()
         master.gain.value = settings.volume / 100
         master.connect(context.destination)
         refreshWeather()
       }
-      if (context.state !== 'running') void context.resume().catch(unavailable)
+      if (context.state !== 'running') void context.resume().then(syncSong, unavailable)
+      else syncSong()
     } catch {
       close()
       unavailable()
@@ -120,12 +153,10 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
   }
 
   function configure(next: SoundSettings) {
-    const wasMuted = !settings.volume
     settings = next
-    if (!settings.enabled) close()
+    if (!settings.enabled || !settings.volume) close()
     else if (context) {
       master.gain.setTargetAtTime(settings.volume / 100, context.currentTime, .015)
-      if (wasMuted !== !settings.volume) refreshWeather()
     }
   }
 
@@ -138,7 +169,7 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
       stop()
       void context.suspend().catch(() => {})
     } else {
-      void context.resume().catch(() => {}) // A later gesture can resume a blocked device.
+      void context.resume().then(syncSong, () => {}) // A later gesture can resume a blocked device.
       refreshWeather()
     }
   }
@@ -150,7 +181,7 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
       if (reduced && delay > 0) return
       const start = ctx.currentTime + delay
       const end = start + (reduced ? Math.min(duration, .16) : duration)
-      const envelope = ctx.createGain()
+      const envelope = envelopes.pop() ?? ctx.createGain()
       envelope.gain.setValueAtTime(0, start)
       envelope.gain.linearRampToValueAtTime(level * (reduced ? .55 : 1), start + (effect === 'page' ? .045 : .004))
       envelope.gain.exponentialRampToValueAtTime(.0001, end)
@@ -168,7 +199,15 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
         note = tone
       }
       voices.add(note)
-      note.onended = () => voices.delete(note)
+      note.onended = () => {
+        voices.delete(note)
+        note.disconnect()
+        envelope.disconnect()
+        if (ctx === context && envelopes.length < 8) {
+          envelope.gain.cancelScheduledValues(0)
+          envelopes.push(envelope)
+        }
+      }
       note.start(start)
       note.stop(end)
     }
@@ -193,7 +232,7 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
         voice(1500, .078, .09, .35, true)
         break
       case 'hit':
-        voice(scale[(Math.max(1, Math.round(step)) - 1) % scale.length], 0, .29, .135)
+        voice(pentatonic[(Math.max(1, Math.round(step)) - 1) % pentatonic.length], 0, .29, .135)
         break
       case 'award':
         for (const [i, hz] of [523.25, 659.25, 784, 1046.5].entries()) voice(hz, i * .075, .85, .085)
@@ -201,7 +240,7 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
   }
 
   return {
-    activate, visibility, configure, close, play,
+    activate, visibility, configure, close, play, perform,
     weather(value: Weather) {
       if (outside === value) return
       outside = value
@@ -210,7 +249,10 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
     reduce(value: boolean) {
       if (reduced === value) return
       reduced = value
-      if (value) stop()
+      if (value) {
+        stop()
+        syncSong()
+      }
       refreshWeather()
     },
   }

@@ -51,11 +51,13 @@ function audioDevice(t) {
   const param = () => ({
     value: 0,
     setValueAtTime() {},
+    cancelScheduledValues() {},
     setTargetAtTime(value) { this.value = value },
     linearRampToValueAtTime(value, time) { this.attack = time },
     exponentialRampToValueAtTime(value, time) { this.end = time },
   })
   const node = () => ({
+    disconnect() { this.output = null },
     connect(next) { this.output = next; return next },
     start(time) { this.startTime = time ?? 0; voices.push(this) },
     stop(time) { this.stopTime = time ?? 0 },
@@ -143,4 +145,34 @@ test('distinct envelopes, ascending hit scale, reduced-motion single notes and s
   mixer.play('pet')
   assert.equal(voices.length, before + 2)
   mixer.close()
+})
+
+test('silent scores allocate nothing, resuming schedules at most six voices for a whole song', async t => {
+  const { devices, voices } = audioDevice(t)
+  const mixer = createSoundscape({ enabled: true, volume: 0 }, assert.fail)
+  const gesture = { isTrusted: true }
+  const song = { bpm: 120, notes: Array.from({ length: 48 }, (_, i) => ({ pitch: i % 8, at: 2000 + i * 300 })) }
+  const leave = mixer.perform(song, performance.now())
+  mixer.activate(gesture)
+  assert.equal(devices.length, 0)
+  mixer.configure({ enabled: true, volume: 50 })
+  mixer.activate(gesture)
+  await Promise.resolve()
+  assert.equal(voices.length, 6)
+  mixer.activate(gesture)
+  assert.equal(voices.length, 6)
+  mixer.visibility(true)
+  assert.ok(voices.every(v => !v.output && !v.stopTime))
+  mixer.visibility(false)
+  await Promise.resolve()
+  assert.equal(voices.length, 12)
+  leave()
+  assert.ok(voices.every(v => !v.output && !v.stopTime))
+  mixer.play('hit')
+  const envelope = voices.at(-1).output
+  voices.at(-1).onended()
+  mixer.play('hit')
+  assert.equal(voices.at(-1).output, envelope)
+  mixer.configure({ enabled: true, volume: 0 })
+  assert.equal(devices[0].state, 'closed')
 })

@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine, schema, select
 from sqlalchemy.orm import sessionmaker
 
-from app import albumstory, game, gardenwork, shop
+from app import albumstory, game, gardenwork, minigames, rhythm, shop
 from app.gallery import WallRequest
 from app.models import Character, FlowerBox, GardenPlot, WallGallery
 from app.v2progress import Collection
@@ -48,7 +48,7 @@ class ConcurrentActions(unittest.TestCase):
 
         self.addCleanup(drop)
         self.sessions = sessionmaker(engine, expire_on_commit=False)
-        for module in (game, albumstory, gardenwork, shop):
+        for module in (game, albumstory, gardenwork, minigames, shop):
             self.enterContext(patch.object(module, "SessionLocal", self.sessions))
         with self.sessions.begin() as session:
             self.uid = game.load_game(session).user_id
@@ -87,6 +87,26 @@ class ConcurrentActions(unittest.TestCase):
             self.assertEqual(s.scalar(select(Character.intimacy)), before.intimacy + 3)
             self.assertEqual(s.scalars(select(Collection.key).where(Collection.type == "bouquet")).all(),
                              ["red_snow"])
+
+    def test_rhythm_start_tap_and_settle_once(self):
+        start = minigames.StartRound(game_type="rhythm", difficulty="flurry", request_id=uuid4())
+        now = datetime.now(UTC)
+        with patch.object(minigames, "now_utc", return_value=now) as clock:
+            rounds = self.race(lambda _: minigames.start_round(start, "en"))
+            self.assertEqual(len({r.round_id for r in rounds}), 1)
+            song = rounds[0]
+            note = song.chart.notes[0]
+            clock.return_value += timedelta(milliseconds=note.at)
+            tap = rhythm.Tap(round_id=song.round_id, index=0, lane=note.lane, offset_ms=note.at)
+            results = self.race(lambda _: minigames.tap_note(tap, "zh"))
+            self.assertTrue(all(r["grade"] == "perfect" for r in results))
+            clock.return_value = now + timedelta(seconds=song.duration_seconds)
+            finish = minigames.PlayRound(round_id=song.round_id, game_type="rhythm")
+            with self.sessions() as db:
+                coins = db.scalar(select(Character.coins))
+            results = self.race(lambda _: minigames.play_round(finish, "en"))
+            self.assertEqual({r.score for r in results}, {100})
+            self.assertEqual({r.character.coins for r in results}, {coins + 1})
 
     def test_competing_frames(self):
         photo = albumstory.save_photo("en")["photo"]["id"]

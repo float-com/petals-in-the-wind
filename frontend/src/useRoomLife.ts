@@ -5,6 +5,7 @@ import type { Language } from './copy'
 import { eligibleTales, scriptFor } from './cottageTales'
 import { duetAt, duetScript, pairedPieces, type Duet } from './furnitureDuets'
 import { activityScript, furnitureScript, type Furnishing, chooseActivity, greetingScript, rememberActivity, replyCue, stationActivity, type Cue, type RoomContext } from './lifeScene'
+import { invitations } from './roomInvites'
 import { lifeLines } from './lifeLines'
 import { saveStorageKey } from './saveStorage'
 import { teaOpening, type TeaChoice } from './firstTea'
@@ -100,6 +101,7 @@ export function useRoomLife(options: Options) {
   const [answerState, setAnswerState] = useState<AnswerState>()
   const program = useRef({
     steps: [] as Cue[], serial: 0, recent: [] as string[], deadline: Date.now() + 3000 + Math.random() * 5000,
+    inviteAt: Date.now() + 55_000 + Math.random() * 33_000, inviteIndex: Math.floor(Math.random() * invitations.length),
     storyAt: 0, tale: '', log: undefined as Log | undefined, away: 0,
     source: '' as '' | 'greeting' | 'routine' | 'manual' | 'tale' | 'tea',
     active: false, replying: false, consumed: '', camera: false, pendingAt: 0,
@@ -273,6 +275,7 @@ export function useRoomLife(options: Options) {
       if (state.pendingAt) {
         state.deadline += now - state.pendingAt
         if (state.storyAt) state.storyAt += now - state.pendingAt
+        state.inviteAt += now - state.pendingAt
         state.pendingAt = 0
       }
       if (!ctx) return
@@ -301,6 +304,12 @@ export function useRoomLife(options: Options) {
           return
         }
         state.storyAt = now + storyDelay()
+      }
+      if (!ctx.status.first_tea_pending && now >= state.inviteAt) {
+        const invitation = invitations[state.inviteIndex++ % invitations.length]
+        state.inviteAt = now + 150_000 + Math.random() * 110_000
+        start([{ invitation, ms: 12_000, action: 'welcome', point: { x: 50, y: 89 }, wisp: 'peek' }], 'routine')
+        return
       }
       const activity = chooseActivity(ctx, state.recent)
       const steps = activityScript(ctx, activity)

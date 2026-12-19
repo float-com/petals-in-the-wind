@@ -317,7 +317,7 @@ class GameRecord(Base):
         ),
         Index("ix_game_records_user_played", "user_id", "played_at"),
         CheckConstraint(
-            "game_type IN ('ghost', 'rps', 'blossom', 'memory')", name="game_records_type_valid"
+            "game_type IN ('ghost', 'rps', 'blossom', 'memory', 'rhythm')", name="game_records_type_valid"
         ),
         CheckConstraint(
             "score >= 0 AND coins_earned >= 0 AND exp_earned >= 0 AND hunger_earned >= 0",

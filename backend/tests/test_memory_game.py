@@ -79,7 +79,8 @@ class MemoryGameTests(TestCase):
         self.assertEqual(first.outcome, "win")
         self.assertEqual(replay.message, first.message_translations.zh)
         self.assertEqual(replay.character.coins, before.coins + 24)
-        self.assertEqual(minigames.get_today("en").games[-1].remaining, 4)
+        remaining = {item.game_type: item.remaining for item in minigames.get_today("en").games}
+        self.assertEqual(remaining["memory"], 4)
         self.assertIn("Played Plum Blossom Pairs", game.get_diary("en")[0].content)
         self.assertIn("梅花记忆翻翻乐", game.get_diary("zh")[0].content)
         with self.assertRaises(HTTPException):

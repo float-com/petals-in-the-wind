@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Clock3, Coins, Flower2, Gamepad2, Ghost, GalleryVerticalEnd, Sparkles, Star } from 'lucide-react'
+import { Clock3, Coins, Music2, Flower2, Gamepad2, Ghost, GalleryVerticalEnd, Sparkles, Star } from 'lucide-react'
 import type { GameControls } from './App'
 import { errorMessage, post, request } from './api'
 import { backgrounds, CharacterArt } from './art/CharacterArt'
 import type { Language } from './copy'
 import { comboAt, nextHand, type GameAllowance, type GameResult, type GameRound, type GameSubmission, type GameType, type MemoryRound, type Move, type Series, type TimedGame } from './gamesQuests'
+import type { Difficulty, RhythmRound } from './lanternPlay'
+import { LanternArt, LanternIntro, LanternGame, LanternResult } from './LanternGame'
 import MemoryBoard from './MemoryBoard'
 import { arcadeCopy } from './gamesQuestsCopy'
 import { useLanguage } from './i18n'
@@ -12,14 +14,16 @@ import { useSound } from './Sound'
 import { saveStorageKey } from './saveStorage'
 import './games-quests.css'
 
-const gameIcons = { ghost: Ghost, rps: Gamepad2, blossom: Flower2, memory: GalleryVerticalEnd }
-const games: GameType[] = ['ghost', 'rps', 'blossom', 'memory']
+const gameIcons = { ghost: Ghost, rps: Gamepad2, blossom: Flower2, memory: GalleryVerticalEnd, rhythm: Music2 }
+const games: GameType[] = ['rhythm', 'ghost', 'rps', 'blossom', 'memory']
 const moves: Move[] = ['rock', 'paper', 'scissors']
 
 type Phase =
   | { step: 'choose'; game: 'rps' }
   | { step: 'counting'; game: 'rps'; submission: Extract<GameSubmission, { game_type: 'rps' }>; until: number }
   | { step: 'timed'; game: TimedGame; round: GameRound; started: number; hits: string[] }
+  | { step: 'tune'; game: 'rhythm' }
+  | { step: 'song'; game: 'rhythm'; round: RhythmRound; started: number }
   | { step: 'memory'; game: 'memory'; round: MemoryRound }
   | { step: 'settling'; game: GameType }
   | { step: 'failed'; game: GameType; submission: GameSubmission }
@@ -93,7 +97,9 @@ export default function Games({ game }: { game: GameControls }) {
   }, [clockRunning])
 
   useEffect(() => {
-    if (phase) active.current?.focus()
+    if (!phase) return
+    active.current?.focus({ preventScroll: true })
+    active.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
   }, [phase?.step])
 
   useEffect(() => {
@@ -132,11 +138,15 @@ export default function Games({ game }: { game: GameControls }) {
     return number(Math.floor(seconds / 60)).padStart(2, zero) + ':' + number(seconds % 60).padStart(2, zero)
   }
 
-  async function start(id: GameType) {
+  async function start(id: GameType, difficulty?: Difficulty) {
     const status = allowed(id)
     if (locked.current || !status.allowance?.remaining || status.wait) return
     setRoundError(null)
     setSeries(undefined)
+    if (id === 'rhythm' && !difficulty) {
+      setPhase({ step: 'tune', game: id })
+      return
+    }
     if (id === 'rps') {
       setPhase({ step: 'choose', game: id })
       return
@@ -144,6 +154,12 @@ export default function Games({ game }: { game: GameControls }) {
     locked.current = true
     setStarting(id)
     try {
+      if (id === 'rhythm') {
+        const round = await post<RhythmRound>('/games/start',
+          { game_type: id, difficulty, request_id: playRequestId() }, requestLanguage.current)
+        setPhase({ step: 'song', game: id, round, started: performance.now() - round.elapsed_ms })
+        return
+      }
       if (id === 'memory') {
         const round = await post<MemoryRound>('/games/start', { game_type: id }, requestLanguage.current)
         setPhase({ step: 'memory', game: id, round })
@@ -238,6 +254,9 @@ export default function Games({ game }: { game: GameControls }) {
               <span>{text.challenge} · {text.you} {series.player} – {series.opponent} {copy.characterName}</span>
             </div>}
           </header>
+          {phase.step === 'tune' && <LanternIntro start={difficulty => void start('rhythm', difficulty)} busy={!!starting} leave={exit}/>}
+          {phase.step === 'song' && <LanternGame round={phase.round} started={phase.started} pending={!!game.pending}
+            onFinish={() => void settle({ game_type: 'rhythm', round_id: phase.round.round_id })}/>}
           {phase.step === 'memory' && <MemoryBoard initial={phase.round} onExit={exit} pending={!!game.pending}
             onFinish={() => void settle({ game_type: 'memory', round_id: phase.round.round_id })} />}
           {phase.step === 'timed' && (
@@ -284,8 +303,9 @@ export default function Games({ game }: { game: GameControls }) {
                   <MoveResult move={phase.result.move} label={text.yourMove} name={text.moves[phase.result.move]} />
                   <MoveResult move={phase.result.hutao_move} label={text.herMove} name={text.moves[phase.result.hutao_move]} />
                 </div>
-              ) : <p className="arcade-result-points">{phase.game === 'memory' ? text.pairs : text.points} <strong>{number(phase.result.score)}</strong>
+              ) : <p className="arcade-result-points">{phase.game === 'memory' ? text.pairs : phase.game === 'rhythm' ? text.score : text.points} <strong>{number(phase.result.score)}</strong>
                 {phase.game !== 'memory' && <> · {text.best} <strong>{number(phase.result.best_combo)}</strong></>}</p>}
+              {phase.result.grades && <LanternResult grades={phase.result.grades}/>}
               <dl className="arcade-rewards">
                 <div><dt><Coins size={16} aria-hidden="true" />{text.coins}</dt><dd>+{number(phase.result.coins_earned)}</dd></div>
                 <div><dt><Sparkles size={16} aria-hidden="true" />{text.exp}</dt><dd>+{number(phase.result.exp_earned)}</dd></div>
@@ -298,17 +318,17 @@ export default function Games({ game }: { game: GameControls }) {
             </div>
             <CharacterArt outfit={game.character?.outfit} pose={phase.result.outcome === 'win' ? 'heart' : 'shy'} className="arcade-hutao" />
           </div>}
-          {phase.step === 'result' && roundError && <p className="inline-error" role="alert">{errorMessage(roundError.cause, language)}</p>}
+          {(phase.step === 'result' || phase.step === 'tune') && roundError && <p className="inline-error" role="alert">{errorMessage(roundError.cause, language)}</p>}
         </section>
       )}
       {!phase && roundError && <p className="inline-error" role="alert">{errorMessage(roundError.cause, language)}</p>}
       {(!available && !loadError) && <p className="empty-state" role="status">{text.loading}</p>}
       <div className="arcade-card-grid">
-        {games.map(id => {
+        {games.filter(id => id !== 'rhythm' || (phase?.step !== 'tune' && phase?.step !== 'song')).map(id => {
           const Icon = gameIcons[id]
           const { allowance, wait } = allowed(id)
           return <article key={id} className={'surface arcade-card arcade-' + id}>
-            <span className="arcade-emblem" aria-hidden="true"><Icon size={27} /></span>
+            {id === 'rhythm' ? <LanternArt/> : <span className="arcade-emblem" aria-hidden="true"><Icon size={27} /></span>}
             <h2>{text.games[id].name}</h2>
             <p>{text.games[id].rules}</p>
             {(id === 'blossom' || id === 'ghost') && <p>{text.comboHint}</p>}

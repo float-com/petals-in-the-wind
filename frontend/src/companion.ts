@@ -1,3 +1,4 @@
+import { requestId } from './requestId'
 import { useEffect, useRef, useState } from 'react'
 import { errorMessage, post, request, RequestError, type Character } from './api'
 import type { Language } from './copy'
@@ -31,15 +32,6 @@ export interface LifeStatus {
 }
 export type Reply = 'busy' | 'home'
 export interface Arrival { visit: string; greeting: Greeting }
-
-// randomUUID is unavailable on a phone connected over plain LAN HTTP.
-function visitId() {
-  if (crypto.randomUUID) return crypto.randomUUID()
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = (bytes[6] & 15) | 64
-  bytes[8] = (bytes[8] & 63) | 128
-  return Array.from(bytes, (n, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + n.toString(16).padStart(2, '0')).join('')
-}
 
 export function useCompanion(character: Character | null, language: Language, isActive: () => boolean, seed?: LifeStatus) {
   const [status, setStatus] = useState<LifeStatus | undefined>(seed)
@@ -92,7 +84,7 @@ export function useCompanion(character: Character | null, language: Language, is
     function enter() {
       if (!isActive() || document.hidden || activeVisit.current) return
       setArrival(undefined)
-      const visit = visitId()
+      const visit = requestId()
       activeVisit.current = visit
       let accepted = false
       let entering = false
@@ -161,7 +153,7 @@ export function useCompanion(character: Character | null, language: Language, is
   async function makePromise(kind: PromiseKind) {
     if (!isActive()) throw new DOMException('Game session is closed', 'AbortError')
     // Preserve the same key for a manual retry after a lost response.
-    const note = pendingNote.current?.kind === kind ? pendingNote.current : { kind, request_id: visitId() }
+    const note = pendingNote.current?.kind === kind ? pendingNote.current : { kind, request_id: requestId() }
     pendingNote.current = note
     try {
       const next = await post<LifeStatus>('/life/promise', note, language)

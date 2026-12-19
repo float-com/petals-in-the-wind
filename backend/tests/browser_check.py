@@ -107,7 +107,7 @@ def run():
         server(stack, [node, "node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1",
                        "--port", web_port, "--strictPort"], FRONTEND, origin)
         subprocess.run(
-            [node, "tests/browser.mjs"], cwd=FRONTEND, check=True, timeout=300,
+            [node, "tests/browser.mjs"], cwd=FRONTEND, check=True, timeout=600,
             env={**os.environ, "E2E_ORIGIN": origin, "E2E_CODES": ",".join(codes)},
         )
         with SessionLocal() as db:

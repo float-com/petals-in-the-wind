@@ -2,6 +2,7 @@
 
 import unittest
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 from unittest.mock import patch
 
 from app import almanac, game, quests, shop
@@ -47,7 +48,7 @@ class LifeActivityTests(unittest.TestCase):
 
     def buy(self, *codes):
         for code in codes:
-            shop.buy_item(shop.ShopRequest(code=code), "en")
+            shop.buy_item(shop.ShopRequest(request_id=uuid4(), code=code), "en")
 
     def test_routes_quest_pool_and_utc_decay(self):
         paths = app.openapi()["paths"]
@@ -222,12 +223,12 @@ class LifeActivityTests(unittest.TestCase):
         ):
             self.buy("seed", "sugar", "sugar", "hawthorn", "hawthorn")
             life.harvest(self.plant_and_age(1, 12), "en")
-        self.reject(life.cook, life.CookRequest(recipe="plum_tea"), "en")
+        self.reject(life.cook, life.CookRequest(recipe="plum_tea", after_id=0), "en")
         self.assertEqual(life.garden_status("en")["bag"]["plum"], 3)
         self.buy("water", "seed", "sugar", "hawthorn")
         life.harvest(self.plant_and_age(2, 12), "zh")
         for recipe in life.RECIPES:
-            body = life.CookRequest(recipe=recipe)
+            body = life.CookRequest(recipe=recipe, after_id=life.garden_status("en")["last_recipe_id"])
             life.cook(body, "en")
             self.reject(life.cook, body, "en")
             remaining = life.garden_status("en")["cooking"]["seconds"]
@@ -238,8 +239,8 @@ class LifeActivityTests(unittest.TestCase):
             code = "homemade_" + recipe
             for locale in ("en", "zh"):
                 self.assertEqual(life.garden_status(locale)["bag"][code], 1)
-            self.reject(shop.buy_item, shop.ShopRequest(code=code), "en")
-            state = shop.use_item(shop.ShopRequest(code=code), "en").character
+            self.reject(shop.buy_item, shop.ShopRequest(request_id=uuid4(), code=code), "en")
+            state = shop.use_item(shop.ShopRequest(request_id=uuid4(), code=code), "en").character
             self.assertIn(state.message, bundle("en")["homemade"][recipe])
             self.assertEqual(life.garden_status("zh")["bag"][code], 0)
         self.assertTrue(all(q.completed for q in quests.get_today("en").quests))
@@ -266,12 +267,11 @@ class LifeActivityTests(unittest.TestCase):
             self.assertEqual(item["name"], bundle(locale)["gardenUI"]["snow_plum"])
         with self.sessions.begin() as session:
             life.receive(session, self.uid, code, 2)
-        feed = shop.ShopRequest(code=code)
         for episode, locale in enumerate(("en", "zh", "en")):
             with self.sessions.begin() as session:
                 c = session.scalar(select(Character))
                 c.cooldown_until, c.hunger, c.mood = {}, 31, 44
-            state = shop.use_item(feed, locale).character
+            state = shop.use_item(shop.ShopRequest(request_id=uuid4(), code=code), locale).character
             self.assertEqual((state.hunger, state.mood), (49, 54))
             self.assertEqual(state.message, bundle(locale)["homemade"]["snow_plum"][episode])
         for locale in ("en", "zh"):
@@ -285,7 +285,7 @@ class LifeActivityTests(unittest.TestCase):
             body = life.StartRequest(type=kind)
             order = life.start(body, "en")
             self.reject(life.start, body, "zh")
-            self.reject(life.claim, "en")
+            self.reject(life.claim, "en", life.ClaimRequest(id=order["id"]))
             status = life.today("en")["order"]
             self.assertEqual(status["id"], order["id"])
             self.assertEqual(
@@ -299,7 +299,7 @@ class LifeActivityTests(unittest.TestCase):
             result = life.claim("en", life.ClaimRequest(id=order["id"]))
             self.assertEqual(result["reward_coins"], (40, 25, 60)[index])
             self.assertIn(result["character"].message, game.get_diary("en")[0].content)
-            self.reject(life.claim, "en")
+            self.reject(life.claim, "en", life.ClaimRequest(id=order["id"]))
         self.reject(life.start, body, "zh")
         c = result["character"]
         self.assertEqual(c.coins, 800 + 40 + 25 + 60 + 80)

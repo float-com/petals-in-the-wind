@@ -1,6 +1,7 @@
 from datetime import datetime
 from random import choice
 from typing import Literal
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -17,6 +18,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from .db import Base, SessionLocal
 from .gallery import wall_view
 from .models import FlowerBox
+from .receipts import reserve
 from .game import change_stats, finish_action, load_game, record_activity, snapshot, start_cooldown
 from .game_text import say
 from .i18n import Locale, RequestLocale
@@ -65,8 +67,12 @@ class RoomLayout(Base):
     )
 
 
-class ShopRequest(BaseModel):
+class ItemCode(BaseModel, extra="forbid"):
     code: str = Field(min_length=1, max_length=32)
+
+
+class ShopRequest(ItemCode):
+    request_id: UUID
 
 
 class ShopItemView(BaseModel):
@@ -87,7 +93,7 @@ class ShopActionView(BaseModel):
     character: CharacterView
 
 
-class LayoutRequest(ShopRequest):
+class LayoutRequest(ItemCode):
     placed: bool = Field(strict=True)
     x: int | None = Field(None, ge=0, le=100, strict=True)
     y: int | None = Field(None, ge=0, le=100, strict=True)
@@ -203,6 +209,8 @@ def buy_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
         raise HTTPException(409, bundle(locale)["gardenUI"]["invalid"])
     with SessionLocal.begin() as session:
         character = load_game(session)
+        if not reserve(session, character.user_id, request.request_id, "buy", request.code, locale):
+            return ShopActionView(character=snapshot(session, character, locale=locale))
         ensure_starter_furniture(session, character.user_id)
         item = inventory_item(session, character.user_id, request.code)
         if product.item_type == "furniture" and item is not None and item.owned:
@@ -258,6 +266,8 @@ def use_item(request: ShopRequest, locale: RequestLocale) -> ShopActionView:
         )
     with SessionLocal.begin() as session:
         character = load_game(session)
+        if not reserve(session, character.user_id, request.request_id, "use", request.code, locale):
+            return ShopActionView(character=snapshot(session, character, locale=locale))
         item = inventory_item(session, character.user_id, request.code)
         if item is None or not item.owned:
             raise HTTPException(

@@ -37,7 +37,7 @@ class AlbumStoryTests(unittest.TestCase):
             albumstory.save_photo("zh", token)["photo"]["id"], saved["photo"]["id"]
         )
         for _ in range(4):
-            albumstory.save_photo("en")
+            albumstory.save_photo("en", albumstory.PhotoRequest(token=uuid4()))
         photos = albumstory.list_photos()["photos"]
         self.assertEqual(len(photos), 5)
 
@@ -56,19 +56,19 @@ class AlbumStoryTests(unittest.TestCase):
         star(photos[0])
         self.assertEqual(len(albumstory.list_photos()["photos"]), 4)
         self.assertEqual(albumstory.list_photos()["taken"], 5)
-        for request in (None, token):
+        for request in (albumstory.PhotoRequest(token=uuid4()), token):
             with self.assertRaises(HTTPException) as rejected:
                 albumstory.save_photo("en", request)
-            self.assertEqual(rejected.exception.status_code, 404 if request else 409)
+            self.assertEqual(rejected.exception.status_code, 404 if request == token else 409)
 
     def test_tenth_photo_award_counts_deleted_cards_and_cannot_repeat(self):
         for _ in range(5):
-            albumstory.delete_photo(albumstory.save_photo("en")["photo"]["id"], "en")
+            albumstory.delete_photo(albumstory.save_photo("en", albumstory.PhotoRequest(token=uuid4()))["photo"]["id"], "en")
         with self.sessions.begin() as session:
             for row in session.scalars(select(albumstory.Photo)):
                 row.date = game.local_date() - timedelta(days=1)
         for _ in range(4):
-            albumstory.save_photo("en")
+            albumstory.save_photo("en", albumstory.PhotoRequest(token=uuid4()))
         token = albumstory.PhotoRequest(token=uuid4())
         tenth = albumstory.save_photo("en", token)["character"]
         self.assertIn("photo10", [a.code for a in tenth.achievements])

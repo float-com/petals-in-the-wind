@@ -224,6 +224,16 @@ class WallGallery(Base):
     edits: Mapped[int] = mapped_column(default=0)
 
 
+class SpendReceipt(Base):
+    __tablename__ = "spend_receipts"
+    __table_args__ = (Index("spends_recent", "user_id", "created_at"),)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    operation: Mapped[str] = mapped_column(String(16))
+    item: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class StoryTrail(Base):
     __tablename__ = "story_trails"
     __table_args__ = (CheckConstraint(

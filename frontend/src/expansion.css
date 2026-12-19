@@ -17,13 +17,30 @@
 @media (max-width: 520px) {
   .shop-section-heading > div { gap: 8px; }
   .shop-section-heading > div a { padding-inline: 10px; background: #fff6e7; border-radius: 12px; }
-  .shop-card-actions button { flex: 1; min-height: 44px; }
 }
 .shop-section-heading a, .room-tray a { color: var(--berry); font-size: 13px; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 .shop-card { display: flex; flex-direction: column; gap: 9px; }
 .shop-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .shop-price { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 8px; background: #f8ebce; color: #78501b; font-size: 13px; font-weight: 800; }
-.shop-owned { color: var(--soft-ink); font-size: 13px; margin-top: auto; }
+.shop-owned {
+  display: inline-flex;
+  gap: 5px;
+  align-self: flex-start;
+  align-items: center;
+  min-height: 26px;
+  color: var(--soft-ink);
+  font-size: 13px;
+  margin-top: auto;
+  font-variant-numeric: tabular-nums;
+}
+.shop-owned[data-updated="true"] {
+  border-radius: 8px;
+  padding: 2px 8px;
+  background: #e6f0de;
+  color: #3d5937;
+  font-weight: 750;
+}
+.shop-owned svg { flex-shrink: 0; }
 .shop-card-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .shop-card .primary-button:disabled { background: #e4dcd8; border-color: #e4dcd8; color: #645454; opacity: 1; }
 
@@ -85,4 +102,4 @@
 .preview-plum_bonsai, .preview-water, .preview-seed, .preview-tanghulu { background: radial-gradient(ellipse at 50% 75%, #fff8e8, #dce9d9 80%); }
 .preview-red_lantern, .preview-rug, .preview-ghost_plush, .preview-milk_tea { background: radial-gradient(ellipse at 50% 75%, #fff1df, #f1d8d6 80%); }
 .shop-card, .shop-card h3 { min-width: 0; overflow-wrap: anywhere; }
-.shop-card-actions button { max-width: 100%; white-space: normal; }
+.shop-card-actions button { flex: 1 1 auto; max-width: 100%; min-height: 44px; white-space: normal; }

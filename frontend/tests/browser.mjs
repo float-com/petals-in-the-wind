@@ -181,7 +181,7 @@ async function decorate(page) {
   assert.equal(moved.x, saved.request().postDataJSON().x)
   await page.locator('.scene-decorate').click()
   const data = { code: 'red_lantern' }
-  assert.equal((await page.request.post('/api/shop/buy', { data })).status(), 200)
+  assert.equal((await page.request.post('/api/shop/buy', { data: { ...data, request_id: crypto.randomUUID() } })).status(), 200)
   const placed = await page.request.post('/api/room/layout', { data: { ...data, placed: true } })
   assert.equal(placed.status(), 200)
   for (const code of ['plum_bonsai', 'wooden_table', 'bookshelf']) {
@@ -448,6 +448,36 @@ async function card(page) {
   await capture(page, 'card')
 }
 
+async function receiptRetry(page) {
+  const current = async () => (await (await page.request.get('/api/shop')).json())
+    .items.find(item => item.code === 'seed').owned
+  const count = await current()
+  // Lose the first successful acknowledgment in this page only.
+  await page.evaluate(() => {
+    const original = window.fetch.bind(window)
+    window.spendReceipts = []
+    window.fetch = async (...args) => {
+      const response = await original(...args)
+      if (args[0] === '/api/shop/buy' && response.ok) {
+        window.spendReceipts.push(JSON.parse(args[1].body).request_id)
+        if (window.spendReceipts.length === 1) throw new TypeError('Acknowledgment lost')
+        window.fetch = original
+      }
+      return response
+    }
+  })
+  const item = page.locator('.shop-card:has(.preview-seed)')
+  const updated = page.waitForResponse(r => r.request().method() === 'GET' && r.url().endsWith('/api/shop'))
+  await item.locator('button').first().click()
+  await updated
+  const ids = await page.evaluate(() => window.spendReceipts)
+  assert.equal(ids.length, 2)
+  assert.equal(ids[0], ids[1])
+  assert.match(ids[0], /^[a-f0-9-]{36}$/)
+  await item.locator('.shop-owned[data-updated=true]').waitFor()
+  assert.equal(await current(), count + 1)
+}
+
 async function feedback(page) {
   await menu(page)
   await page.locator('.beta-feedback-trigger').click()
@@ -494,7 +524,7 @@ async function framePhotos(page, first) {
   await submit(page, '.wall-actions [data-side=left]', 'room/wall')
   await page.locator('.wall-actions [data-side=left][data-mounted]').waitFor()
   const { player } = await (await page.request.get('/api/auth/status')).json()
-  const card = (await (await page.request.post('/api/photos/save', { data: {} })).json()).photo
+  const card = (await (await page.request.post('/api/photos/save', { data: { token: crypto.randomUUID() } })).json()).photo
   const original = await (await page.request.get('/api/photos/' + first.id + '/image')).body()
   const key = 'hutao.save.' + player + '.photo.' + card.token
   await page.evaluate(([name, data]) => localStorage.setItem(name, data),
@@ -641,6 +671,7 @@ async function check(browser, viewport, lang, code) {
     if (['/shop', '/outing', '/garden', '/kitchen', '/album', '/games', '/collection', '/diary'].includes(route)) {
       await capture(page, route.slice(1))
     }
+    if (route === '/shop') await receiptRetry(page)
     if (route === '/chat') await poetry(page)
     if (route === '/games') await games(page)
     if (route === '/story') await fireflyBook(page)

@@ -155,7 +155,17 @@ export async function request<T>(path: string, options: RequestOptions & { respo
     : sessionSignal ?? options.signal
   options.signal?.throwIfAborted()
   try {
-    const response = await fetch('/api' + path, { ...init, headers, signal })
+    const send = () => fetch('/api' + path, { ...init, headers, signal })
+    let response: Response
+    try {
+      response = await send()
+    } catch (error) {
+      // Replay the exact receipt once if the connection dropped before acknowledgment.
+      const receipted = ['/shop/buy', '/shop/use', '/ghost/feed'].includes(path)
+      if (!receipted || init.method !== 'POST' || typeof init.body !== 'string' ||
+        !(error instanceof TypeError) || signal?.aborted || options.signal?.aborted) throw error
+      response = await send()
+    }
     options.signal?.throwIfAborted()
     signal?.throwIfAborted()
     if (response.status === 401) session?.onUnauthorized()

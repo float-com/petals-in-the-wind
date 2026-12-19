@@ -306,21 +306,21 @@ class LifeTests(unittest.TestCase):
         game.get_character("zh")
         with self.db.begin() as db:
             db.scalar(select(Character)).coins = 200
-        gift = shop.ShopRequest(code="plum_hairpin")
+        gift = shop.ShopRequest(request_id=uuid4(), code="plum_hairpin")
         shop.buy_item(gift, "zh")
         self.assertFalse(
             any(m["kind"] == "gift" for m in life.memories("en")["memories"])
         )
-        shop.use_item(gift, "zh")
+        shop.use_item(shop.ShopRequest(code=gift.code, request_id=uuid4()), "zh")
         with self.assertRaises(HTTPException):
-            shop.use_item(gift, "zh")
+            shop.use_item(shop.ShopRequest(code=gift.code, request_id=uuid4()), "zh")
         self.assertIn("梅花发卡", chat.save_turn("还记得我的第一份礼物吗？", "en").text)
         self.assertIn("gift", life.status("zh")["categories"])
         game.feed("zh")
         with self.assertRaises(HTTPException):
             game.feed("zh")
         letters.save_letter(letters.LetterRequest(chapter=6, action="b"), "en")
-        albumstory.save_photo("zh")
+        albumstory.save_photo("zh", albumstory.PhotoRequest(token=uuid4()))
         state = life.status("zh")
         self.assertEqual(state["days"], 1)
         self.assertEqual(

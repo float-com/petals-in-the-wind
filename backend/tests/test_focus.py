@@ -25,7 +25,8 @@ class StudyTests(unittest.TestCase):
         clock.now.side_effect = lambda zone: self.now
 
     def command(self, state, action, locale="en"):
-        return focus.control(focus.Command(action=action, **state), locale)
+        command = focus.Command(action=action, token=state["token"], revision=state["revision"])
+        return focus.control(command, locale)
 
     def stats(self):
         with self.sessions() as session:

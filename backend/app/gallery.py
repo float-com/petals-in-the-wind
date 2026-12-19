@@ -18,7 +18,7 @@ class WallRequest(BaseModel):
     left: PhotoId | None
     right: PhotoId | None
     rail: Literal["sides", "beam"]
-    revision: int = Field(ge=0, strict=True)
+    revision: int = Field(ge=0, le=2**31 - 1, strict=True)
 
 
 def photo_view(row):

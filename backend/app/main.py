@@ -26,7 +26,7 @@ if auth.invite_required():
 app = FastAPI(
     title="Little Hu Tao / 小胡桃养成所",
     description="A cozy single-player virtual pet game. / 单人陪伴养成游戏。",
-    version="4.2.0",
+    version="4.3.0",
 )
 app.middleware("http")(auth.authenticate)
 app.include_router(auth.router)
@@ -89,12 +89,13 @@ async def localized_validation(
                 issue["type"],
                 ("A request field is invalid.", "有一项请求内容不符合要求。"),
             )
-        if request.url.path in {"/api/feedback", "/api/blessings"}:
-            details.append({
-                "type": issue["type"], "loc": ["body"], "msg": messages[locale_index],
-            })
-        else:
-            details.append({**issue, "msg": messages[locale_index]})
+        # Keep invalid input, unknown key names and raw exceptions out of the response.
+        location = issue["loc"][0] if issue["loc"] else "body"
+        details.append({
+            "type": issue["type"],
+            "loc": [location if location in {"path", "query", "header", "cookie"} else "body"],
+            "msg": messages[locale_index],
+        })
     return JSONResponse(status_code=422, content={"detail": jsonable_encoder(details)})
 
 

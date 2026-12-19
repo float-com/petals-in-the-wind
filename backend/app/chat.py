@@ -7,7 +7,7 @@ from random import choice, uniform
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -267,10 +267,18 @@ STANDALONE_CLUES = {
 }
 
 
-class ChatInput(BaseModel):
+class ChatInput(BaseModel, extra="forbid"):
     message: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
     ]
+
+    @field_validator("message")
+    @classmethod
+    def valid_text(cls, value: str) -> str:
+        if "\0" in value:
+            raise ValueError("Invalid text")
+        value.encode("utf-8")
+        return value
 
 
 class ChatMessage(BaseModel):

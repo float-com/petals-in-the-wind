@@ -1,0 +1,5 @@
+.opening { display:grid; place-content:center; justify-items:center; gap:14px; min-height:100vh; background:#fbf5eb; color:#7b3b50; font:600 17px Georgia, "KaiTi", serif }
+.opening svg { background:#91465a; color:#fff0d3; padding:14px; border-radius:22px; box-shadow:0 8px 26px #9842602b }
+.opening a { color:inherit; font-size:14px; animation:offer-reload 10s step-end }
+@keyframes offer-reload { from { visibility:hidden } to { visibility:visible } }
+@media (prefers-reduced-motion: reduce) { .opening a { animation: none } }

@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from math import ceil
 from random import choice, random, randrange
 from typing import Literal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -10,6 +10,7 @@ from sqlalchemy import DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from . import game
+from .receipts import reserve
 from .db import Base, SessionLocal
 from .i18n import Locale, RequestLocale
 from .life_records import participate, remember, utc
@@ -215,7 +216,8 @@ class Rename(BaseModel):
     name: str
 
 
-class Feed(BaseModel):
+class Feed(BaseModel, extra="forbid"):
+    request_id: UUID
     food: Literal["cookie", "plum_cake"] = "cookie"
 
 
@@ -239,11 +241,12 @@ def rename(body: Rename, locale: RequestLocale):
 
 
 @router.post("/ghost/feed")
-def feed(locale: RequestLocale, body: Feed | None = None):
-    body = body or Feed()
+def feed(locale: RequestLocale, body: Feed):
     with SessionLocal.begin() as session:
         c = game.load_game(session)
         pet = pet_for(session, c)
+        if not reserve(session, c.user_id, body.request_id, "ghost_feed", body.food, locale):
+            return {"character": game.snapshot(session, c, locale=locale), **ghost_view(session, pet, locale)}
         now = datetime.now(UTC)
         left = feeds_left(pet, now)
         if left <= 0:

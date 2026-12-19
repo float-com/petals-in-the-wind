@@ -91,8 +91,8 @@ class PlayRound(BaseModel, extra="forbid"):
     @model_validator(mode="after")
     def matches_game_type(self) -> "PlayRound":
         if self.game_type == "rps":
-            if self.move is None or self.hits or self.round_id is not None:
-                raise ValueError("This game requires a move.")
+            if self.move is None or self.request_id is None or self.hits or self.round_id is not None:
+                raise ValueError("This game requires a move and a request ID.")
         elif (
             self.round_id is None
             or (self.game_type in ("memory", "rhythm") and self.hits)
@@ -465,34 +465,33 @@ def play_round(request: PlayRound, locale: RequestLocale) -> RoundResult:
         now = now_utc()
         other: Move | None = None
         if kind == "rps":
-            assert request.move is not None
-            request_id = request.request_id.hex if request.request_id else None
-            if request_id is not None:
-                prior = session.scalar(
-                    select(GameRecord).where(
-                        GameRecord.user_id == character.user_id,
-                        GameRecord.request_id == request_id,
-                    )
+            assert request.move is not None and request.request_id is not None
+            request_id = request.request_id.hex
+            prior = session.scalar(
+                select(GameRecord).where(
+                    GameRecord.user_id == character.user_id,
+                    GameRecord.request_id == request_id,
                 )
-                if prior is not None:
-                    if prior.player_move != request.move or prior.hutao_move is None:
-                        raise HTTPException(
-                            409,
-                            say(
-                                locale,
-                                "这局已经用另一个手势结算啦。",
-                                "This round was already settled with a different move.",
-                            ),
-                        )
-                    return round_result(
-                        kind,
-                        prior,
-                        resolve_rps(request.move, prior.hutao_move).outcome,
-                        game.snapshot(session, character, locale=locale),
-                        locale,
-                        move=request.move,
-                        hutao_move=prior.hutao_move,
+            )
+            if prior is not None:
+                if prior.player_move != request.move or prior.hutao_move is None:
+                    raise HTTPException(
+                        409,
+                        say(
+                            locale,
+                            "这局已经用另一个手势结算啦。",
+                            "This round was already settled with a different move.",
+                        ),
                     )
+                return round_result(
+                    kind,
+                    prior,
+                    resolve_rps(request.move, prior.hutao_move).outcome,
+                    game.snapshot(session, character, locale=locale),
+                    locale,
+                    move=request.move,
+                    hutao_move=prior.hutao_move,
+                )
             require_available(
                 today_limits(session, character.user_id, now)[kind], locale
             )

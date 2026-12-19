@@ -29,7 +29,7 @@ class PoetryBook(Base):
 
 class Answer(BaseModel, extra="forbid"):
     kind: Kind
-    turn: int = Field(strict=True, ge=0)
+    turn: int = Field(strict=True, ge=0, le=2**31 - 1)
     choice: int = Field(strict=True, ge=0, le=2)
 
 

@@ -1,3 +1,4 @@
+import { requestId } from './requestId'
 import { useEffect, useRef, useState } from 'react'
 import { X, Pencil, Cookie, Gamepad2 } from 'lucide-react'
 import type { GameControls } from './App'
@@ -142,8 +143,8 @@ export function GhostCorner({ game, onName, onLevel, cue, flight, seed }: {
         </div>
         <b>{ui.feed} · {pet.feeds} / 3</b>
         <div className="wisp-feeding">
-          <button className="secondary-button" disabled={!pet.feeds || !!game.pending || (game.character?.coins ?? 0)<5} onClick={() => act('feed',{food:'cookie'})}><Cookie size={15}/>{ui.cookie}</button>
-          <button className="secondary-button" disabled={!pet.feeds || !!pet.cakes || !!game.pending} onClick={() => act('feed',{food:'plum_cake'})}>{ui.cake} ×{pet.cakes}</button>
+          <button className="secondary-button" disabled={!pet.feeds || !!game.pending || (game.character?.coins ?? 0)<5} onClick={() => act('feed',{request_id: requestId(), food:'cookie'})}><Cookie size={15}/>{ui.cookie}</button>
+          <button className="secondary-button" disabled={!pet.feeds || !!pet.cakes || !!game.pending} onClick={() => act('feed',{request_id: requestId(), food:'plum_cake'})}>{ui.cake} ×{pet.cakes}</button>
         </div>
         <small>{ui.bonus}</small>
         <div className="wisp-play">

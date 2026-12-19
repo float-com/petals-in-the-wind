@@ -109,6 +109,20 @@ class PhotoStorageTests(unittest.TestCase):
         with patch.object(albumstory, "local_date", return_value=albumstory.local_date() + timedelta(days=1)):
             self.assertEqual(self.client.post(url, json=body | {"revision": 25}).json()["revision"], 26)
 
+    def test_extended_webp_requires_one_consistent_canvas_before_decode(self):
+        for lossless in (False, True):
+            buffer = BytesIO()
+            Image.new("RGBA", (8, 6), (40, 12, 75, 80)).save(buffer, "WEBP", lossless=lossless)
+            photo_store.validate_webp(buffer.getvalue(), "zh")
+        frame = webp()[12:]
+        for chunks in (frame[:5], frame[:-2], frame * 2,
+                       b"VP8X" + (10).to_bytes(4, "little") + bytes(10) + frame):
+            data = b"RIFF" + (len(chunks) + 4).to_bytes(4, "little") + b"WEBP" + chunks
+            with patch.object(photo_store.Image, "open") as decoder:
+                self.assertEqual(self.upload(self.shot, data).status_code, 422)
+                decoder.assert_not_called()
+        self.assertEqual(self.client.get("/api/photos/list").json()["taken"], 0)
+
     def test_migrate_then_delete(self):
         card = self.client.post("/api/photos/save", json={"token": str(uuid4())}).json()["photo"]
         self.assertFalse(card["has_image"])

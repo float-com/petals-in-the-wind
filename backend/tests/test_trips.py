@@ -1,5 +1,6 @@
 import unittest
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 from unittest.mock import patch
 
 from app import game, main, trips
@@ -133,14 +134,14 @@ class TripsTests(unittest.TestCase):
         self.rejected(trips.rename, trips.Rename(name="  "), "en")
         trips.rename(trips.Rename(name="Echo"), "en")
         self.assertEqual(trips.status("zh")["name"], "Echo")
-        self.rejected(trips.feed, "zh", trips.Feed(food="plum_cake"))
+        self.rejected(trips.feed, "zh", trips.Feed(request_id=uuid4(), food="plum_cake"))
         for _ in range(3):
-            state = trips.feed("en")
+            state = trips.feed("en", trips.Feed(request_id=uuid4()))
         self.assertEqual((state["level"], state["exp"], state["feeds"]), (2, 0, 0))
         self.assertEqual(
             (state["character"].coins, state["character"].intimacy), (85, 26)
         )
-        self.rejected(trips.feed, "en")
+        self.rejected(trips.feed, "en", trips.Feed(request_id=uuid4()))
         self.rejected(trips.play, "en")
         self.advance(days=1)
         with self.sessions.begin() as session:
@@ -150,7 +151,7 @@ class TripsTests(unittest.TestCase):
                     ShopItem(user_id=1, item_type="food", item_code=code, owned=1)
                 )
         for count in (1, 0):
-            state = trips.feed("en", trips.Feed(food="plum_cake"))
+            state = trips.feed("en", trips.Feed(request_id=uuid4(), food="plum_cake"))
             self.assertEqual(state["cakes"], count)
             self.assertEqual(state["character"].coins, 135)
         self.assertEqual(state["level"], 3)

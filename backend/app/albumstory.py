@@ -1,9 +1,9 @@
 from datetime import UTC, datetime
 from typing import Literal
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 from sqlalchemy import func, select
 from starlette.concurrency import run_in_threadpool
 
@@ -11,7 +11,7 @@ from . import photo_store
 from .chapters import unlock_branches
 from .db import SessionLocal
 from .game import load_game, local_date, lock_player, record_activity, snapshot
-from .gallery import DAILY_CHANGES, WallRequest, photo_view, take_down, wall_view
+from .gallery import DAILY_CHANGES, PhotoId, WallRequest, photo_view, take_down, wall_view
 from .i18n import RequestLocale
 from .life_records import participate, remember
 from .models import Photo, StoryEnding, WallGallery
@@ -21,16 +21,16 @@ from .v2progress import calendar_day, mark
 router = APIRouter(prefix="/api", tags=["album and stories"])
 
 
-class PhotoRequest(BaseModel):
-    token: UUID | None = None
+class PhotoRequest(BaseModel, extra="forbid"):
+    token: UUID
 
 
-class FavoriteRequest(BaseModel):
-    id: int
-    favorite: bool
+class FavoriteRequest(BaseModel, extra="forbid"):
+    id: PhotoId
+    favorite: StrictBool
 
 
-class StoryRequest(BaseModel):
+class StoryRequest(BaseModel, extra="forbid"):
     chapter: Literal[4, 5]
     branch: Literal["a", "b"]
 
@@ -59,8 +59,8 @@ def list_photos():
 
 
 @router.post("/photos/save")
-def save_photo(locale: RequestLocale, body: PhotoRequest | None = None):
-    return _save_photo(locale, (body and body.token) or uuid4())
+def save_photo(locale: RequestLocale, body: PhotoRequest):
+    return _save_photo(locale, body.token)
 
 
 @router.put("/photos/capture/{token}")

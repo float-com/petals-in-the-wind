@@ -1,4 +1,6 @@
-import { Apple, Armchair, Sprout, Coins, Gift } from 'lucide-react'
+import { requestId } from './requestId'
+import { useState } from 'react'
+import { Apple, Armchair, Sprout, Coins, Gift, Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { GameControls } from './App'
 import type { Character } from './api'
@@ -22,9 +24,14 @@ export default function Shop({ game }: { game: GameControls }) {
   const { gardenUI } = useV2()
   const { data, error, refresh } = useLocalizedData<ShopCatalog>('/shop')
 
-  async function transact(action: 'buy' | 'use', code: string) {
-    const result = await game.mutateWithResult<{ character: Character }>('/shop/' + action, { code })
-    if (result) refresh()
+  const [lastReceipt, setLastReceipt] = useState<{ code: string; before: number }>()
+
+  async function transact(action: 'buy' | 'use', code: string, before: number) {
+    const result = await game.mutateWithResult<{ character: Character }>('/shop/' + action, { code, request_id: requestId() })
+    if (result) {
+      setLastReceipt({ code, before })
+      refresh()
+    }
   }
 
   const relatedLink: Partial<Record<ItemType, { url: string; label: string }>> = {
@@ -51,6 +58,7 @@ export default function Shop({ game }: { game: GameControls }) {
             </div>
             <div className="feature-grid">
               {data.items.filter(item => item.item_type === id && (item.price > 0 || id === 'furniture')).map(item => {
+                const updated = lastReceipt?.code === item.code && item.owned !== lastReceipt.before
                 const furnitureOwned = id === 'furniture' && item.owned > 0
                 const affordable = !!game.character && game.character.coins >= item.price
                 const price = copy.common.coinAmount(number(item.price), item.price === 1)
@@ -67,12 +75,15 @@ export default function Shop({ game }: { game: GameControls }) {
                         : <span className="shop-price" title={price}><Coins size={15} aria-hidden="true" />{number(item.price)}</span>}
                     </div>
                     <p className="feature-description">{item.description}</p>
-                    <p className="shop-owned">{shop.owned(number(item.owned))}</p>
+                    <p className="shop-owned" data-updated={updated} aria-live="polite" aria-atomic="true">
+                      {updated && <Check size={16} strokeWidth={3} aria-hidden="true" />}
+                      {shop.owned(number(item.owned))}
+                    </p>
                     <div className="shop-card-actions">
-                      <button type="button" className="primary-button" disabled={!!game.pending || furnitureOwned || !affordable} onClick={() => void transact('buy', item.code)}>
+                      <button type="button" className="primary-button" disabled={!!game.pending || furnitureOwned || !affordable} onClick={() => void transact('buy', item.code, item.owned)}>
                         {furnitureOwned ? shop.bought : affordable ? shop.buy(price) : shop.unaffordable}
                       </button>
-                      {id === 'gift' && item.owned > 0 && <button type="button" className="secondary-button" disabled={!!game.pending} onClick={() => void transact('use', item.code)}>{shop.gift}</button>}
+                      {id === 'gift' && item.owned > 0 && <button type="button" className="secondary-button" disabled={!!game.pending} onClick={() => void transact('use', item.code, item.owned)}>{shop.gift}</button>}
                     </div>
                   </article>
                 )

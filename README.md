@@ -72,7 +72,7 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0016` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0017` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
 
 ### 4.0.0 · Framed photos, window skies and bouquets
 
@@ -109,11 +109,12 @@ Make a promise in the room and return after at least 30 minutes away. Chat has v
 
 Choose **Study together** for a quiet 25 minutes in the room. Pause, resume or end at any time. The first three completed sessions each day give 3 mood and 5 XP. Reopening the cottage recovers the server timer. In chat, try asking about the weather, outfits, your last snack or your bond.
 
+- Purchase, use and ghost feeding share a limit of 60 successful actions per player per minute. Send a fresh UUID for each deliberate action. Retry a lost acknowledgment with the same ID and payload to read the current state without paying again. Reusing the ID for a different action returns 409. The client retries a dropped connection once. Upgrade the browser build together with the API.
 - `POST /api/focus/start` starts or recovers a timer. Send its `token`, `revision` and an `action` of `pause`, `resume`, `stop` or `finish` to `POST /api/focus/control`.
 - In **Lantern Rhythm**, choose Still courtyard (96 BPM, 32 notes, 23 seconds) or Petal flurry (120 BPM, 48 notes, 19 seconds). Tap D F J K or a lantern. Perfect and Good earn 100 and 60 points. Each hit gives one coin, every four Perfect notes give one XP and a full combo adds five coins. Both tempos share three plays a day. Leave and rejoin within two minutes to finish the same song. The clock keeps running.
 - With autonomous life on, tap the occasional speech bubble to play one hand, finish a poem or name a blossom. These local invitations use no turns and give no rewards. Close the card to let the room carry on.
 - Start Plum Blossom Pairs with `memory`, then `POST /api/games/flip` with `round_id` and zero-based `turn` and `index`. Settle using the round ID and game type. Match six pairs in 90 seconds, up to 120 flips and five rounds per day. Each pair gives 4 coins and 1 XP. Ghosts and blossoms pay double coins from the third consecutive hit. Best-of-three uses one turn per throw, including ties.
-- Use `POST /api/garden/water` with `plot`, `plant_id` and `step` from garden status. Save up to one hour per growth stage. Wilting still starts at 24 hours. Wisp’s Snow Plum Puff uses three blossoms, one sugar and one hawthorn. Send `last_recipe_id` as `after_id` when cooking to avoid repeated orders.
+- Use `POST /api/garden/water` with `plot`, `plant_id` and `step` from garden status. Save up to one hour per growth stage. Wilting still starts at 24 hours. Wisp’s Snow Plum Puff uses three blossoms, one sugar and one hawthorn. Cooking requires `last_recipe_id` as `after_id` to avoid repeated orders.
 
 ### 3.4.0 · Sounds in the cottage
 
@@ -255,7 +256,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET | `/api/games/today` | Read turns left and remaining cooldowns. |
 | POST | `/api/games/start` | Start or resume a timed game with `game_type` set to `ghost`, `blossom` or `memory`. For `rhythm` also send a UUID `request_id` and `difficulty` (`calm` or `flurry`). |
 | POST | `/api/games/rhythm/tap` | Submit `round_id`, zero-based `index` and `lane` and integer `offset_ms` since the start. Each note accepts one judgement. |
-| POST | `/api/games/play` | Settle memory or rhythm by type and round ID. Settle a catch round with its `round_id` and `hits`, or play `rps` with a `move` and optional retry-safe `request_id`. |
+| POST | `/api/games/play` | Settle memory or rhythm by type and round ID. Settle a catch round with its `round_id` and `hits`, or play `rps` with a `move` and a required UUID `request_id`. Reuse it for retries. |
 | GET | `/api/quests/today` | Read today's three quests, progress, and reward status. |
 | POST | `/api/quests/claim` | Claim a completed quest by `code`, optionally including its `date`. |
 | GET | `/api/story` | List chapter metadata and unlocked dialogue. |
@@ -264,21 +265,21 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/story/letters` | Send `chapter` 6–8 with `action` set to `a`, `b` or `secret`. Use chapter 9 with `finish` to mark the epilogue read. |
 | POST | `/api/story/finish` | Collect the first-time reward by `chapter` number. |
 | GET | `/api/shop` | List products, effects, and quantities in your bag. |
-| POST | `/api/shop/buy` | Buy a product by `code`. |
-| POST | `/api/shop/use` | Feed a purchased snack or give a gift by `code`. |
+| POST | `/api/shop/buy` | Send `code` and a UUID `request_id` to buy one product. |
+| POST | `/api/shop/use` | Feed a purchased snack or give a gift with `code` and a UUID `request_id`. |
 | GET | `/api/room/layout` | Read owned furniture and saved positions. On first use, grant any missing starter pieces and place them where space allows. |
 | POST | `/api/room/layout` | Place or store owned furniture with `code` and `placed`. Optionally send `x` and `y` together as integer percentages, or set `flipped`. GET reports the allowed bounds for each item. |
 | GET, POST | `/api/preferences` | Read or save the default language for the shared save. POST accepts `{"language":"en"}` or `{"language":"zh"}`. |
 | POST | `/api/calendar/season` | Acknowledge a season card. `GET /api/character` includes the current atmosphere, anniversary notices and collection total. |
 | GET / POST | `/api/outing/today` / `/api/outing/go` | Read today's walks or take a walk. |
 | GET | `/api/ghost/status` | Read the ghost, daily feedings and active hide-and-seek round. The `has_custom_name` flag distinguishes the player’s chosen name from the translated default. |
-| POST | `/api/ghost/feed`, `/api/ghost/rename`, `/api/ghost/play` | Feed, rename, start a round or submit the current target. |
+| POST | `/api/ghost/feed`, `/api/ghost/rename`, `/api/ghost/play` | Supply a UUID `request_id` and optional `food` when feeding. Rename, start a round or submit the current target. |
 | GET | `/api/garden/status` | Read beds, materials, recipes, kitchen timer and the flower bench (`florist`). |
 | POST | `/api/garden/plant`, `/api/garden/harvest`, `/api/kitchen/cook` | Select bed 1–3 or start a recipe. Harvest requires both `plot` and the current `plant_id`. |
 | POST | `/api/garden/bouquet` | Send `revision` from `florist` and `action`. Use `tie` with `pair` (red_snow, red_ink or snow_ink), `place` with `table` (tea_table or wooden_table), `store` or `gift`. |
 | POST | `/api/room/wall` | Send `revision`, `rail` (sides or beam), `left` and `right` (owned photo IDs or null). Read `wall` from album list or room layout. Refresh on a stale revision (409). |
-| GET / POST | `/api/work/today` / `/api/work/start`, `/api/work/claim` | Read the current shift, start one or claim pay. |
-| GET / POST | `/api/photos/list` / `/api/photos/save`, `/api/photos/favorite` | List photo metadata, create a card or change a star. |
+| GET / POST | `/api/work/today` / `/api/work/start`, `/api/work/claim` | Read the current shift, start one or claim pay with the shift `id`. |
+| GET / POST | `/api/photos/list` / `/api/photos/save`, `/api/photos/favorite` | List photo metadata, create a card with a unique UUID `token` or change a star. |
 | DELETE | `/api/photos/{id}` | Delete a card. A deleted photo still counts toward the daily limit and lifetime achievement. |
 | POST / GET | `/api/story/read` / `/api/story/endings` | Submit chapter 4 or 5 with branch `a` or `b`, or read the endings wall. |
 | GET | `/api/collection/status`, `/api/achievements/list` | Read the collection and all twelve achievements. |
@@ -387,7 +388,7 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0016` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0017` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
 
 ### 4.0.0 · 小屋相框、窗外天色与花艺台
 
@@ -424,11 +425,12 @@ npm run dev
 
 从房间「一起自习」开始 25 分钟专注。可暂停、继续、提前结束，重新打开可接回计时。每天前 3 次自然完成各加 3 心情和 5 经验。聊天可问天气、穿搭、上次吃的点心和羁绊阶段。
 
+- 购买、使用道具和喂阿飘共用每位玩家每分钟 60 次成功操作的上限。每次主动操作生成新 UUID。回包丢失时，原编号和原内容重试可取回最新状态，不会再次扣款。编号与操作冲突返回 409。网页在连接中断时自动重试一次。升级时请同步更新前后端。
 - `POST /api/focus/start` 开始或接回计时。向 `POST /api/focus/control` 发送 `token`、`revision` 和 `action`（`pause`、`resume`、`stop` 或 `finish`）。
 - **檐下接花瓣 · 节拍灯笼**有闲庭（96 BPM，32 音，23 秒）和飞花（120 BPM，48 音，19 秒）。按 D F J K 或点灯笼，完美和不错各得 100 和 60 分。每次命中得 1 金币，每 4 个完美得 1 经验，全连另奖 5 金币。两档共用每日 3 局。两分钟内重进接续原曲，计时不停。
 - 开启自主生活后，偶尔会有猜拳、对诗或赏梅的小气泡。点开可在屋里玩一回，关掉卡片就回到日常演出。邀约只在本机进行，不扣次数也不发奖励。
 - 翻翻乐用 `memory` 开局，向 `POST /api/games/flip` 发送 `round_id` 和从 0 开始的 `turn`、`index`，按游戏类型和局号结算。每日 5 局，每局 90 秒、至多翻 120 次，6 对牌每对 4 金币和 1 经验。抓幽灵和摘梅花从连续第 3 次命中起金币翻倍。猜拳挑战三局两胜，平局重比也计次数。
-- `POST /api/garden/water` 传入花园状态的 `plot`、`plant_id`、`step`，每阶最多省 1 小时，仍在播种后 24 小时枯萎。幽幽雪梅酥需要 3 朵梅花、1 份糖、1 份山楂。开灶可把 `last_recipe_id` 作为 `after_id` 传入，防止重复下单。
+- `POST /api/garden/water` 传入花园状态的 `plot`、`plant_id`、`step`，每阶最多省 1 小时，仍在播种后 24 小时枯萎。幽幽雪梅酥需要 3 朵梅花、1 份糖、1 份山楂。开灶须把 `last_recipe_id` 作为 `after_id` 传入，防止重复下单。
 
 ### 3.4.0 · 小屋声景
 
@@ -566,7 +568,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET | `/api/games/today` | 查看每日剩余次数与冷却。 |
 | POST | `/api/games/start` | 按 `game_type` 开始或继续一局限时游戏，支持 `ghost`、`blossom`、`memory` 或 `rhythm`。音游另传 UUID `request_id` 和难度 `difficulty`（`calm` 或 `flurry`）。 |
 | POST | `/api/games/rhythm/tap` | 传 `round_id`、从 0 开始的音符 `index` 和灯笼 `lane`，以及相对开局的整数毫秒 `offset_ms`。每音只判一次。 |
-| POST | `/api/games/play` | 翻翻乐和音游只用游戏类型和局号结算，抓幽灵与收集梅花另传 `hits`，或用 `move` 进行猜拳 `rps`，可选 `request_id` 用于重试。 |
+| POST | `/api/games/play` | 翻翻乐和音游只用游戏类型和局号结算，抓幽灵与收集梅花另传 `hits`，或用 `move` 进行猜拳 `rps`，必填 UUID 格式的 `request_id`，重试沿用原编号。 |
 | GET | `/api/quests/today` | 查看今天的三项任务、进度和领奖状态。 |
 | POST | `/api/quests/claim` | 按 `code` 领取已完成任务的奖励，可附带 `date`。 |
 | GET | `/api/story` | 查看章节信息和已解锁对话。 |
@@ -575,21 +577,21 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/story/letters` | `chapter` 为 6–8 时，`action` 可传 `a`、`b` 或 `secret`。传 9 和 `finish` 标记尾声已读。 |
 | POST | `/api/story/finish` | 按章节编号 `chapter` 领取首次读完奖励。 |
 | GET | `/api/shop` | 查看商品、效果与背包数量。 |
-| POST | `/api/shop/buy` | 按 `code` 购买商品。 |
-| POST | `/api/shop/use` | 按 `code` 投喂背包食物或送出礼物。 |
+| POST | `/api/shop/buy` | 按 `code` 购买商品，必填 UUID 格式的 `request_id`。 |
+| POST | `/api/shop/use` | 按 `code` 投喂背包食物或送出礼物，必填 UUID 格式的 `request_id`。 |
 | GET | `/api/room/layout` | 读取已拥有家具和保存的摆放状态。首次使用会发放缺少的起始家具，有空位时自动摆放。 |
 | POST | `/api/room/layout` | 传入 `code` 与 `placed` 摆放或收回家具。可选参数包括成对提交的整数百分比坐标 `x`、`y`，以及翻转开关 `flipped`。GET 返回每件家具可摆放的范围。 |
 | GET、POST | `/api/preferences` | 读取或保存存档语言，提交 `{"language":"zh"}` 或 `{"language":"en"}`。 |
 | POST | `/api/calendar/season` | 确认季节卡。原 `GET /api/character` 增加时段、天气、纪念日和图鉴进度。 |
 | GET、POST | `/api/outing/today`、`/api/outing/go` | 查看当天散步记录或出门。 |
 | GET | `/api/ghost/status` | 查看幽灵状态、喂食次数和捉迷藏进度。`has_custom_name` 标识是否使用玩家取的名字，默认名随语言切换。 |
-| POST | `/api/ghost/feed`、`/api/ghost/rename`、`/api/ghost/play` | 喂养、改名、开始捉迷藏或提交找到的目标。 |
+| POST | `/api/ghost/feed`、`/api/ghost/rename`、`/api/ghost/play` | 喂养必填 UUID 格式的 `request_id`，可选 `food`。另可改名、开始捉迷藏或提交找到的目标。 |
 | GET | `/api/garden/status` | 查看花圃、材料、配方、厨房计时和花艺台 `florist`。 |
 | POST | `/api/garden/plant`、`/api/garden/harvest`、`/api/kitchen/cook` | 在第 1–3 块花圃播种或收获，或开始制作指定点心。收获须同时传入 `plot` 与当前 `plant_id`。 |
 | POST | `/api/garden/bouquet` | 传花艺台的 `revision` 和 `action`。扎花 `tie` 带 `pair`（red_snow、red_ink、snow_ink），摆放 `place` 带 `table`（tea_table、wooden_table），收回用 `store`，赠送用 `gift`。 |
 | POST | `/api/room/wall` | 从相册列表或房间布局读取 `wall`。提交其 `revision`、`rail`（sides、beam）、`left` 与 `right`（自己的照片编号或 null）。版本过期返回 409，需重新读取。 |
-| GET、POST | `/api/work/today`、`/api/work/start`、`/api/work/claim` | 查看订单、接单、结算。 |
-| GET、POST | `/api/photos/list`、`/api/photos/save`、`/api/photos/favorite` | 查看照片卡、拍摄或切换星标。 |
+| GET、POST | `/api/work/today`、`/api/work/start`、`/api/work/claim` | 查看订单、接单或用订单 `id` 结算。 |
+| GET、POST | `/api/photos/list`、`/api/photos/save`、`/api/photos/favorite` | 查看照片卡、传唯一 UUID `token` 新建照片卡或切换星标。 |
 | DELETE | `/api/photos/{id}` | 删除指定照片。当天已拍次数和累计拍摄成就保留。 |
 | POST、GET | `/api/story/read`、`/api/story/endings` | 传入第 4 或 5 章和分支 `a` 或 `b`，或查看结局墙。 |
 | GET | `/api/collection/status`、`/api/achievements/list` | 读取图鉴和全部 12 项成就。 |

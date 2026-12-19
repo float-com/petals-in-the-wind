@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from random import choice, randrange
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from . import v2progress as calendar
@@ -19,8 +19,17 @@ router = APIRouter(prefix="/api/calendar", tags=["seasonal keepsakes"])
 FORTUNE_COUNT = 8
 
 
-class Today(BaseModel):
+class Today(BaseModel, extra="forbid"):
     day: date
+
+    @field_validator("day", mode="before")
+    @classmethod
+    def calendar_day(cls, value):
+        if type(value) is date:
+            return value
+        if not isinstance(value, str) or len(value) != 10 or date.fromisoformat(value).isoformat() != value:
+            raise ValueError("Use a calendar date")
+        return value
 
 
 class Display(Today):

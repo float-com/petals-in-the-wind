@@ -1,6 +1,7 @@
 """Replay real handlers on independent PostgreSQL connections in a disposable schema."""
 
 import os
+import sys
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -25,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 @unittest.skipUnless(os.getenv("TEST_UPGRADE_URL"), "Requires an isolated TEST_UPGRADE_URL")
-class ConcurrentActions(unittest.TestCase):
+class IsolatedPostgres(unittest.TestCase):
     def setUp(self):
         directory = self.enterContext(TemporaryDirectory())
         self.enterContext(patch.dict(os.environ, HUTAO_MODE="local", HUTAO_PHOTO_DIR=directory))
@@ -48,8 +49,9 @@ class ConcurrentActions(unittest.TestCase):
 
         self.addCleanup(drop)
         self.sessions = sessionmaker(engine, expire_on_commit=False)
-        for module in (game, albumstory, gardenwork, minigames, shop, side_stories):
-            self.enterContext(patch.object(module, "SessionLocal", self.sessions))
+        for module_name, module in tuple(sys.modules.items()):
+            if module_name.startswith("app.") and module and "SessionLocal" in vars(module):
+                self.enterContext(patch.object(module, "SessionLocal", self.sessions))
         with self.sessions.begin() as session:
             self.uid = game.load_game(session).user_id
 
@@ -66,6 +68,9 @@ class ConcurrentActions(unittest.TestCase):
         with ThreadPoolExecutor(max_workers=workers) as executor:
             return list(executor.map(request, range(workers)))
 
+
+
+class ConcurrentActions(IsolatedPostgres):
     def test_harvest_tie_and_gift(self):
         with self.sessions.begin() as s:
             crop = GardenPlot(user_id=self.uid, plot=1, watered_steps=7,
@@ -124,7 +129,7 @@ class ConcurrentActions(unittest.TestCase):
             self.assertEqual({r.character.coins for r in results}, {coins + 1})
 
     def test_competing_frames(self):
-        photo = albumstory.save_photo("en")["photo"]["id"]
+        photo = albumstory.save_photo("en", albumstory.PhotoRequest(token=uuid4()))["photo"]["id"]
         requests = [WallRequest(left=photo, right=None, rail="sides", revision=0),
                     WallRequest(left=None, right=photo, rail="beam", revision=0)]
         results = self.race(lambda i: albumstory.arrange_wall(requests[i % 2], "en"))

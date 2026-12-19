@@ -37,10 +37,10 @@ class Study(Base):
     rewarded: Mapped[bool] = mapped_column(default=False)
 
 
-class Command(BaseModel):
+class Command(BaseModel, extra="forbid"):
     action: Literal["pause", "resume", "finish", "stop"]
     token: UUID
-    revision: int = Field(ge=0)
+    revision: int = Field(ge=0, le=2**31 - 1, strict=True)
 
 
 def seconds_left(study, now):

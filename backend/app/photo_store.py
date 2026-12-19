@@ -30,26 +30,41 @@ async def read_upload(request: Request, locale: str) -> bytes:
 
 
 def _bounded_canvas(data: bytes) -> bool:
-    # The decoder can allocate its whole canvas during Image.open. Reject huge
-    # dimensions early, including single-frame animations in extended WebP.
-    chunk = data[12:16]
-    if chunk == b"VP8 " and len(data) >= 30:
-        width = int.from_bytes(data[26:28], "little") & 0x3FFF
-        height = int.from_bytes(data[28:30], "little") & 0x3FFF
-    elif chunk == b"VP8L" and len(data) >= 25:
-        packed = int.from_bytes(data[21:25], "little")
-        width, height = (packed & 0x3FFF) + 1, ((packed >> 14) & 0x3FFF) + 1
-    elif chunk == b"VP8X" and len(data) >= 30 and not (data[20] & 2):
-        width = int.from_bytes(data[24:27], "little") + 1
-        height = int.from_bytes(data[27:30], "little") + 1
-    else:
-        return False
-    return 0 < width <= MAX_SIDE and 0 < height <= MAX_SIDE
+    # Inspect dimensions before Pillow allocates a canvas. Extended WebP may
+    # include transparency and colour profiles, but still needs one still frame.
+    offset = 12
+    canvas = frame = None
+    seen = set()
+    while offset < len(data):
+        if len(data) - offset < 8:
+            return False
+        kind = data[offset:offset + 4]
+        length = int.from_bytes(data[offset + 4:offset + 8], "little")
+        start = offset + 8
+        offset = start + length + (length & 1)
+        if offset > len(data) or kind in seen:
+            return False
+        header = data[start:start + min(length, 10)]
+        if kind == b"VP8X":
+            if seen or length != 10 or header[0] & 2:
+                return False
+            canvas = (int.from_bytes(header[4:7], "little") + 1,
+                      int.from_bytes(header[7:10], "little") + 1)
+        elif kind == b"VP8 " and length >= 10 and frame is None:
+            frame = (int.from_bytes(header[6:8], "little") & 0x3FFF,
+                     int.from_bytes(header[8:10], "little") & 0x3FFF)
+        elif kind == b"VP8L" and length >= 5 and frame is None:
+            packed = int.from_bytes(header[1:5], "little")
+            frame = ((packed & 0x3FFF) + 1, ((packed >> 14) & 0x3FFF) + 1)
+        elif not canvas or kind not in {b"ICCP", b"ALPH", b"EXIF", b"XMP "}:
+            return False
+        seen.add(kind)
+    return frame is not None and (not canvas or canvas == frame) and min(frame) > 0 and max(frame) <= MAX_SIDE
 
 
 def validate_webp(data: bytes, locale: str):
     invalid = HTTPException(422, bundle(locale)["albumUI"]["invalidImage"])
-    if (data[:4] != b"RIFF" or data[8:12] != b"WEBP"
+    if (len(data) > IMAGE_LIMIT or data[:4] != b"RIFF" or data[8:12] != b"WEBP"
             or int.from_bytes(data[4:8], "little") + 8 != len(data)
             or not _bounded_canvas(data)):
         raise invalid

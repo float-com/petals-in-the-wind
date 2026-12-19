@@ -1,3 +1,4 @@
+import { requestId } from './requestId'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Clock3, Coins, Music2, Flower2, Gamepad2, Ghost, GalleryVerticalEnd, Sparkles, Star } from 'lucide-react'
 import type { GameControls } from './App'
@@ -48,14 +49,6 @@ function storeHits(kind: TimedGame, roundId: string, hits: string[], scope: stri
   } catch {
     // A browser with storage disabled can still play a round.
   }
-}
-
-function playRequestId() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = (bytes[6] & 0x0f) | 0x40
-  bytes[8] = (bytes[8] & 0x3f) | 0x80
-  const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('')
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-')
 }
 
 export default function Games({ game }: { game: GameControls }) {
@@ -156,7 +149,7 @@ export default function Games({ game }: { game: GameControls }) {
     try {
       if (id === 'rhythm') {
         const round = await post<RhythmRound>('/games/start',
-          { game_type: id, difficulty, request_id: playRequestId() }, requestLanguage.current)
+          { game_type: id, difficulty, request_id: requestId() }, requestLanguage.current)
         setPhase({ step: 'song', game: id, round, started: performance.now() - round.elapsed_ms })
         return
       }
@@ -184,7 +177,7 @@ export default function Games({ game }: { game: GameControls }) {
     setPhase({
       step: 'counting',
       game: 'rps',
-      submission: { game_type: 'rps', move, request_id: playRequestId() },
+      submission: { game_type: 'rps', move, request_id: requestId() },
       until: clicked + 3000,
     })
   }

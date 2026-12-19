@@ -1,3 +1,4 @@
+import { requestId } from './requestId'
 import { useEffect, useRef, useState } from 'react'
 import { Apple, Armchair, BookOpen, CalendarHeart, ChevronRight, Coffee, Coins, Gift, Heart, Image, Mail, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
 import { RoomInvite } from './RoomInvite'
@@ -262,7 +263,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   }
 
   async function feedPurchasedFood(code: string) {
-    const result = await game.mutateWithResult<{ character: Character }>('/shop/use', { code })
+    const result = await game.mutateWithResult<{ character: Character }>('/shop/use', { code, request_id: requestId() })
     if (!result) return
     walk.stop()
     catalog.refresh()

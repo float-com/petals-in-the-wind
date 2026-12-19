@@ -23,7 +23,7 @@ class UpgradeTests(unittest.TestCase):
     def test_no_gaps_or_branches(self):
         scripts = ScriptDirectory.from_config(self.config)
         head = int(scripts.get_current_head())
-        self.assertGreaterEqual(head, 16)
+        self.assertGreaterEqual(head, 17)
         self.assertEqual(
             [r.revision for r in scripts.walk_revisions()],
             [f"{n:04}" for n in range(head, 0, -1)],

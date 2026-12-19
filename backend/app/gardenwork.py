@@ -191,7 +191,7 @@ def plant(body: PlotRequest, locale: RequestLocale):
 
 
 class WaterRequest(PlotRequest):
-    plant_id: int = Field(gt=0, strict=True)
+    plant_id: int = Field(gt=0, le=2**31 - 1, strict=True)
     step: int = Field(ge=0, le=2, strict=True)
 
 
@@ -222,7 +222,7 @@ def water(body: WaterRequest, locale: RequestLocale):
 
 
 class HarvestRequest(PlotRequest):
-    plant_id: int = Field(gt=0, strict=True)
+    plant_id: int = Field(gt=0, le=2**31 - 1, strict=True)
 
 
 @router.post("/garden/harvest")
@@ -256,7 +256,7 @@ def harvest(body: HarvestRequest, locale: RequestLocale):
 
 class FlowerRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    revision: int = Field(ge=0, strict=True)
+    revision: int = Field(ge=0, le=2**31 - 1, strict=True)
 
 
 class Tie(FlowerRequest):
@@ -332,7 +332,7 @@ def bouquet(body: BouquetRequest, locale: RequestLocale):
 
 class CookRequest(BaseModel):
     recipe: str
-    after_id: int | None = Field(default=None, ge=0, strict=True)
+    after_id: int = Field(ge=0, le=2**31 - 1, strict=True)
 
 
 @router.post("/kitchen/cook")
@@ -343,7 +343,7 @@ def cook(body: CookRequest, locale: RequestLocale):
             fail(locale, "invalid")
         if active_cooking(session, c.user_id):
             fail(locale, "cooking")
-        if body.after_id is not None and body.after_id != last_recipe_id(session, c.user_id):
+        if body.after_id != last_recipe_id(session, c.user_id):
             fail(locale, "staleCook")
         for code, count in RECIPES[body.recipe].items():
             spend(session, c.user_id, code, count, locale)
@@ -423,19 +423,19 @@ def start(body: StartRequest, locale: RequestLocale):
         }
 
 
-class ClaimRequest(BaseModel):
-    id: int | None = None
+class ClaimRequest(BaseModel, extra="forbid"):
+    id: int = Field(gt=0, le=2**31 - 1, strict=True)
 
 
 @router.post("/work/claim")
-def claim(locale: RequestLocale, body: ClaimRequest | None = None):
+def claim(locale: RequestLocale, body: ClaimRequest):
     with SessionLocal.begin() as session:
         c = game.load_game(session)
         order = work_order(session, c.user_id)
         if (
             not order
             or order.claimed
-            or (body and body.id is not None and order.id != body.id)
+            or order.id != body.id
         ):
             fail(locale, "invalid")
         if datetime.now(UTC) < utc(order.ends_at):

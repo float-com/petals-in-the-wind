@@ -1,12 +1,13 @@
 import unittest
 from datetime import datetime
+from uuid import uuid4
 from unittest.mock import patch
 
 from app import game, shop, story  # Register all feature tables.
 from app.db import Base
 from app.game_text import english_diary_note
 from app.main import app  # noqa: F401 - register feature tables before creating the fixture
-from app.models import Character, User
+from app.models import Character, SpendReceipt, User
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import create_engine, select
@@ -71,10 +72,28 @@ class StoryShopTests(unittest.TestCase):
             story.finish_story(story.FinishStoryRequest(chapter=2), "en")
         self.assertEqual(locked.exception.status_code, 409)
 
+    def test_spend_receipts_retry_rate_and_rollback(self):
+        gift = shop.ShopRequest(code="plum_hairpin", request_id=uuid4())
+        with self.assertRaises(HTTPException):
+            shop.use_item(gift, "zh")
+        first = shop.buy_item(gift, "en").character
+        self.assertEqual(shop.buy_item(gift, "zh").character.coins, first.coins)
+        with self.sessions.begin() as db:
+            now = datetime.now().astimezone()
+            for _ in range(59):
+                db.add(SpendReceipt(user_id=1, request_id=uuid4().hex, item="seed",
+                                    operation="buy", created_at=now))
+        with self.assertRaises(HTTPException) as busy:
+            shop.buy_item(shop.ShopRequest(code="seed", request_id=uuid4()), "zh")
+        self.assertEqual(busy.exception.status_code, 429)
+        self.assertEqual(shop.buy_item(gift, "zh").character.coins, first.coins)
+        with self.sessions() as db:
+            self.assertEqual(shop.inventory_item(db, 1, gift.code).owned, 1)
+
     def test_shop_consumes_one_snack_and_equips_only_owned_furniture(self):
-        snack = shop.ShopRequest(code="plum_cake")
-        shop.buy_item(snack, "en")
-        shop.buy_item(snack, "en")
+        snack = shop.ShopRequest(request_id=uuid4(), code="plum_cake")
+        shop.buy_item(shop.ShopRequest(code=snack.code, request_id=uuid4()), "en")
+        shop.buy_item(shop.ShopRequest(code=snack.code, request_id=uuid4()), "en")
         fed = shop.use_item(snack, "en").character
         self.assertEqual((fed.coins, fed.hunger), (360, 75))
         self.assertGreater(fed.cooldowns["feed"], 0)
@@ -85,7 +104,7 @@ class StoryShopTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as missing:
             shop.save_room_layout(table, "en")
         self.assertEqual(missing.exception.status_code, 409)
-        shop.buy_item(shop.ShopRequest(code="wooden_table"), "zh")
+        shop.buy_item(shop.ShopRequest(request_id=uuid4(), code="wooden_table"), "zh")
         shop.save_room_layout(table, "zh")
         current = shop.get_room_layout("en").furniture
         self.assertEqual(
@@ -98,7 +117,7 @@ class StoryShopTests(unittest.TestCase):
         self.assertFalse(shop.get_room_layout("en").furniture[0].placed)
 
     def test_furniture_keeps_location_and_facing_across_storage_and_locale(self):
-        shop.buy_item(shop.ShopRequest(code="wooden_table"), "en")
+        shop.buy_item(shop.ShopRequest(request_id=uuid4(), code="wooden_table"), "en")
         legacy = shop.LayoutRequest(code="wooden_table", placed=True)
         original = shop.save_room_layout(legacy, "en").furniture[0]
         self.assertFalse(original.flipped)
@@ -159,18 +178,18 @@ class StoryShopTests(unittest.TestCase):
         self.assertIn("overlaps", overlap.exception.detail)
         unchanged = {item.code: item for item in shop.get_room_layout("en").furniture}
         self.assertEqual(unchanged["chair"], original["chair"])
-        shop.buy_item(shop.ShopRequest(code="rug"), "en")
+        shop.buy_item(shop.ShopRequest(request_id=uuid4(), code="rug"), "en")
         layout = shop.save_room_layout(shop.LayoutRequest(code="rug", placed=True, x=73, y=92), "en")
         self.assertTrue(next(item for item in layout.furniture if item.code == "rug").placed)
 
     def test_gift_grants_intimacy_once_and_is_unavailable_after_use(self):
-        gift = shop.ShopRequest(code="plum_hairpin")
+        gift = shop.ShopRequest(request_id=uuid4(), code="plum_hairpin")
         shop.buy_item(gift, "en")
-        character = shop.use_item(gift, "zh").character
+        character = shop.use_item(shop.ShopRequest(code=gift.code, request_id=uuid4()), "zh").character
         self.assertEqual(character.intimacy, 59)
         self.assertIn("发卡", character.message)
         with self.assertRaises(HTTPException) as empty:
-            shop.use_item(gift, "zh")
+            shop.use_item(shop.ShopRequest(code=gift.code, request_id=uuid4()), "zh")
         self.assertEqual(empty.exception.status_code, 409)
 
     def test_new_story_shop_diary_notes_are_readable_in_english(self):

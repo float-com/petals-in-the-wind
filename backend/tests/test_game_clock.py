@@ -56,6 +56,22 @@ class GameCalendarTests(unittest.TestCase):
                 life_records.participate(db, c.user_id, "chat", stamp)
                 self.assertIsNotNone(db.get(life_records.BondDay, (c.user_id, expected)))
 
+    def test_calendar_transitions_in_seven_zones(self):
+        for region in ("Asia/Shanghai", "America/Los_Angeles", "Europe/Berlin", "Asia/Kathmandu",
+                       "Pacific/Kiritimati", "Pacific/Pago_Pago", "UTC"):
+            with self.subTest(region=region), patch.dict(os.environ, APP_TIMEZONE=region):
+                zone = game_clock.configured_zone()
+                with patch.object(game_clock, "ZONE", zone):
+                    for month in (1, 2, 3, 4, 7, 11, 12):
+                        midnight = datetime(2028, month, 1, tzinfo=zone)
+                        utc = midnight.astimezone(UTC)
+                        for delta in (-3600, -1, 0, 1, 3600):
+                            stamp = utc + timedelta(seconds=delta)
+                            expected = midnight.date() - timedelta(days=int(delta < 0))
+                            self.assertEqual(game.local_date(stamp), expected)
+                            self.assertEqual(v2progress.as_local(stamp).date(), expected)
+                            self.assertEqual(game.local_date(stamp.replace(tzinfo=None)), expected)
+
     def test_all_player_foreign_keys_cascade_and_other_save_survives(self):
         for table in Base.metadata.tables.values():
             for fk in table.foreign_keys:

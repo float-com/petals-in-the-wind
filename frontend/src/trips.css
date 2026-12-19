@@ -40,12 +40,15 @@
 .wisp-panel::backdrop { background:#23122570 }
 .wisp-title { justify-content:space-between; font-size:18px }
 .wisp-title input { min-width:0; width:65%; padding:3px 6px; border:1px solid #e7c4b3; border-radius:8px }
-.wisp-title b { overflow-wrap:anywhere }
+.wisp-title b { overflow-wrap:anywhere; text-align:start; unicode-bidi:plaintext }
+.wisp-title button:first-child { min-width:0 }
+.wisp-title svg, .wisp-title button:last-child { flex-shrink:0 }
 .wisp-title button { min-height:38px; color:#92374c }
 .wisp-speech,.wisp-stats,.wisp-feeding { display:flex; align-items:center; gap:10px; margin-block:12px }
 .wisp-stats,.wisp-feeding { flex-wrap:wrap; justify-content:space-between }
 .wisp-stats { background:#f5e4d9; border-radius:12px; padding:10px; font-size:13px }
-.wisp-feeding button { flex:auto; font-size:13px; white-space:normal }
+.wisp-feeding button { flex:auto; min-height:44px; font-size:13px; white-space:normal }
+.wisp-feeding button:disabled { opacity:1; color:#725b59; background:#f3e8e2; border-color:#e3d0c5 }
 .wisp-play { border-top:1px dashed #e2c1b5; padding-top:15px; margin-top:15px; display:grid; gap:12px }
 .wisp-panel small { font-size:13px; color:#825957 }
 .wisp-hide { position:relative; margin-top:10px; background-size:cover; background-position:center; height:260px; border-radius:16px }

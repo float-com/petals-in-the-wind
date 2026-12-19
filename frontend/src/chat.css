@@ -100,3 +100,57 @@
 @media (prefers-reduced-motion: reduce) {
   .chat-panel .thinking-bubble { animation: none; }
 }
+
+.chat-header .engine-badge, .engine-picker header, .engine-picker header button, .engine-choice strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-header .engine-badge {
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  background: var(--shell);
+  border: 1px solid var(--rim);
+  border-radius: 26px;
+  color: var(--sage-ink);
+  font-size: .86rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.chat-header .engine-badge[data-engine=deepseek] { color: var(--berry); background: var(--rose-wash); }
+.engine-badge b { display: none; }
+dialog.engine-picker {
+  margin: auto;
+  color: var(--strong);
+  border: 1px solid var(--rim);
+  border-radius: 22px;
+  padding: clamp(14px, 4vw, 26px);
+  width: min(450px, 94vw);
+  max-height: 92dvh;
+  text-align: left;
+  background: var(--paper);
+  line-height: 1.55;
+  font-size: .94rem;
+  overscroll-behavior: contain;
+}
+.engine-picker::backdrop { background: #29151ea3; }
+.engine-picker header { justify-content: space-between; margin-bottom: 10px; }
+.engine-picker header h2 { margin: 0; font: 700 1.35rem var(--display); }
+.engine-picker header button { width: 44px; height: 44px; color: var(--strong); justify-content: center; }
+.engine-picker .engine-choice { width: 100%; display: block; text-align: left; color: var(--strong); border-radius: 16px; padding: 13px; background: var(--shell); border: 1px solid var(--rim); margin: 12px auto; }
+.engine-picker .engine-choice[aria-pressed=true] { border-color: var(--strong-rim); background: var(--rose-wash); }
+.engine-picker .engine-choice:disabled { opacity: 1; color: var(--muted); }
+.engine-choice strong { margin-bottom: 5px; color: var(--berry); font-size: 1rem; }
+.engine-picker p { margin: 12px 2px 0; font-size: .88rem; }
+@media (max-width: 550px) {
+  .chat-header { gap: 6px; }
+  .chat-header .engine-badge { padding-inline: 8px; min-height: 44px; gap: 4px; }
+  .engine-badge b { display: block; }
+  .engine-badge span { display: none; }
+  .chat-header .chat-latest { padding-inline: 7px; }
+  .chat-header:has(.chat-latest) .engine-badge svg:first-child { display: none; }
+}
+@media (max-width: 370px) {
+  .chat-header:has(.chat-latest) .chat-identity { display: none; }
+}

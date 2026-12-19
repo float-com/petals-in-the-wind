@@ -2,17 +2,22 @@ import asyncio
 import logging
 import re
 import unicodedata
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 from random import choice, uniform
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, StringConstraints, computed_field, field_validator
+from pydantic import BaseModel, ConfigDict, StrictBool, StringConstraints, computed_field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
+from . import chat_rag, deepseek
+from .game_clock import local_date, utc
+from .provider_http import Provider, sensitive
 from .chat_context import scene_replies
 from .chat_lines import CHAT_LINES
 from .chat_tales import TOPICS
@@ -22,7 +27,7 @@ from .game import begin_chat, finish_chat, load_game, lock_player
 from .game_text import say
 from .i18n import Locale, RequestLocale
 from .life_text import memory_reply
-from .models import Character, Chat
+from .models import Character, Chat, ChatBudget
 from .schemas import CharacterView
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -272,6 +277,8 @@ STANDALONE_CLUES = {
 
 
 class ChatInput(BaseModel, extra="forbid"):
+    prefer_ai: StrictBool = False
+    request_id: UUID | None = None
     message: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
     ]
@@ -279,7 +286,7 @@ class ChatInput(BaseModel, extra="forbid"):
     @field_validator("message")
     @classmethod
     def valid_text(cls, value: str) -> str:
-        if "\0" in value:
+        if "\0" in value or sensitive(value):
             raise ValueError("Invalid text")
         value.encode("utf-8")
         return value
@@ -290,6 +297,8 @@ class ChatMessage(BaseModel):
 
     id: int
     role: str
+    engine: str | None = None
+    emotion: deepseek.Emotion | None = None
     content: str
     created_at: datetime
 
@@ -300,6 +309,8 @@ class ChatMessage(BaseModel):
 
 
 class ChatReply(BaseModel):
+    engine: Literal["local", "deepseek"] = "local"
+    emotion: deepseek.Emotion = "calm"
     text: str
     id: int
     sent_id: int
@@ -426,51 +437,127 @@ def history(locale: RequestLocale, before_id: Cursor = None, after_id: Cursor = 
         return rows if after_id is not None else rows[::-1]
 
 
-def reserve_chat(locale: Locale) -> None:
-    with SessionLocal.begin() as session:
-        begin_chat(session, load_game(session), locale)
+@dataclass
+class Reservation:
+    token: str
+    locale: Locale
+    provider: Provider | None = None
+    messages: list[dict] | None = None
 
 
-def save_turn(message: str, locale: Locale) -> ChatReply:
+def usage(row: ChatBudget | None) -> int:
+    return row.used if row and row.day == local_date() else 0
+
+
+@router.get("/engine")
+def engine_status() -> dict:
+    with SessionLocal.begin() as db:
+        row = db.get(ChatBudget, lock_player(db))
+        limit = deepseek.daily_limit()
+        enabled = deepseek.configuration() is not None and limit > 0
+        return {"available": enabled, "remaining": max(0, limit - usage(row)) if enabled else 0,
+                "limit": limit if enabled else 0}
+
+
+def reserve_chat(locale: Locale, body: ChatInput) -> Reservation:
+    """Commit the daily slot before network I/O. Never hold a DB connection while waiting."""
+    with SessionLocal.begin() as db:
+        c = load_game(db)
+        uid = c.user_id
+        row = db.get(ChatBudget, uid)
+        now = datetime.now(UTC)
+        language = reply_locale(body.message, locale)
+        ticket = Reservation((body.request_id or uuid4()).hex, language)
+        if db.scalar(select(Chat.id).where(Chat.user_id == uid, Chat.client_ref == ticket.token)):
+            raise HTTPException(409, say(locale, "这条消息已收到。", "Already received this message."))
+        if row and row.expires and utc(row.expires) > now:
+            raise HTTPException(429, say(locale, "上一句还在回复中。", "Still replying to the last message."))
+        begin_chat(db, c, locale)
+        if not row:
+            row = ChatBudget(user_id=uid, day=local_date(now), used=0)
+            db.add(row)
+        if row.day != local_date(now):
+            row.day, row.used = local_date(now), 0
+        row.reservation, row.expires = ticket.token, now + timedelta(seconds=15)
+        if body.prefer_ai and row.used < deepseek.daily_limit():
+            provider = deepseek.configuration()
+            if provider and deepseek.permitted(unicodedata.normalize("NFKC", body.message)):
+                topic = eligible_categories(categorize_message(body.message), c)[0]
+                try:
+                    with db.begin_nested():
+                        messages = chat_rag.assemble(db, c, language, body.message, topic)
+                except (ValueError, TypeError, KeyError, IndexError, SQLAlchemyError):
+                    return ticket
+                row.used += 1
+                ticket.provider = provider
+                ticket.messages = messages
+        return ticket
+
+
+def local_emotion(message: str) -> deepseek.Emotion:
+    return {"happy": "happy", "greeting": "happy", "goodnight": "sleepy", "comfort": "warm",
+            "affection": "shy", "joke": "happy", "pet": "warm"}.get(categorize_message(message), "calm")
+
+
+def save_turn(message: str, locale: Locale, ticket: Reservation | None = None,
+              generated: deepseek.Reply | None = None) -> ChatReply:
     with SessionLocal.begin() as session:
         character = load_game(session)
-        recent = session.execute(
-            select(Chat.role, Chat.content).where(Chat.user_id == character.user_id)
-            .order_by(Chat.id.desc()).limit(2 * RECENT_REPLY_LIMIT)
-        ).all()
-        recent_replies = [text for role, text in recent if role == "assistant"]
-        value = _normalized(message)
-        # “今天穿哪套衣服” asks about the current look, unlike “常穿哪套衣服”.
-        current_look = re.search(r"(?:今天|现在|此刻|这会儿)穿(?:的|着|的是)?哪套衣服", value)
-        reply = None if current_look else memory_reply(
-            session, character, value, reply_locale(value, locale), recent_replies
-        )
-        if reply is None:
-            topic = None
-            if is_follow_up(value) and recent_replies and recent_replies[0] not in POSITIONS:
-                subject = next((text for role, text in recent
-                                if role == "user" and not is_follow_up(_normalized(text))), "")
-                topic = categorize_message(subject)
-                if topic not in {"weather", "outfit", "last_snack", "bond"}:
-                    topic = None
-            reply = choose_reply(value, character, recent_replies, locale, session=session, last_topic=topic)
-        user_message = Chat(user_id=character.user_id, role="user", content=message)
-        answer = Chat(user_id=character.user_id, role="assistant", content=reply)
+        if ticket:
+            row = session.get(ChatBudget, character.user_id)
+            if not row or row.reservation != ticket.token:
+                raise HTTPException(409, say(locale, "请重新打开聊天。", "Reopen chat to continue."))
+            row.reservation, row.expires = None, None
+        engine = "deepseek" if generated else "local"
+        emotion = generated.emotion if generated else local_emotion(message)
+        reply = generated.text if generated else local_reply(session, character, message, locale)
+        user_message = Chat(user_id=character.user_id, role="user", content=message,
+                            client_ref=ticket.token if ticket else None)
+        answer = Chat(user_id=character.user_id, role="assistant", content=reply,
+                      engine=engine, emotion=emotion)
         session.add_all([user_message, answer])
         session.flush()
         state = finish_chat(session, character, locale)
         return ChatReply(
-            text=reply, id=answer.id, sent_id=user_message.id,
+            text=reply, id=answer.id, sent_id=user_message.id, engine=engine, emotion=emotion,
             cue=cue_for(reply), created_at=answer.created_at, character=state
         )
+
+
+def local_reply(session: Session, character: Character, message: str, locale: Locale) -> str:
+    recent = session.execute(
+        select(Chat.role, Chat.content).where(Chat.user_id == character.user_id)
+        .order_by(Chat.id.desc()).limit(2 * RECENT_REPLY_LIMIT)
+    ).all()
+    recent_replies = [text for role, text in recent if role == "assistant"]
+    value = _normalized(message)
+    # “今天穿哪套衣服” asks about the current look, unlike “常穿哪套衣服”.
+    current_look = re.search(r"(?:今天|现在|此刻|这会儿)穿(?:的|着|的是)?哪套衣服", value)
+    reply = None if current_look else memory_reply(
+        session, character, value, reply_locale(value, locale), recent_replies
+    )
+    if reply is None:
+        topic = None
+        if is_follow_up(value) and recent_replies and recent_replies[0] not in POSITIONS:
+            subject = next((text for role, text in recent
+                            if role == "user" and not is_follow_up(_normalized(text))), "")
+            topic = categorize_message(subject)
+            if topic not in {"weather", "outfit", "last_snack", "bond"}:
+                topic = None
+        reply = choose_reply(value, character, recent_replies, locale, session=session, last_topic=topic)
+    return reply
 
 
 @router.post("/send", response_model=ChatReply)
 async def send_chat(body: ChatInput, locale: RequestLocale) -> ChatReply:
     try:
-        await run_in_threadpool(reserve_chat, locale)
-        await asyncio.sleep(uniform(0.3, 0.8))
-        return await run_in_threadpool(save_turn, body.message, locale)
+        ticket = await run_in_threadpool(reserve_chat, locale, body)
+        if ticket.provider and ticket.messages:
+            generated = await deepseek.generate(ticket.provider, ticket.messages, ticket.locale)
+        else:
+            await asyncio.sleep(uniform(0.3, 0.8))
+            generated = None
+        return await run_in_threadpool(save_turn, body.message, locale, ticket, generated)
     except SQLAlchemyError as error:
         # Driver errors can include bound chat text. Keep the type, not the SQL or payload.
         logger.error("Could not complete chat turn (%s)", type(error).__name__)
@@ -479,4 +566,4 @@ async def send_chat(body: ChatInput, locale: RequestLocale) -> ChatReply:
             if locale == "zh"
             else ("I couldn't save our chat. Could you try again?")
         )
-        raise HTTPException(503, detail) from error
+        raise HTTPException(503, detail) from None

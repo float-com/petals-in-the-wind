@@ -1,5 +1,8 @@
+import { EnginePicker } from './EnginePicker'
+import { poses, type Emotion } from './chatEngine'
+import { CharacterArt } from './art/CharacterArt'
 import { memo, useState, type KeyboardEvent } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Compass, RefreshCw } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { errorMessage, type ChatEntry, type OutfitId } from './api'
 import type { GameControls } from './App'
@@ -54,15 +57,18 @@ function Postcard() {
   </svg>
 }
 
-function Avatar({ outfit }: { outfit: OutfitId }) {
+function Avatar({ outfit, emotion }: { outfit: OutfitId; emotion?: Emotion | null }) {
+  if (emotion) return <span className="avatar chat-avatar" data-emotion={emotion} aria-hidden="true">
+    <CharacterArt outfit={outfit} pose={poses[emotion]}/>
+  </span>
   return <span className="avatar chat-avatar"><img alt="" src={outfitArt[outfit]} decoding="async" /></span>
 }
 
 const Bubble = memo(function Bubble({ message, outfit }: { message: ChatEntry; outfit: OutfitId }) {
   const { time, date } = useLanguage()
   return <div className={'message message-' + message.role} data-message={message.id}>
-    {message.role === 'assistant' && <Avatar outfit={outfit}/>}
-    <div><p>{message.content}</p><time dateTime={message.created_at} title={date(message.created_at)}>{time(message.created_at)}</time></div>
+    {message.role === 'assistant' && <Avatar outfit={outfit} emotion={message.emotion}/>}
+    <div><p>{message.content}</p><time dateTime={message.created_at} title={date(message.created_at)}>{time(message.created_at)}{message.engine === 'deepseek' && ' · AI'}</time></div>
   </div>
 })
 
@@ -92,7 +98,7 @@ export default function Chat({ game }: { game: GameControls }) {
   const ui = words[language]
   const chat = copy.chat
   const {
-    draft, setDraft, feed, reading, outbox, error, away, scroll, input, cooldown, read, jump, measure, submit,
+    engine, draft, setDraft, feed, reading, outbox, error, away, scroll, input, cooldown, read, jump, measure, submit,
   } = useConversation(game, typeof state?.topic === 'string' ? state.topic : '')
   const outfit = game.character?.outfit ?? 'default'
   const busy = !!reading || !!outbox
@@ -110,11 +116,11 @@ export default function Chat({ game }: { game: GameControls }) {
     <div className="room-heading"><div><h1>{chat.title}</h1><p>{chat.subtitle}</p></div></div>
     <section className="surface chat-panel" aria-label={chat.conversation}>
       <div className="chat-header">
-        <Avatar outfit={outfit}/>
+        <Avatar outfit={outfit} emotion={outbox ? 'shy' : feed.items.at(-1)?.emotion}/>
         <div className="chat-identity"><h2>{copy.characterName}</h2><span><i aria-hidden="true"/>{chat.online}</span></div>
-        {(away || feed.later) && !empty
-          ? <button type="button" className="chat-latest" disabled={busy} onClick={jump}><ArrowDown size={15}/>{ui.latest}</button>
-          : <Compass size={23} aria-hidden="true"/>}
+        <EnginePicker {...engine} busy={busy}/>
+        {(away || feed.later) && !empty && <button type="button" className="chat-latest" disabled={busy} onClick={jump}><ArrowDown size={15}/>{ui.latest}</button>
+        }
       </div>
       <Poetry fan={game.character?.curios?.carry === 'fan'}/>
       <div className="chat-scroll" ref={scroll} role="log" aria-label={chat.history} onScroll={measure} tabIndex={0}>

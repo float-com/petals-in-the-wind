@@ -49,6 +49,8 @@ def server(stack, args, cwd, url):
 
 
 def run():
+    for key in ("DEEPSEEK_API_KEY", "TTS_API_KEY", "TTS_ENDPOINT"):
+        os.environ.pop(key, None)
     url = make_url(os.environ["TEST_E2E_URL"])
     if (url.drivername != "postgresql+psycopg" or url.host not in {"127.0.0.1", "::1"}
             or url.database != "petals_e2e" or url.query):

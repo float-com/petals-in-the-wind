@@ -12,6 +12,14 @@ You stop at the door of Wangsheng Hall to look at a plum blossom. By the time yo
 
 **Petals in the Wind** is a single-player 2D browser game about keeping Little Hu Tao company. Tap the floor and she’ll walk over. Tap the tea table and she’ll tell you which cup she saved for you. Play in English or Simplified Chinese on your phone or computer.
 
+## 5.2.0 · Two ways to chat
+
+Open [Chat](http://localhost:5173/chat) and tap **Local only** to see the options. Local chat is the default and needs no key. With **Prefer AI**, a DeepSeek-compatible service receives this message, up to eight recent messages (including local turns), your nickname, up to three diary excerpts and a summary of this save. Leave private information out of chat. This choice stays with this save in the current tab. The portrait follows the reply’s mood. Local replies take over on timeout, invalid output or exhausted allowance.
+
+**Optional server configuration**　Set `DEEPSEEK_API_KEY` privately in the backend environment. Never put it in the browser, a checked-in file, a command line or a screenshot. Restart the backend or recreate its container. The defaults for `DEEPSEEK_BASE_URL` and `DEEPSEEK_MODEL` are `https://api.deepseek.com` and `deepseek-flash`. The server appends `/chat/completions`. Use a trusted HTTPS endpoint. See [DeepSeek JSON output](https://api-docs.deepseek.com/guides/json_mode/). The model can be wrong and cannot change game state.
+
+`DEEPSEEK_DAILY_LIMIT` defaults to 30 per player in invite mode and 120 in local mode. Zero disables AI. The daily counter follows the game clock, caps at 1,000 and counts attempts, including failures. The provider may bill the operator. Requests have an eight-second deadline and no retries. System and context content together fit in 6,144 UTF-8 bytes, with 300 output tokens. Storage and retrieval use the existing game database.
+
 ## 5.1.0 · Keeper of Curios
 
 Browse the [cabinet](http://localhost:5173/shop#curios) or [curio album](http://localhost:5173/collection#curios). Display one of seven pieces in all three cottages and pick one to take on walks or to the arcade. Tap the shelf at night to wake the red butterflies. Collect all seven for 35 coins and a title. Your existing stamp book stays intact.
@@ -86,7 +94,7 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL and the matching album originals together. Keep the original Compose project and both volumes, then run the startup commands above. Avoid `docker compose down -v`, which deletes the volumes. Migrations through `0019` keep existing progress and add wall frames, flowers, invitations, story bookmarks, spending receipts the 2048 board and the curio cabinet. Older saves can replay tea. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL and the matching album originals together. Keep the original Compose project and both volumes, then run the startup commands above. Avoid `docker compose down -v`, which deletes the volumes. Migrations through `0020` keep existing progress and add wall frames, flowers, invitations, story bookmarks, spending receipts, the 2048 board, the curio cabinet and per-save chat allowances. Older saves can replay tea. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
 
 ### 4.9.0 · Quest shortcuts and lost connections
 
@@ -299,7 +307,8 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/character/rest` | Restore energy. |
 | POST | `/api/character/signin` | Collect the daily check-in reward. |
 | GET | `/api/chat/history` | Read 40 messages in order by default. Pass `limit` (1–80) and optionally `before_id` or `after_id` for an exclusive cursor. |
-| POST | `/api/chat/send` | Send `{"message":"Tell me a joke!"}` and receive one complete preset reply as JSON. |
+| GET | `/api/chat/engine` | Availability, daily limit and remaining attempts for this save. |
+| POST | `/api/chat/send` | Send `message`, optional boolean `prefer_ai` (default false) and optional UUID `request_id`. Returns one turn with `engine` and `emotion`. |
 | GET | `/api/outfits` | List outfits, prices, required levels, ownership, and backgrounds. |
 | POST | `/api/outfits/unlock` | Buy an outfit by ID. For example, `{"outfit":"pajamas"}` buys the Shrine Maiden outfit. |
 | POST | `/api/outfits/equip` | Save an `outfit`, a `background`, or both. |
@@ -354,7 +363,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/life/visit` | Send a UUID `visit_id` and `phase` of `enter`, `stay` or `leave`. Reuse that ID for the visit. Only a new arrival can return a greeting. |
 | POST | `/api/life/respond` | Send the active welcome’s `visit_id` and `choice` of `home` or `busy`. Only the first answer is recorded. |
 
-Chat can answer specific questions from saved memories. Its everyday library has 411 paired lines in 55 categories, selected using the message, Hu Tao’s stats and her recent replies. Ambiguous messages follow the interface language. After 300–800 ms, the response returns `text`, `sent_id` (your line), `id` (the reply), `cue`, `created_at` and `character` together as JSON.
+Chat can answer specific questions from saved memories. Its everyday library has 411 paired lines in 55 categories, selected using the message, Hu Tao’s stats and her recent replies. Ambiguous messages follow the interface language. After a 300–800 ms pause for local chat, the response returns `text`, `sent_id` (your line), `id` (the reply), `cue`, `created_at` and `character` together as JSON.
 
 Nine new illustrations set the scene for the main story and *The 77th Letter*. Six Liyue topics add 18 replies per language. Try asking about Whiskers and Mittens or the plum blossoms on Hu Tao’s hat. The fan story draws on [Hu Tao’s character stories](https://wiki.biligame.com/ys/Hutao) and the [Papilio Charontis Chapter](https://wiki.biligame.com/ys/引蝶之章).
 
@@ -407,6 +416,14 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 《风中落梅》是一款中英双语的单人 2D 网页养成游戏。点一下地面，小胡桃就会走过去。点亮窗边的灯笼，她会告诉你，这盏灯是给谁留的。至于那把椅子，第一次见面的故事里有答案。
 
 [看 15 秒实机演示](#a-light-for-wisp) · 从茶桌走到灯下，小胡桃还抽空换了条缀满星星的裙子。
+
+### 5.2.0 · 有共同回忆的双引擎聊天
+
+在[聊天](http://localhost:5173/chat)页点「仅用本地」，就能查看可用方式。默认不需要密钥。选择「优先 AI」后，服务端会将这次消息、最近至多 8 条聊天（含本地对话）、昵称、最近至多 3 篇日记节选和本档经历摘要发送给配置的 DeepSeek 兼容服务。请勿输入隐私信息。选择只对本标签页的这份存档生效。回复会带动头像变换动作，超时、输出异常或次数用完时由本地词库接话。
+
+**服务端可选配置**　只在后端进程的私有环境中设置 `DEEPSEEK_API_KEY`，不要写进前端、版本库、命令行或截图。重启后端或重建后端容器即可。默认 `DEEPSEEK_BASE_URL` 为 `https://api.deepseek.com`，程序会追加 `/chat/completions`，`DEEPSEEK_MODEL` 默认为 `deepseek-flash`。请只指定可信 HTTPS 服务，参见 [DeepSeek JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)。模型可能说错，游戏进度由本地规则决定。
+
+`DEEPSEEK_DAILY_LIMIT` 按游戏日、按玩家计数，好友默认 30 次，单机默认 120 次，最大 1,000 次，设为 0 关闭。尝试调用即扣一次，失败也计数。服务商可能向运营者收费。请求上限 8 秒，不重试。系统提示和上下文合计最多 6,144 个 UTF-8 字节，输出最多 300 个 token。检索直接使用游戏数据库。
 
 ### 5.1.0 · 往生堂奇物武器架
 
@@ -482,7 +499,7 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先把 PostgreSQL 和对应的相册原图一起备份。沿用原来的 Compose 项目和两个数据卷，再运行上面的启动命令。请勿执行 `docker compose down -v`，它会删除数据卷。迁移至 `0019` 会保留既有进度，新增挂画、花艺、邀约、外传书签、消费回执、2048 棋盘和奇物架。旧档可用「重看喝茶」。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先把 PostgreSQL 和对应的相册原图一起备份。沿用原来的 Compose 项目和两个数据卷，再运行上面的启动命令。请勿执行 `docker compose down -v`，它会删除数据卷。迁移至 `0020` 会保留既有进度，新增挂画、花艺、邀约、外传书签、消费回执、2048 棋盘、奇物架和每档聊天额度。旧档可用「重看喝茶」。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
 
 ### 4.9.0 · 任务引导和断线核对
 
@@ -691,7 +708,8 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/character/rest` | 恢复精力。 |
 | POST | `/api/character/signin` | 每日签到。 |
 | GET | `/api/chat/history` | 按时间顺序返回当前存档最近 40 条。`limit` 可取 1–80，`before_id` 与 `after_id` 二选一，不含游标本身。 |
-| POST | `/api/chat/send` | 接收 `{"message":"你好呀"}`，以 JSON 一次返回完整的预设回复。 |
+| GET | `/api/chat/engine` | 本档能否启用 AI、每日限额和剩余次数。 |
+| POST | `/api/chat/send` | 接收 `message`，可选布尔值 `prefer_ai`（默认关闭）与 UUID `request_id`。一次返回完整回复、`engine` 与 `emotion`。 |
 | GET | `/api/outfits` | 查看服装、等级要求、售价、已拥有状态以及背景列表。 |
 | POST | `/api/outfits/unlock` | 传入服装 ID 购买服装，例如用 `{"outfit":"pajamas"}` 购买巫女服。 |
 | POST | `/api/outfits/equip` | 传入 `outfit`、`background` 或两者，保存装扮。 |
@@ -746,7 +764,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/life/visit` | 传入 UUID 格式的 `visit_id`，同次到访复用它。`phase` 可取 `enter`、`stay`、`leave`，仅新到访可能返回迎接内容。 |
 | POST | `/api/life/respond` | 传入当前迎接的 `visit_id`，`choice` 选 `home` 或 `busy`。只记录首次回答。 |
 
-聊天可以根据存档里的共同经历回答特定问题。本地台词分为 55 类，共 411 对中英文台词，按消息语言、关键词、小胡桃的状态和近期回复选句。消息语言不明确时跟随界面语言。等待 300–800 毫秒后，一次返回含 `text`、`sent_id`（提问）、`id`（回答）、`cue`、`created_at` 和 `character` 的 JSON。
+聊天可以根据存档里的共同经历回答特定问题。本地台词分为 55 类，共 411 对中英文台词，按消息语言、关键词、小胡桃的状态和近期回复选句。消息语言不明确时跟随界面语言。纯本地聊天等待 300–800 毫秒后，一次返回含 `text`、`sent_id`（提问）、`id`（回答）、`cue`、`created_at` 和 `character` 的 JSON。
 
 主线与外传共新增九张场景插画。六组璃月话题带来中英文各 18 条新回复。想听点画外的事，试着问问小胡桃「大咪二咪」或「乾坤泰卦帽」。同人创作取材于[胡桃的角色故事](https://wiki.biligame.com/ys/Hutao)和[引蝶之章](https://wiki.biligame.com/ys/引蝶之章)。
 

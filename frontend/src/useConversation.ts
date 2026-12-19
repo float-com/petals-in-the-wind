@@ -1,3 +1,5 @@
+import { preferAI, type Availability, type Engine } from './chatEngine'
+import { requestId } from './requestId'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { request, sendChat, type ChatEntry } from './api'
 import type { GameControls } from './App'
@@ -17,6 +19,31 @@ function mark(view: HTMLDivElement): Mark | null {
 
 export function useConversation(game: GameControls, initialText: string) {
   const { language } = useLanguage()
+  const [prefer, setPrefer] = useState(() => preferAI(game.saveScope))
+  const [last, setLast] = useState<Engine>()
+  const [status, setStatus] = useState<Availability>()
+  const lookup = useRef<AbortController>()
+  const refresh = useCallback(() => {
+    lookup.current?.abort()
+    const controller = new AbortController()
+    lookup.current = controller
+    void request<Availability>('/chat/engine', { signal: controller.signal, language })
+      .then(state => { if (!controller.signal.aborted) setStatus(state) })
+      .catch(() => { if (!controller.signal.aborted) setStatus(undefined) })
+  }, [language])
+  useEffect(() => {
+    refresh()
+    window.addEventListener('online', refresh)
+    return () => {
+      window.removeEventListener('online', refresh)
+      lookup.current?.abort()
+    }
+  }, [refresh])
+  function choose(next: boolean) {
+    preferAI(game.saveScope, next)
+    setPrefer(next)
+    setLast(undefined)
+  }
   const [draft, setDraft] = useState(initialText)
   const [feed, setFeed] = useState(emptyHistory)
   const [reading, setReading] = useState<Direction | null>('latest')
@@ -114,12 +141,14 @@ export function useConversation(game: GameControls, initialText: string) {
     const pending: ChatEntry = { id: 'outbox', role: 'user', content: text, created_at: new Date().toISOString() }
     setOutbox(pending)
     try {
-      const done = await sendChat(text, controller.signal, language)
+      const done = await sendChat(text, controller.signal, language, { prefer_ai: prefer, request_id: requestId() })
       if (controller.signal.aborted) return
       const view = scroll.current
       restore.current = view && view.scrollHeight - view.scrollTop - view.clientHeight > 48 ? mark(view) : 'bottom'
+      setLast(done.engine)
+      if (prefer) refresh()
       setFeed(withTurn(feed, { ...pending, id: done.sent_id, created_at: done.created_at }, {
-        id: done.id, role: 'assistant', content: done.text, created_at: done.created_at, cue: done.cue,
+        id: done.id, engine: done.engine, emotion: done.emotion, role: 'assistant', content: done.text, created_at: done.created_at, cue: done.cue,
       }))
       // The reply itself is feedback. Keep earned badges, skip the generic toast.
       game.accept({ ...done.character, message: null }, language)
@@ -146,5 +175,5 @@ export function useConversation(game: GameControls, initialText: string) {
       }
     }
   }
-  return { draft, setDraft, feed, reading, outbox, error, away, scroll, input, cooldown, read, jump, measure, submit }
+  return { engine: { prefer, choose, last, status, refresh }, draft, setDraft, feed, reading, outbox, error, away, scroll, input, cooldown, read, jump, measure, submit }
 }

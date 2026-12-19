@@ -91,6 +91,8 @@ export interface DailyEvent {
 }
 
 export interface ChatEntry {
+  emotion?: import('./chatEngine').Emotion | null
+  engine?: import('./chatEngine').Engine | null
   id: number | string
   role: 'user' | 'assistant'
   content: string
@@ -99,6 +101,8 @@ export interface ChatEntry {
 }
 
 interface ChatCompletion {
+  emotion: import('./chatEngine').Emotion
+  engine: import('./chatEngine').Engine
   text: string
   id: number
   sent_id: number
@@ -220,11 +224,12 @@ export function sendChat(
   message: string,
   signal: AbortSignal,
   language: Language,
+  options?: { prefer_ai: boolean; request_id: string },
 ): Promise<ChatCompletion> {
   return request<ChatCompletion>('/chat/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify({ message, ...options }),
     signal,
     language,
   })

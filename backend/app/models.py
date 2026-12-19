@@ -115,11 +115,15 @@ class Chat(Base):
         CheckConstraint("role IN ('user', 'assistant')", name="chat_role_valid"),
         Index("ix_chats_user_id_id", "user_id", "id"),
         Index("ix_chats_user_created", "user_id", "created_at"),
+        UniqueConstraint("user_id", "client_ref", name="chat_once"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     role: Mapped[str] = mapped_column(String(16))
+    engine: Mapped[str | None] = mapped_column(String(12))
+    emotion: Mapped[str | None] = mapped_column(String(12))
+    client_ref: Mapped[str | None] = mapped_column(String(32))
     content: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -377,3 +381,14 @@ class Cabinet(Base):
     revision: Mapped[int]
     edited_on: Mapped[date]
     edits: Mapped[int]
+
+
+class ChatBudget(Base):
+    __tablename__ = "chat_budgets"
+    __table_args__ = (CheckConstraint("used >= 0", name="chat_usage_positive"),)
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date]
+    used: Mapped[int]
+    reservation: Mapped[str | None] = mapped_column(String(32))
+    expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

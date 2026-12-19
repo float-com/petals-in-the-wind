@@ -19,31 +19,20 @@
 .branch-entry:hover { border-color: #b7ab7d; }
 .branch-dialog {
   width: min(600px, 93vw);
-  margin: auto;
   padding: clamp(14px, 4vw, 25px);
-  max-height: 90dvh;
-  border-radius: 22px;
   border: 2px solid #f6dfc6;
-  overflow: auto;
-  overscroll-behavior: contain;
   color: #573a42;
   background: linear-gradient(165deg, #fff2d6, #fffaf0 28%);
   box-shadow: 0 14px 50px #341c2866;
   font-size: 14px;
   line-height: 1.5;
 }
-.branch-dialog::backdrop { background: #30182994; }
 .branch-dialog h2 { font: bold 21px/1.25 Georgia, "Songti SC", SimSun, serif; }
 .branch-bar, .branch-footer { justify-content: space-between; }
 .branch-bar { color: #833e50; margin-bottom: 11px; }
 .branch-bar h3 { font-weight: 800; font-size: 16px; }
 .branch-bar button {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  justify-content: center;
   background: #ffffffa6;
-  border-radius: 50%;
   border: 1px solid #eaccb7;
 }
 .branch-bar button:hover { background: #ffe7dc; }
@@ -59,7 +48,7 @@
   display: block;
   width: 100%;
   color: #573a42;
-  min-height: 43px;
+  min-height: 44px;
   margin-top: 5px;
   padding-inline: 8px;
   border-radius: 12px;
@@ -100,6 +89,7 @@
 .branch-footer { flex-wrap: wrap; }
 .branch-saved { margin-top: 9px; color: #466438; font-weight: 700; }
 @media (max-width: 560px) {
+  .branch-dialog header { position: sticky; top: 0; z-index: 1; background: #fff6e3; }
   .branch-compose, .branch-notes { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .branch-footer .branch-send { flex: auto; min-height: 44px; }
 }

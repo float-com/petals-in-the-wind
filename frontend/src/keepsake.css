@@ -87,9 +87,14 @@
 .keepsake-tools .primary-button { min-height: 45px; }
 @media (max-width: 800px) {
   .keepsake-card { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .keepsake-preview { padding: 13px; }
-  .keepsake-preview canvas, .keepsake-preview p { width: min(100%, 287px); }
-  .keepsake-tools select { font-size: 16px; }
+  .keepsake-preview { padding: 10px; }
+  .keepsake-preview canvas, .keepsake-preview p { width: min(100%, clamp(178px, 23dvh, 254px)); }
+  .keepsake-tools { gap: 8px; }
+  .keepsake-tools p { line-height: 1.4; }
+  .keepsake-card { scroll-margin-block: 6px; }
+  .keepsake-tools select { font-size: 16px; min-height: 44px; }
+  .keepsake-frames button { min-height: 44px; }
+  .keepsake-tools .primary-button { margin-bottom: env(safe-area-inset-bottom); }
 }
 @media (max-width: 390px) {
   .keepsake-frames button { font-size: 13px; gap: 3px; }

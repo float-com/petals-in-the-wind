@@ -89,7 +89,8 @@
 .cottage[data-using="red_lantern"] .is-playing svg { transform-origin: 50% 8%; animation: nudge-lamp 1.7s ease-in-out infinite alternate; }
 @keyframes nudge-lamp { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
 @media (max-width: 780px) {
-  .room-page .room-grid > .room-scene.cottage { aspect-ratio: 1.64; }
+  .room-page .room-grid > .room-scene.cottage { aspect-ratio: 1.68; }
+  .room-page .room-grid > .room-scene.cottage.stage-cyber { aspect-ratio: 770 / 433; }
 }
 @media (max-width: 960px) {
   .room-page .cottage .actor-plane .character-dialogue {
@@ -103,8 +104,15 @@
   .room-page .cottage .scene-chrome { inset: 7px 8px auto; }
   .room-page .cottage .scene-chrome-bottom { inset: auto 8px 7px; }
   .room-page .cottage .scene-chrome > * { padding: 4px 6px; font-size: 10px; }
-  .room-page .cottage .camera-shutter { right: 8px; bottom: 7px; height: 26px; width: 26px; }
-  .room-page .cottage .scene-wardrobe { margin-right: 32px; }
+  .room-page .cottage .camera-shutter { right: 7px; bottom: 6px; height: 32px; width: 32px; }
+  .room-page .cottage .scene-wardrobe { margin-right: 45px; width: 32px; height: 32px; justify-content: center; }
+  .room-page .cottage .scene-decorate { min-height: 32px; }
+  /* Leave the scene visible while expanding these three touch targets to 44px. */
+  .cottage :is(.scene-wardrobe, .scene-decorate, .camera-shutter)::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
   .room-page .cottage .scene-wardrobe span, .room-page .cottage .tale-caption svg { display: none; }
   .cottage[data-tale] .scene-label { visibility: hidden; }
   .cottage .tale-caption { top: 3%; }
@@ -115,4 +123,14 @@
     animation: none !important;
     transition: none;
   }
+}
+
+.room-page .cottage[data-period="late"] :is(.scene-hint, .scene-wardrobe, .scene-decorate:not([aria-expanded="true"])) {
+  background: #301d36ed;
+  color: #fff9e8;
+}
+.room-page .cottage[data-period="late"] .actor-plane .character-dialogue {
+  color: #492538;
+  background: #fff5df;
+  box-shadow: 0 4px 16px #1e102d66;
 }

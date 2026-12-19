@@ -171,6 +171,13 @@
   to { transform: translate(-50%, -110%); opacity: 0; }
 }
 
+.arcade-play:has(.memory-grid) {
+  max-width: 680px;
+  margin-inline: auto;
+  background: radial-gradient(ellipse at top, #fffdf6 35%, #fae9d6);
+}
+.arcade-play:has(.memory-grid) h2 { text-align: center; }
+.arcade-play:has(.memory-grid) .arcade-back { min-height: 44px; padding-inline: 12px; }
 .memory-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

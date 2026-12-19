@@ -9,9 +9,8 @@ import { networkWords, reconnected } from './connectivity'
 import { useConnection } from './useConnection'
 import { AccessGate } from './AccessGate'
 import { BetaFeedback } from './BetaFeedback'
-import Room, { type RoomBootstrap } from './Room'
-import { RainPreview } from './RainPreview'
 import Quests from './Quests'
+import Room, { type RoomBootstrap } from './Room'
 
 import { LifeNav } from './Life'
 import { SoundControls, SoundProvider, useSound } from './Sound'
@@ -31,6 +30,7 @@ function loadPage<P extends object>(load: () => Promise<{ default: ComponentType
   return lazy(() => load().catch(() => ({ default: PageUnavailable })))
 }
 
+const RainPreview = loadPage(async () => ({ default: (await import('./RainPreview')).RainPreview }))
 const AlbumPage = loadPage(async () => ({ default: (await import('./Album')).AlbumPage }))
 const OutingPage = loadPage(async () => ({ default: (await import('./Trips')).OutingPage }))
 const CollectionPage = loadPage(async () => ({ default: (await import('./Collection')).CollectionPage }))
@@ -70,7 +70,7 @@ export default function App() {
   const { pathname, hash } = useLocation()
   // A shared preview link must not load the save or trigger a daily event.
   if (pathname === '/' && hash === '#rainy-night') {
-    return <LanguageProvider key="preview" localOnly><RainPreview /></LanguageProvider>
+    return <LanguageProvider key="preview" localOnly><Suspense fallback={null}><RainPreview /></Suspense></LanguageProvider>
   }
   return <AccessGate>{props =>
     <SoundProvider key={props.saveScope} scope={props.saveScope}><Game {...props} /></SoundProvider>
@@ -407,7 +407,19 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
           if (event.target === event.currentTarget) setAwards([])
         }}>
         <div>
-          <div className="award-icon"><AchievementBadge code={awards[0].award.code} /></div>
+          <div className="award-icon">
+            <AchievementBadge code={awards[0].award.code} />
+            <svg className="award-bloom" aria-hidden="true" viewBox="0 0 224 142"
+              stroke="#8b4850" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+              {[0, 1, 2, 3, 4, 5].map(i => <g key={i} transform={'translate(112 71) rotate(' + (i * 60 + 4) + ')'}>
+                <g>
+                  <path fill={i % 2 ? '#ffb6a5' : '#ed8a8d'} d="M0-52Q-15-61-6-67Q0-70 0-64Q3-70 8-65Q14-58 0-52Z"/>
+                  <path d="M0-54L-2-59" fill="none"/>
+                  <path transform="rotate(26) translate(0 -16)" fill="#ffda7f" stroke="#a36043" d="M0-50Q1-42 6-42Q1-41 0-34Q-1-41-6-42Q-1-42 0-50Z"/>
+                </g>
+              </g>)}
+            </svg>
+          </div>
           <h2 id="award-heading">{copy.diary.unlocked}</h2>
           {awards.filter(item => item.language === language).map(({ award }) => <p key={award.code}>{award.name}{award.reward ? ' · +' + copy.common.coinAmount(number(award.reward), award.reward === 1) : ''}</p>)}
           <button type="button" className="primary-button" onClick={() => setAwards([])}>{copy.diary.accept}</button>

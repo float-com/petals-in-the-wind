@@ -25,7 +25,7 @@ if auth.invite_required():
 app = FastAPI(
     title="Little Hu Tao / 小胡桃养成所",
     description="A cozy single-player virtual pet game. / 单人陪伴养成游戏。",
-    version="3.8.0",
+    version="3.9.0",
 )
 app.middleware("http")(auth.authenticate)
 app.include_router(auth.router)

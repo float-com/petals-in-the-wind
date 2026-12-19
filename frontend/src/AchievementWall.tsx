@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Award, Check, LockKeyhole } from 'lucide-react'
+import { Award, Check, LockKeyhole, X, ZoomIn } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { errorMessage, post, type Achievement } from './api'
 import { useLocalizedData } from './expansion'
 import { useLanguage } from './i18n'
 import { AchievementBadge } from './art/AchievementBadge'
+import { awardStories } from './awardStories'
 import './achievementWall.css'
 
 interface Titles {
@@ -20,6 +21,15 @@ export default function AchievementWall({ journalReady }: { journalReady: boolea
   const wall = useRef<HTMLElement>(null)
   const awards = useLocalizedData<Achievement[]>('/achievements')
   const choices = useLocalizedData<Titles>('/titles')
+  const [detail, setDetail] = useState('')
+  const dialog = useRef<HTMLDialogElement>(null)
+  const badge = awards.data?.find(item => item.code === detail)
+  useEffect(() => {
+    const sheet = dialog.current
+    if (!sheet || !badge) return
+    sheet.showModal()
+    return () => sheet.close()
+  }, [badge])
   const [pending, setPending] = useState('')
   const [failure, setFailure] = useState<unknown>()
   const writing = useRef(false)
@@ -80,7 +90,10 @@ export default function AchievementWall({ journalReady }: { journalReady: boolea
           const action = !unlocked ? t('未解锁', 'Locked') : pending === award.code ? t('保存中…', 'Saving…')
             : wearing ? t('摘下称谓', 'Remove') : t('佩戴称谓', 'Wear')
           return <article key={award.code} className={'medal-card' + (unlocked ? ' earned' : '') + (wearing ? ' wearing' : '')}>
-            <div className="medal-image"><AchievementBadge code={award.code}/></div>
+            <button className="medal-image" data-badge={award.code} aria-haspopup="dialog"
+              aria-label={t('查看勋章 · ', 'Badge details · ') + award.name} onClick={() => setDetail(award.code)}>
+              <AchievementBadge code={award.code}/><ZoomIn size={15} aria-hidden="true"/>
+            </button>
             <h3>{award.name}</h3>
             <p>{award.description}</p>
             {award.unlocked_at && <time dateTime={award.unlocked_at}>{date(award.unlocked_at)}</time>}
@@ -100,5 +113,20 @@ export default function AchievementWall({ journalReady }: { journalReady: boolea
         {!awards.data ? copy.diary.loadingAwards : copy.diary.emptyAwards}
       </p>}
     </div>
+    {badge && <dialog ref={dialog} className="medal-story" aria-labelledby="medal-name"
+      onClose={event => { if (!event.currentTarget.open) setDetail('') }}
+      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
+      <div>
+        <button aria-label={copy.common.dismiss} onClick={() => dialog.current?.close()}><X size={19} aria-hidden="true"/></button>
+        <AchievementBadge code={badge.code}/>
+        <h3 id="medal-name">{badge.name}</h3>
+        {badge.unlocked_at
+          ? <time dateTime={badge.unlocked_at}>{t('获得于 ', 'Earned ')}{date(badge.unlocked_at)}</time>
+          : <span>{t('尚未解锁', 'Not yet earned')}</span>}
+        <p>{badge.unlocked_at ? awardStories[badge.code]?.[language] ?? badge.description : badge.description}</p>
+        {!badge.unlocked_at && <small>{t('解锁后，来读她留下的小记。', 'Earn this badge to read her note.')}</small>}
+        <footer>{selection?.titles[badge.code]}{badge.reward ? ' · ' + copy.common.coinAmount(number(badge.reward), badge.reward === 1) : ''}</footer>
+      </div>
+    </dialog>}
   </section>
 }

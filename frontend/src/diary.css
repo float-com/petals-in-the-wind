@@ -1,0 +1,59 @@
+.diary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: clamp(16px, 2vw, 28px);
+}
+.diary-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  gap: 8px;
+  padding: 12px;
+  color: #70434a;
+}
+.diary-search label, .diary-search select, .diary-search button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 0;
+  padding-inline: 10px;
+  gap: 9px;
+  border: 1px solid #e0c6b2;
+  border-radius: 12px;
+  background: #fffdf6;
+  font-size: 14px;
+}
+.diary-search label { grid-column: 1 / -1; }
+.diary-search label:focus-within { outline: 2px solid var(--focus); }
+.diary-search input { flex: 1; min-width: 0; background: transparent; font-size: 16px; }
+.diary-search input:focus-visible { outline: none; }
+.diary-search input::placeholder { color: #836462; }
+.diary-search button { background: #fae6d7; justify-content: center; }
+.diary-search button:disabled { opacity: .6; }
+.diary-count { font-size: 14px; font-variant-numeric: tabular-nums; color: #844454; }
+.diary-entries { padding: 20px 0 0 9px; }
+.diary-entry { position: relative; padding: 0 0 24px 20px; overflow-wrap: anywhere; }
+.diary-entry:not(:last-child) { border-left: 1px dashed #cb9482; }
+.diary-entry::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 80% 5% 80% 30%;
+  background: #b9535e;
+  box-shadow: 0 0 0 4px #f9dac4;
+}
+.diary-entry time { color: #8b4155; font-size: 15px; font-weight: 750; }
+.diary-entry p { margin-top: 7px; white-space: pre-wrap; color: #573d39; font-size: 14px; line-height: 1.75; }
+.diary-entry ul { margin-top: 10px; padding-inline: 13px; border-radius: 12px; background: #fffbf2; border: 1px solid #efd9c4; }
+.diary-entry li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 12px; padding-block: 8px; color: #674644; font-size: 14px; }
+.diary-entry li + li { border-top: 1px dashed #e9cdb3; }
+.diary-entry li span { color: #8b4a54; font-size: 13px; }
+.diary-entries .empty-state button { margin-top: 12px; }
+@media (max-width: 900px) {
+  .diary-grid { grid-template-columns: minmax(0, 1fr); }
+  .diary-search select { padding-inline: 6px; }
+  .diary-entry { padding-left: 16px; }
+}

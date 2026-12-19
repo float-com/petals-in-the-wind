@@ -5,6 +5,7 @@
 :root {
   color-scheme: light;
   font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --display: Georgia, "Songti SC", "STSong", SimSun, serif;
   --ink: #3a2b35;
   --soft-ink: #785f60;
   --berry: #853f58;
@@ -258,11 +259,44 @@ progress::-moz-progress-bar { background: var(--berry); border-radius: 10px; }
 .toast button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; }
 .toast button:hover { background: #f4e4e0; }
 .award-dialog { width: min(calc(100% - 32px), 345px); margin: auto; padding: 0; text-align: center; color: var(--ink); box-shadow: 0 15px 50px #4a283a56; }
-.award-dialog::backdrop { background: #40253566; }
+/* The journal, poetry, promise, season and wish sheets share the same paper edge. */
+:is(.medal-story, .poetry-dialog, .branch-dialog, .season-dialog, .promise-sheet) {
+  margin: auto;
+  max-height: min(90dvh, calc(100dvh - 32px));
+  border-radius: 22px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+:is(.medal-story, .poetry-dialog, .branch-dialog, .season-dialog, .promise-sheet, .award-dialog)::backdrop { background: #30192b8c; }
+:is(.branch-bar, .poetry-dialog header, .poetry-pages, .season-dialog header, .promise-sheet header) button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+html:has(dialog:modal) { overflow: hidden; }
+.award-dialog .primary-button { min-height: 44px; }
+.award-icon { position: relative; width: 90px; height: 94px; margin: 20px 0 14px; }
+.award-bloom { position: absolute; inset: 45% auto auto 50%; width: 224px; max-width: none; transform: translate(-50%, -50%); pointer-events: none; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:not(.study) { animation: unfold-paper .23s cubic-bezier(.18,.76,.3,1); }
+  dialog[open]::backdrop { animation: shade-veil .2s ease-out; }
+  .award-bloom g > g { animation: petals-open 1.2s cubic-bezier(.2,.75,.25,1) both; }
+  .award-bloom > g:nth-child(even) > g { animation-delay: .11s; }
+}
+@media (prefers-reduced-motion: reduce) { .award-bloom { display: none; } }
+@keyframes unfold-paper { from { opacity: 0; translate: 0 10px; scale: .98; } }
+@keyframes shade-veil { from { opacity: 0; } }
+@keyframes petals-open {
+  from { opacity: 0; transform: scale(.48) rotate(-9deg); }
+  44% { opacity: 1; transform: scale(1.13) rotate(4deg); }
+  to { opacity: .83; transform: scale(1); }
+}
 .award-dialog > div { display: grid; justify-items: center; gap: 12px; padding: 24px; }
 .award-dialog h2 { font-size: 23px; font-weight: 800; }
 .award-dialog p { color: var(--soft-ink); }
-.award-icon { width: 76px; height: 76px; }
 
 .chat-panel { overflow: hidden; max-width: 960px; margin-inline: auto; }
 .chat-header { border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 15px 22px; background: #fff9f3; }
@@ -366,11 +400,6 @@ progress::-moz-progress-bar { background: var(--berry); border-radius: 10px; }
 .wardrobe-backgrounds { margin-top: 26px; }
 .background-card img { display: block; width: 100%; aspect-ratio: 2/1; object-fit: cover; background: #bd8f82; }
 
-.diary-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; }
-.diary-entries { display: grid; gap: 11px; }
-.diary-entry { padding: 18px 20px; border-left: 3px solid #d49490; }
-.diary-entry time { display: flex; align-items: center; gap: 7px; color: #975165; font-size: 13px; font-weight: 750; }
-.diary-entry p { margin-top: 8px; white-space: pre-wrap; color: #634c4a; font-size: 14px; line-height: 1.75; }
 .award-count { background: #f7e7d4; color: #815931; border-radius: 10px; font-size: 12px; font-weight: 700; padding: 4px 7px; }
 .empty-state { padding: 16px; color: var(--soft-ink); font-size: 14px; }
 
@@ -393,7 +422,6 @@ progress::-moz-progress-bar { background: var(--berry); border-radius: 10px; }
   .action-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .action-card { min-height: 78px; padding-top: 14px; }
   .outfit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .diary-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 490px) {
   .page-shell { padding: 19px 12px 27px; }

@@ -49,7 +49,7 @@
 .stamp-selection small { margin-top: auto; color: #755859; font-size: .8rem; }
 .stamp-selection .earned small { color: #396a55; font-weight: 700; }
 .collection-stamp { width: clamp(56px, 6vw, 75px); height: auto; }
-.stamp-selection button:not(.earned) .collection-stamp { filter: grayscale(.9) sepia(.15); opacity: .53; }
+.stamp-selection button:not(.earned) .collection-stamp { filter: grayscale(.9) sepia(.15); opacity: .72; }
 .stamp-copy {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -64,7 +64,7 @@
   border-radius: 6px;
   padding: 2px 7px;
 }
-.stamp-copy p, .stamp-copy q { display: block; margin: 8px 0; line-height: 1.55; }
+.stamp-copy p, .stamp-copy q { display: block; margin: 10px 0; line-height: 1.62; text-wrap: pretty; }
 .stamp-copy q { font-family: Georgia, "STKaiti", "KaiTi", serif; font-size: 1.08rem; }
 .stamp-actions { flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; }
 .stamp-actions small { font-size: .855rem; }

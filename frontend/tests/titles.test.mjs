@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
+import { awardStories } from '../src/awardStories.ts'
 
 function load(name, modules = {}) {
   const file = new URL('../src/' + name + '.tsx', import.meta.url)
@@ -56,6 +57,7 @@ function panel(language, selected) {
       Link: ({ to, children, ...rest }) => createElement('a', { href: to, ...rest }, children),
     },
     './art/AchievementBadge': art,
+    './awardStories': { awardStories },
     './i18n': { useLanguage: () => ({ language, copy: { diary: {} }, date: String, number: String }) },
     './api': { post: async (path, body, locale) => { posts.push({ path, ...body, locale }); return data[path] } },
     './expansion': { useLocalizedData: path => ({ data: data[path], replace() {} }) },

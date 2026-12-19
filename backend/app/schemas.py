@@ -73,6 +73,7 @@ class DiaryView(BaseModel):
 
     date: date
     content: str
+    activities: list[str] = Field(default_factory=list)
 
 
 class EventOptionView(BaseModel):

@@ -38,6 +38,8 @@ async function capture(page, name) {
   mkdirSync(folder, { recursive: true })
   const lang = await page.locator('html').getAttribute('lang')
   const file = 'check-' + page.viewportSize().width + '-' + lang + '-' + name + '.png'
+  // Let the entrance finish without disabling animations under test.
+  await page.waitForTimeout(250)
   await page.screenshot({ path: path.join(folder, file) })
 }
 
@@ -194,6 +196,17 @@ async function decorate(page) {
   await page.locator('.season-slip').waitFor()
   await capture(page, 'fortune')
   await page.locator('.season-dialog header button').click()
+  for (const mode of ['forecast', 'seasons']) {
+    await page.locator('.almanac-labels button').nth(mode === 'forecast' ? 0 : 1).click()
+    await page.locator(mode === 'forecast' ? '.season-slip' : '.season-days').waitFor()
+    if (phone(page) && mode === 'forecast') {
+      const scene = await page.locator('.room-scene').boundingBox()
+      const slip = await page.locator('.season-dialog').boundingBox()
+      assert.ok(slip.y > scene.y + scene.height)
+    }
+    await capture(page, mode)
+    await page.keyboard.press('Escape')
+  }
 }
 
 async function room(page, lang) {
@@ -204,6 +217,7 @@ async function room(page, lang) {
   const award = page.locator('.award-dialog[open]')
   await award.locator('button:focus').waitFor()
   assert.ok(await award.evaluate(el => el.matches(':modal')))
+  assert.equal(await page.locator('.award-bloom').isVisible(), !phone(page))
   await capture(page, 'award')
   await page.keyboard.press('Escape')
   await award.waitFor({ state: 'hidden' })
@@ -239,6 +253,7 @@ async function room(page, lang) {
   await study.waitFor({ state: 'hidden' })
   await page.locator('.promise-entry').click()
   await page.locator('.promise-choices button').nth(1).click()
+  await capture(page, 'promise')
   const note = await submit(page, '.promise-sheet .primary-button', 'life/promise')
   assert.equal((await note.json()).promise.kind, 'rain')
   await page.locator('.promise-signed').waitFor()
@@ -287,6 +302,10 @@ async function album(page, photo) {
   const src = '/api/photos/' + photo.id + '/image'
   await page.locator('.album-image img').first().evaluate(img => img.decode())
   assert.equal(await page.locator('.album-image img').first().getAttribute('src'), src)
+  await page.locator('.album-image').first().click()
+  await page.locator('.album-view[open] img').waitFor()
+  await capture(page, 'album-large')
+  await page.keyboard.press('Escape')
   const response = await page.request.get(src)
   assert.equal(response.headers()['content-type'], 'image/webp')
   const raw = await response.body()
@@ -325,6 +344,8 @@ async function games(page) {
 async function poetry(page) {
   await page.locator('[data-topic=verse]').click()
   const dialog = page.locator('.poetry-dialog[open]')
+  await dialog.locator('.poetry-choices button').nth(0).waitFor()
+  await capture(page, 'verse')
   await dialog.locator('.poetry-choices button').nth(0).click()
   await dialog.locator('.poetry-progress strong').filter({ hasText: '2 / 2' }).waitFor()
   await dialog.locator('.poetry-choices button').nth(2).click()
@@ -332,6 +353,53 @@ async function poetry(page) {
   await dialog.locator('.poem-leaf [lang=zh-CN]').waitFor()
   await capture(page, 'poem')
   await dialog.locator('header button').click()
+  await page.locator('[data-topic=riddle]').click()
+  await dialog.locator('.poetry-choices').waitFor()
+  await capture(page, 'riddle')
+  await page.keyboard.press('Escape')
+  await page.locator('.poetry-topics button').last().click()
+  await dialog.locator('.poetry-pages').waitFor()
+  await capture(page, 'poetry')
+  await page.keyboard.press('Escape')
+}
+
+async function journal(page, lang) {
+  const controls = page.locator('.diary-search')
+  const search = controls.locator('input')
+  const dates = controls.locator('select').first()
+  const types = controls.locator('select').last()
+  await page.locator('.diary-entry li').first().waitFor()
+  await dates.selectOption({ index: 1 })
+  await types.selectOption('photo')
+  const moment = page.locator('.diary-entry li strong').first()
+  const expected = await moment.innerText()
+  await search.fill(expected.toUpperCase())
+  assert.equal(await moment.innerText(), expected)
+  await search.blur()
+  await capture(page, 'filtered')
+  await search.fill('missing <*.*>')
+  await page.locator('.diary-entries .empty-state button').waitFor()
+  await capture(page, 'empty')
+  await controls.locator('button').click()
+  assert.equal(await types.inputValue(), '')
+  assert.equal(await dates.inputValue(), '')
+  assert.equal(await search.inputValue(), '')
+  assert.ok(await search.evaluate(input => document.activeElement === input))
+  for (const code of ['first_feed', 'streak_3']) {
+    const trigger = page.locator('[data-badge=' + code + ']')
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    const detail = page.locator('.medal-story[open]')
+    await detail.locator('button:focus').waitFor()
+    assert.equal(await detail.locator('time').count(), code === 'first_feed' ? 1 : 0)
+    const story = await detail.locator('p').innerText()
+    assert.match(story, lang === 'zh' ? /[一-龥]/ : /[A-Za-z]/)
+    if (code === 'first_feed') assert.match(story, lang === 'zh' ? /袖口/ : /sleeve/)
+    await capture(page, code === 'first_feed' ? 'badge' : 'locked')
+    await page.keyboard.press('Escape')
+    await detail.waitFor({ state: 'hidden' })
+    assert.ok(await trigger.evaluate(el => document.activeElement === el))
+  }
 }
 
 async function card(page) {
@@ -348,7 +416,9 @@ async function card(page) {
   const caption = await page.locator('.keepsake-card canvas').getAttribute('aria-label')
   assert.match(caption, /[a-zA-Z]/)
   assert.match(caption, /[\u4e00-\u9fff]/)
-  await page.locator('.keepsake-card canvas').scrollIntoViewIfNeeded()
+  await page.locator('.keepsake-card').evaluate(card => card.scrollIntoView({ block: 'center' }))
+  if (phone(page)) assert.ok(await page.locator('.keepsake-card').evaluate(card => card.offsetHeight <= innerHeight),
+    'Card preview and export should fit in one viewport')
   await capture(page, 'card')
 }
 
@@ -357,6 +427,7 @@ async function feedback(page) {
   await page.locator('.beta-feedback-trigger').click()
   await page.locator('#beta-feedback-category').selectOption('idea')
   await page.locator('#beta-feedback-message').fill('画朵梅花 · Draw a blossom')
+  await capture(page, 'feedback')
   const response = await submit(page, '.beta-feedback-submit', 'feedback')
   const payload = response.request().postDataJSON()
   assert.equal(payload.version, version)
@@ -396,6 +467,19 @@ async function check(browser, viewport, lang, code) {
   for (const route of Object.keys(pages)) {
     await page.goto(route)
     await layout(page, lang, route)
+    if (route === '/') {
+      await page.locator('.room-scene .scene-art').first().evaluate(img => img.decode())
+      const perf = await page.evaluate(() => ({
+        firstPaint: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime || 0),
+        roomReady: Math.round(performance.now()),
+        scripts: performance.getEntriesByType('resource').filter(x => x.name.endsWith('.js')).reduce((s, x) => s + x.decodedBodySize, 0),
+      }))
+      console.log(viewport.width, lang, 'ms / bytes', perf)
+      await capture(page, 'room')
+    }
+    if (['/shop', '/outing', '/garden', '/kitchen', '/album', '/games', '/collection', '/diary'].includes(route)) {
+      await capture(page, route.slice(1))
+    }
     if (route === '/chat') await poetry(page)
     if (route === '/games') await games(page)
     if (route === '/collection') {
@@ -408,7 +492,14 @@ async function check(browser, viewport, lang, code) {
       assert.equal((await retry.json()).granted, 0)
     }
     if (route === '/album') await album(page, photo)
+    if (route === '/wardrobe') {
+      await page.locator('button.outfit-art').first().click()
+      await page.locator('.pose-preview[open] .preview-stage').waitFor()
+      await capture(page, 'pose')
+      await page.keyboard.press('Escape')
+    }
     if (route === '/diary') {
+      await journal(page, lang)
       await submit(page, '[data-title=first_feed]', 'titles')
       await page.locator('[data-title=first_feed][aria-pressed=true]').waitFor()
       await capture(page, 'titles')
@@ -421,6 +512,25 @@ async function check(browser, viewport, lang, code) {
   await page.goto('/')
   await page.locator('.player-title[data-equipped=first_feed]').waitFor()
   await layout(page, lang, '/')
+  await capture(page, 'equipped')
+  // Deterministic lighting preview, without changing the save or the server clock.
+  await page.route('**/api/room/bootstrap*', async route => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.character.background = 'cyber'
+    json.character.atmosphere.period = 'late'
+    await route.fulfill({ response, json })
+  })
+  await page.reload()
+  await page.locator('.stage-cyber .weather-layer[data-period=late]').waitFor()
+  await page.locator('.stage-cyber .scene-art').first().evaluate(img => img.decode())
+  await capture(page, 'late')
+  await page.goto('/#rainy-night')
+  await page.locator('.rain-preview').waitFor()
+  if (await page.locator('html').getAttribute('lang') !== (lang === 'zh' ? 'zh-CN' : 'en')) {
+    await page.locator('.rain-language').click()
+  }
+  await capture(page, 'rain')
   await context.close()
   console.log(viewport.width + '×' + viewport.height, lang, Object.keys(pages).length, 'routes passed')
 }

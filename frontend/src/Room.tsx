@@ -7,10 +7,10 @@ import { PlayerTitle } from './PlayerTitle'
 import { PlumBranch } from './PlumBranch'
 import { PromisePanel, PromiseScenery } from './PromisePanel'
 import { SeasonOrnament, drawLantern } from './Seasons'
-import { BondEntry } from './CompanionBook'
+import { BondEntry } from './BondEntry'
 import { useCompanion, type LifeStatus } from './companion'
 import { sceneCopy, useRoomLife } from './useRoomLife'
-import { LifeAnswers } from './RainPreview'
+import { LifeAnswers } from './LifeAnswers'
 import { post, type Action, type Character, type DailyEvent } from './api'
 import { teaCopy } from './firstTea'
 import { TeaPanel } from './TeaPanel'
@@ -308,7 +308,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
       <div className="room-grid">
         <Almanac game={game} />
         <section ref={sceneElement} className={'room-scene cottage stage-' + scene + (hugging ? ' is-hugging' : '')}
-          data-scene={scene} data-portrait-wisp={portraitWisp || undefined}
+          data-scene={scene} data-period={a?.period} data-portrait-wisp={portraitWisp || undefined}
           data-tale={cue?.title?.[1]} data-using={station?.code}
           data-life={life.frame ? cue?.action ?? 'listening' : undefined}
           aria-label={room.sceneLabel(room.sceneNames[scene])}>

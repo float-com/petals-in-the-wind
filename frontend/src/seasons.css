@@ -24,11 +24,9 @@
 .season-secret div { flex:1 1 190px }
 .season-secret button { background:#fff7ed }
 .season-dialog {
-  margin:auto; width:min(530px,94vw); max-height:88dvh; padding:0 20px 20px;
-  border-radius:22px; background:#fffbf0; color:#663a39; box-shadow:0 16px 55px #4721354a;
-  border:2px solid #eccaa8; font-size:14px; line-height:1.6; overflow:auto;
+  width:min(530px,94vw); padding:0 20px 20px; background:#fffbf0; color:#663a39; box-shadow:0 16px 55px #4721354a;
+  border:2px solid #eccaa8; font-size:14px; line-height:1.6;
 }
-.season-dialog::backdrop { background:#341c2c91 }
 .season-dialog header { display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:1; padding:13px 0 8px; background:#fffbf0 }
 .season-dialog header button { padding:10px }
 .season-dialog h2 { font:700 22px/1.3 var(--display) }
@@ -52,4 +50,10 @@
   .season-dialog { padding-inline:14px }
   .season-items { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .season-days time { display:block }
+}
+
+/* Keep a short fortune below the actor on a portrait screen. */
+@media (max-width: 620px) and (min-height: 660px) {
+  .season-dialog:has(.season-slip) { margin-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .almanac-labels button { min-height: 44px; }
 }

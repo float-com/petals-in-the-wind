@@ -4,7 +4,7 @@
 .trip-controls strong,.trip-log,.trip-view strong,.wisp-title,.wisp-title button,.wisp-title form { display:flex; align-items:center; gap:8px }
 .trip-controls p,.trip-log { font-size:14px; color:#885451 }
 .trip-controls h2 { font-weight:750; padding-top:10px; border-top:1px dashed #e3c3b6 }
-.trip-log { width:100%; padding:10px 7px; margin-top:5px; text-align:left; border-radius:10px }
+.trip-log { width:100%; min-height:44px; padding:10px 7px; margin-top:5px; text-align:left; border-radius:10px }
 .trip-log[aria-pressed=true] { background:#f8e8e1; font-weight:700 }
 .trip-log time { margin-left:auto; white-space:nowrap; font-size:12px }
 .trip-card { overflow:hidden; padding:7px }
@@ -27,7 +27,7 @@
 .trip-trail .trip-motif { animation:trip-echo 1s ease-out }
 @keyframes trip-rise { from { opacity:.2; transform:translate(-55px,28px) rotate(-8deg) } }
 @keyframes trip-echo { from { transform:scale(.5) } 50% { box-shadow:0 0 0 12px #fff0cd50,0 0 0 24px #fff0cd20 } }
-.trip-strip span { top:auto; bottom:8px; left:8px; padding:4px 8px; font-size:12px }
+.trip-strip span { top:auto; bottom:8px; left:8px; max-width:calc(100% - 16px); padding:5px 9px; font-size:12px; line-height:1.35; text-wrap:balance }
 .trip-scene { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 .wisp-corner { position:absolute; z-index:4; right:11%; top:38%; filter:drop-shadow(0 4px 7px #47223754); color:#673c47 }
 .wisp-corner span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-radius:14px; padding:2px 4px; font-size:11px; background:#fff5e7e8 }

@@ -25,6 +25,7 @@ interface LanguageContextValue {
   setLanguage: (language: Language) => void
   copy: Copy
   number: (value: number) => string
+  day: (value: string) => string
   date: (value: string) => string
   time: (value: string) => string
 }

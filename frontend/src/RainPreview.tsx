@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
-import { ChevronRight, CloudRain, Flower2, MoonStar, RotateCcw, X } from 'lucide-react'
+import { ChevronRight, CloudRain, Flower2, RotateCcw, X } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { backgrounds, CharacterArt } from './art/CharacterArt'
 import { languageLabels } from './copy'
-import type { Reply } from './companion'
+import { LifeAnswers } from './LifeAnswers'
 import { FurnitureArt } from './RoomFurniture'
 import { useLanguage } from './i18n'
 import { WeatherLayer } from './Life'
@@ -11,20 +11,7 @@ import type { RoomContext } from './lifeScene'
 import { getRoomActions } from './roomActions'
 import { useRoomWalk, WalkFloor } from './RoomMovement'
 import { Wisp } from './GhostCorner'
-import { sceneCopy, useRoomLife, type AnswerState } from './useRoomLife'
-
-export function LifeAnswers({ answer, state }: { answer: (choice: Reply) => void; state?: AnswerState }) {
-  const words = sceneCopy[useLanguage().language]
-  if (state) return <div className="life-answers" data-life-control aria-live="polite">
-    <button disabled={!state.failed} onClick={() => answer(state.choice)}>
-      {state.failed ? words.retry : words.saving}
-    </button>
-  </div>
-  return <div className="life-answers" data-life-control>
-    <button onClick={() => answer('home')}><Flower2 size={15} />{words.home}</button>
-    <button onClick={() => answer('busy')}><MoonStar size={15} />{words.busy}</button>
-  </div>
-}
+import { sceneCopy, useRoomLife } from './useRoomLife'
 
 // The preview runs the real director against a fixed scene, without a game session.
 const context: RoomContext = {

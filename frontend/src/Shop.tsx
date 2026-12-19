@@ -44,8 +44,10 @@ export default function Shop({ game }: { game: GameControls }) {
           <section key={id} className="shop-section" aria-labelledby={'shop-' + id}>
             <div className="section-heading shop-section-heading">
               <h2 id={'shop-' + id}><Icon size={20} aria-hidden="true" />{id === 'ingredient' ? gardenUI.ingredient : shop.categories[id]}</h2>
-              {id === 'ingredient' && <Link to="/garden">{gardenUI.garden}</Link>}
-              {link && <Link to={link.url}>{link.label}</Link>}
+              {link && <div>
+                {id === 'ingredient' && <Link to="/garden">{gardenUI.garden}</Link>}
+                <Link to={link.url}>{link.label}</Link>
+              </div>}
             </div>
             <div className="feature-grid">
               {data.items.filter(item => item.item_type === id && (item.price > 0 || id === 'furniture')).map(item => {

@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
+import * as bookCopy from '../src/bookCopy.ts'
 import * as cards from '../src/keepsakeCard.ts'
 
 const poem = {
@@ -37,6 +38,7 @@ function scrapbook(language, stage, poems, photos) {
       './expansion': { useLocalizedData: path => ({ data: data[path], lastData: data[path] }) },
       './Sound': { useSound: () => ({}) },
       './keepsakeCard': cards,
+      './bookCopy': bookCopy,
       './api': {},
     }
     const exports = {}
@@ -45,7 +47,7 @@ function scrapbook(language, stage, poems, photos) {
   }
   const Book = component('CompanionBook')
   const Editor = component('KeepsakeEditor')
-  const html = renderToStaticMarkup(createElement(Book, { Card: props => {
+  const html = renderToStaticMarkup(createElement(Book, { life: { data: data['/life/status'] }, Card: props => {
     pages = props.pages
     return createElement(Editor, props)
   } }))

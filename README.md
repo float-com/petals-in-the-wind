@@ -74,6 +74,10 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0013` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
 
+### 3.9.0 · Diary and badges
+
+In the [diary](http://localhost:5173/diary), combine month, keyword and activity to find entries and shared memories. An earned badge opens a note and its date. Moment dates use the save’s time zone. Filters run in the browser and never send your search text to the server.
+
 ### 3.8.0 · Stamps, badges and room scenes
 
 - Open [Collection](http://localhost:5173/collection) to read the congratulations on earned stamps. Each group has three one-time coin gifts of 10, 20 and 40. `GET /api/collection/status` includes `milestones`. Send the displayed `group` and numeric `target` to `POST /api/collection/claim`. A repeated claim grants zero.
@@ -235,7 +239,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET | `/api/outfits` | List outfits, prices, required levels, ownership, and backgrounds. |
 | POST | `/api/outfits/unlock` | Buy an outfit by ID. For example, `{"outfit":"pajamas"}` buys the Shrine Maiden outfit. |
 | POST | `/api/outfits/equip` | Save an `outfit`, a `background`, or both. |
-| GET | `/api/diary` | Read journal entries, newest first. |
+| GET | `/api/diary` | Read journal entries with recorded daily `activities`, newest first. |
 | GET | `/api/achievements` | List achievement descriptions, rewards, and unlock dates. |
 | POST | `/api/events/trigger` | Create or retrieve today's event and choices. |
 | POST | `/api/events/choose` | Send a `choice` ID and apply its result. |
@@ -371,6 +375,10 @@ npm run dev
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
 **旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0013` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 3.9.0 · 日记与勋章
+
+在[成长日记](http://localhost:5173/diary)组合月份、关键词与活动筛选日记和共同经历。点已获得的徽章可以读到小记和获得日期。回忆按存档时区归日。筛选在浏览器里完成，关键词不会上传。
 
 ### 3.8.0 · 图鉴纪念印、称谓与家具小剧场
 
@@ -529,7 +537,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET | `/api/outfits` | 查看服装、等级要求、售价、已拥有状态以及背景列表。 |
 | POST | `/api/outfits/unlock` | 传入服装 ID 购买服装，例如用 `{"outfit":"pajamas"}` 购买巫女服。 |
 | POST | `/api/outfits/equip` | 传入 `outfit`、`background` 或两者，保存装扮。 |
-| GET | `/api/diary` | 按日期从新到旧查看成长日记。 |
+| GET | `/api/diary` | 从新到旧读取日记及当天记录的活动列表 `activities`。 |
 | GET | `/api/achievements` | 查看成就、奖励和达成日期。 |
 | POST | `/api/events/trigger` | 创建或读回当天事件和选项。 |
 | POST | `/api/events/choose` | 传入 `{"choice":"选项 ID"}`，保存选择并结算状态。 |

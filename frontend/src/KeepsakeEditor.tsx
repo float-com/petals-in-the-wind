@@ -118,7 +118,7 @@ export default function KeepsakeEditor({ pages, initialPage }: { pages: CardPage
     <div className="keepsake-tools">
       <header>
         <h3>{t('梅花诗笺纪念卡', 'Plum Blossom Keepsake')}</h3>
-        <p>{t('摘一段往事，配上打油诗。双语图片只保存在你的设备上。', 'Pair a memory with a rhyme. The bilingual card is saved only to your device.')}</p>
+        <p>{t('摘句配诗，双语图片仅存到本机。', 'Add a rhyme. Save a bilingual copy on this device.')}</p>
       </header>
       <label htmlFor="card-story">{t('羁绊故事', 'Bond story')} · {t('已解锁 ', 'Unlocked ')}{number(pages.length)} / 8
         <select id="card-story" value={pages.indexOf(page)} onChange={e => { setIndex(Number(e.target.value)); setLineIndex(0) }}>

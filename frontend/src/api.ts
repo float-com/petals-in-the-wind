@@ -75,6 +75,7 @@ export interface Background {
 
 export interface DiaryEntry {
   date: string
+  activities: string[]
   content: string
 }
 

@@ -23,7 +23,7 @@ class UpgradeTests(unittest.TestCase):
     def test_no_gaps_or_branches(self):
         scripts = ScriptDirectory.from_config(self.config)
         head = int(scripts.get_current_head())
-        self.assertGreaterEqual(head, 11)
+        self.assertGreaterEqual(head, 13)
         self.assertEqual(
             [r.revision for r in scripts.walk_revisions()],
             [f"{n:04}" for n in range(head, 0, -1)],
@@ -63,4 +63,42 @@ class UpgradeTests(unittest.TestCase):
                 db.exec_driver_sql(promise.format(uuid4()))
             db.exec_driver_sql("DELETE FROM users WHERE id = 1")
             for table in ("season_keepsakes", "return_promises", "poetry_books", "player_feedback"):
+                self.assertEqual(db.exec_driver_sql(f"SELECT count(*) FROM {table}").scalar(), 0)
+
+    @unittest.skipUnless(os.getenv("TEST_UPGRADE_URL"), "Requires an isolated TEST_UPGRADE_URL")
+    def test_upgrade_from_0013(self):
+        engine = sa.create_engine(os.environ["TEST_UPGRADE_URL"])
+        self.addCleanup(engine.dispose)
+        self.assertEqual(engine.dialect.name, "postgresql")
+        schema = "qa_" + uuid4().hex
+        with engine.connect() as db:
+            db.execute(sa.schema.CreateSchema(schema))
+            db.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+            self.config.attributes["connection"] = db
+            command.upgrade(self.config, "0013")
+            db.exec_driver_sql("INSERT INTO users (username) VALUES ('old-3-8')")
+            db.exec_driver_sql("INSERT INTO achievements (user_id, code, name) VALUES (1, 'first_feed', '第一次投喂')")
+            db.exec_driver_sql("INSERT INTO player_titles VALUES (1, 'first_feed', 8)")
+            db.exec_driver_sql("INSERT INTO season_keepsakes (user_id, unlocked, ornament) VALUES (1, 5, 'spring')")
+            db.exec_driver_sql("INSERT INTO return_promises VALUES (1, '12345678-1234-1234-1234-123456789012', 'rain', now(), NULL)")
+            db.exec_driver_sql("INSERT INTO collections (user_id, type, key, unlocked_at) VALUES (1, 'food', 'plum_cake', now())")
+            db.exec_driver_sql(
+                "INSERT INTO photos (user_id, token, date, outfit, background, weather, line_id, favorite, deleted, created_at) "
+                "VALUES (1, 'legacy-photo', '2024-02-29', 'jade', 'cyber', 'rain', 2, true, false, now())"
+            )
+            command.upgrade(self.config, "head")
+            self.assertTrue(db.in_transaction())
+            self.assertEqual(
+                db.exec_driver_sql(
+                    "SELECT code, revision, unlocked, ornament, kind, key, token, favorite "
+                    "FROM player_titles JOIN season_keepsakes USING(user_id) JOIN return_promises USING(user_id) "
+                    "JOIN collections USING(user_id) JOIN photos USING(user_id)"
+                ).one(),
+                ("first_feed", 8, 5, "spring", "rain", "plum_cake", "legacy-photo", True),
+            )
+            self.assertEqual(db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar(),
+                             ScriptDirectory.from_config(self.config).get_current_head())
+            self.assertTrue(set(Base.metadata.tables).issubset(sa.inspect(db).get_table_names()))
+            db.exec_driver_sql("DELETE FROM users WHERE id = 1")
+            for table in ("player_titles", "season_keepsakes", "return_promises", "collections", "photos"):
                 self.assertEqual(db.exec_driver_sql(f"SELECT count(*) FROM {table}").scalar(), 0)

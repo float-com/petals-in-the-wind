@@ -14,11 +14,13 @@
   flex: 1 1 215px;
   min-width: 0;
   max-width: 360px;
+  min-height: 56px;
   padding: 8px 13px;
   border: 1px solid #e6cabb;
   background: linear-gradient(110deg, #ffe6dc, #fff8e8);
   color: #83434b;
   text-align: left;
+  text-wrap: balance;
   line-height: 1.4;
   border-radius: 15px;
 }

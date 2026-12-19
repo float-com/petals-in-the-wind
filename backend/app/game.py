@@ -562,8 +562,11 @@ def equip(request: EquipRequest, locale: RequestLocale) -> CharacterView:
 def get_diary(locale: RequestLocale) -> list[DiaryView]:
     with SessionLocal.begin() as session:
         character = load_game(session)
-        entries = session.scalars(
-            select(Diary)
+        # Join on both keys. Quiet diary days are not evidence of an activity.
+        day = life_records.BondDay
+        entries = session.execute(
+            select(Diary, day.activities)
+            .outerjoin(day, (day.day == Diary.date) & (day.user_id == Diary.user_id))
             .where(Diary.user_id == character.user_id)
             .order_by(Diary.date.desc())
         )
@@ -571,8 +574,9 @@ def get_diary(locale: RequestLocale) -> list[DiaryView]:
             DiaryView(
                 date=entry.date,
                 content=localized_diary(entry.content, entry.notes, locale),
+                activities=activities or [],
             )
-            for entry in entries
+            for entry, activities in entries
         ]
 
 

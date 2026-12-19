@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
+from . import secret_awards
 from . import game
 from .cooking import active_cooking, receive
 from .db import SessionLocal
@@ -319,6 +320,7 @@ def bouquet(body: BouquetRequest, locale: RequestLocale):
             )):
                 session.add(Collection(user_id=uid, type="bouquet", key=pair, unlocked_at=now))
             remember(session, uid, "gift", pair, now)
+            secret_awards.flowers(session, c, locale)
             participate(session, uid, "gift", now)
             game.change_stats(c, {"mood": 5, "intimacy": 3})
             message = text["line_" + pair]

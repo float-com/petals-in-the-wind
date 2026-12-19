@@ -128,6 +128,24 @@ class ConcurrentActions(IsolatedPostgres):
             self.assertEqual({r.score for r in results}, {100})
             self.assertEqual({r.character.coins for r in results}, {coins + 1})
 
+    def test_secret_merge_prizes_paid_once_across_competing_collectors(self):
+        from app import merge_game
+
+        cells = [1024, 1024] + [0] * 14
+        with patch.object(merge_game, "deal", return_value={
+            "cells": cells, "score": 8192, "revision": 400, "destinations": [],
+        }):
+            start = minigames.StartRound(game_type="merge", request_id=uuid4())
+            puzzle = minigames.start_round(start, "en")
+        slide = merge_game.Slide(round_id=puzzle.round_id, direction="left", revision=400)
+        self.assertEqual(minigames.slide(slide, "zh").state, "won")
+        before = game.get_character("en").coins
+        finish = minigames.PlayRound(round_id=puzzle.round_id, game_type="merge", revision=401)
+        results = self.race(lambda _: minigames.play_round(finish, "en"))
+        self.assertEqual({r.character.coins for r in results}, {before + 64 + 50 + 88})
+        self.assertCountEqual([a.code for r in results for a in r.character.achievements],
+                              ["wisp_stack", "golden_wisp"])
+
     def test_competing_frames(self):
         photo = albumstory.save_photo("en", albumstory.PhotoRequest(token=uuid4()))["photo"]["id"]
         requests = [WallRequest(left=photo, right=None, rail="sides", revision=0),

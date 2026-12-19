@@ -7,6 +7,7 @@ from pydantic import BaseModel, StrictBool
 from sqlalchemy import func, select
 from starlette.concurrency import run_in_threadpool
 
+from . import secret_awards
 from . import photo_store
 from .chapters import unlock_branches
 from .db import SessionLocal
@@ -99,6 +100,7 @@ def _save_photo(locale: str, token: UUID, image: bytes | None = None):
             mark(session, character, "photo", str(row.id), locale)
             participate(session, uid, "photo", now)
             remember(session, uid, "photo", row.outfit, now)
+            secret_awards.portraits(session, character, locale)
         state = snapshot(session, character, locale=locale, message=ui["saved"])
         if image is not None:
             photo_store.validate_webp(image, locale)

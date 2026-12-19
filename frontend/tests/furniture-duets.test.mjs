@@ -12,7 +12,7 @@ const pieces = [
   { code: 'wooden_table', x: 14, y: 92 },
 ]
 const room = (period = 'morning', furniture = pieces) => ({
-  atmosphere: { period }, furniture, status: { memories: [] },
+  atmosphere: { period }, stats: { mood: 70 }, furniture, status: { memories: [] },
 })
 
 test('each scene requires both pieces on display and follows their moved and flipped positions', () => {

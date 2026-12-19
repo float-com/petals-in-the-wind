@@ -22,6 +22,8 @@ export default function AchievementWall({ journalReady }: { journalReady: boolea
   const awards = useLocalizedData<Achievement[]>('/achievements')
   const choices = useLocalizedData<Titles>('/titles')
   const [detail, setDetail] = useState('')
+  const [filter, setFilter] = useState<'all' | 'secret' | 'earned'>('all')
+  const tabs = { all: t('全部', 'All'), secret: t('隐藏章', 'Secrets'), earned: t('已获得', 'Earned') }
   const dialog = useRef<HTMLDialogElement>(null)
   const badge = awards.data?.find(item => item.code === detail)
   useEffect(() => {
@@ -36,6 +38,7 @@ export default function AchievementWall({ journalReady }: { journalReady: boolea
   const currentLanguage = useRef(language)
   currentLanguage.current = language
   const earned = awards.data?.filter(entry => entry.unlocked_at).length ?? 0
+  const shown = awards.data?.filter(entry => filter === 'all' || (filter === 'secret' ? entry.secret : entry.unlocked_at))
   const selection = choices.data
   const selected = selection?.selected
   const worn = selected && selection.titles[selected]
@@ -82,17 +85,25 @@ export default function AchievementWall({ journalReady }: { journalReady: boolea
         awards.refresh()
         choices.refresh()
       }}>{copy.common.retry}</button></p>}
+      <div role="group" className="medal-tabs" aria-label={t('筛选成就', 'Filter badges')}>
+        {(['all', 'secret', 'earned'] as const).map(key =>
+          <button type="button" key={key} data-filter={key} aria-pressed={filter === key}
+            onClick={() => setFilter(key)}>{tabs[key]}</button>)}
+      </div>
+      {shown && !shown.length && !!awards.data?.length && <p role="status" className="empty-state">
+        {t('还没有点亮的勋章。给她一份点心试试？', 'No badges yet. Try giving her a snack.')}
+      </p>}
       <div className="medal-grid">
-        {awards.data?.map(award => {
+        {shown?.map(award => {
           const name = selection?.titles[award.code]
           const wearing = award.code === selected
           const unlocked = Boolean(award.unlocked_at)
           const action = !unlocked ? t('未解锁', 'Locked') : pending === award.code ? t('保存中…', 'Saving…')
             : wearing ? t('摘下称谓', 'Remove') : t('佩戴称谓', 'Wear')
-          return <article key={award.code} className={'medal-card' + (unlocked ? ' earned' : '') + (wearing ? ' wearing' : '')}>
+          return <article key={award.code} data-secret={award.secret || undefined} className={'medal-card' + (unlocked ? ' earned' : '') + (wearing ? ' wearing' : '')}>
             <button className="medal-image" data-badge={award.code} aria-haspopup="dialog"
               aria-label={t('查看勋章 · ', 'Badge details · ') + award.name} onClick={() => setDetail(award.code)}>
-              <AchievementBadge code={award.code}/><ZoomIn size={15} aria-hidden="true"/>
+              <AchievementBadge code={award.secret && !unlocked ? 'sealed' : award.code}/><ZoomIn size={15} aria-hidden="true"/>
             </button>
             <h3>{award.name}</h3>
             <p>{award.description}</p>
@@ -118,13 +129,14 @@ export default function AchievementWall({ journalReady }: { journalReady: boolea
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close() }}>
       <div>
         <button aria-label={copy.common.dismiss} onClick={() => dialog.current?.close()}><X size={19} aria-hidden="true"/></button>
-        <AchievementBadge code={badge.code}/>
+        <AchievementBadge code={badge.secret && !badge.unlocked_at ? 'sealed' : badge.code}/>
         <h3 id="medal-name">{badge.name}</h3>
         {badge.unlocked_at
           ? <time dateTime={badge.unlocked_at}>{t('获得于 ', 'Earned ')}{date(badge.unlocked_at)}</time>
           : <span>{t('尚未解锁', 'Not yet earned')}</span>}
         <p>{badge.unlocked_at ? awardStories[badge.code]?.[language] ?? badge.description : badge.description}</p>
         {!badge.unlocked_at && <small>{t('解锁后，来读她留下的小记。', 'Earn this badge to read her note.')}</small>}
+        {badge.secret && badge.unlocked_at && <small className="seal-goal">{badge.description}</small>}
         <footer>{selection?.titles[badge.code]}{badge.reward ? ' · ' + copy.common.coinAmount(number(badge.reward), badge.reward === 1) : ''}</footer>
       </div>
     </dialog>}

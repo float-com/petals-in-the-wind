@@ -10,6 +10,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
+from .secret_awards import STUDY_NOTE
+from .v2progress import award
 from .db import Base, SessionLocal
 from .game import load_game, snapshot
 from .game_clock import local_date
@@ -111,7 +113,9 @@ def control(body: Command, locale: RequestLocale):
                     study.rewarded = True
                     change_stats(player, {"mood": 3})
                     gain_experience(player, 5)
-                    record_activity(session, player, "一起专注自习了二十五分钟")
+                    record_activity(session, player, STUDY_NOTE)
+                    if study.rewards == LIMIT:
+                        award(session, player, "study_trio", locale)
                     participate(session, player.user_id, "care", now)
             else:
                 return view(study, now)

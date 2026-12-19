@@ -1,5 +1,53 @@
 // One short keepsake for each badge. Dates always come from the earned record.
 export const awardStories: Record<string, Record<'zh' | 'en', string>> = {
+  lantern_chain: {
+    zh: '最后一串花瓣落定，屋檐又响了一下。胡桃捧着那颗小雨滴说，它也想赶上最后一拍。',
+    en: 'One last drop tapped the eaves. Hu Tao caught it in her palm. “It wanted to play the last note, too.”',
+  },
+  wisp_stack: {
+    zh: '阿飘头顶多了一顶小皇冠。她把镜子举高一点，再高一点，直到它肯从房梁下来。',
+    en: 'A tiny crown appeared on Wisp. She held the mirror higher and higher until the two finally met at the rafters.',
+  },
+  golden_wisp: {
+    zh: '最后两只阿飘挤进一盏灯里，隔着灯纸猜拳。墙上那两团影子，全都出了布。',
+    en: 'The last two Wisps played rock, paper, scissors inside one lantern. Both shadows threw paper.',
+  },
+  six_games: {
+    zh: '六枚印章刚好围了一圈。她在中间画了个笑脸，说这才是最难拿到的那枚。',
+    en: 'Six stamps made a circle. She drew a smile in the middle. “That one’s the hardest to get.”',
+  },
+  pair_sleuth: {
+    zh: '她把最后两张牌背在身后，你指了指地上。原来阿飘正举着两张一模一样的小纸条。',
+    en: 'She hid the last pair behind her back. You pointed down. Wisp was holding up two matching slips.',
+  },
+  snow_ink_gift: {
+    zh: '雪白梅压在砚边，墨梅靠着白纸。她提笔想题字，端详半天，写了个小小的“收”。',
+    en: 'Snow blossoms by the inkstone, ink blossoms on white paper. She studied them, then wrote one small word. “Yours.”',
+  },
+  three_bouquets: {
+    zh: '三条花绳被她编成了一根手绳。她伸手让你帮忙系结，另一头早就绕在了你腕上。',
+    en: 'She braided the three ribbons into a bracelet. When you went to tie the knot, the other end was already around your wrist.',
+  },
+  three_books: {
+    zh: '信笺夹着萤火的书签，书签连着一根灯线。她一抽线，三本书竟一起翻到了你们见面的那页。',
+    en: 'A firefly bookmark in a letter, a lantern string on the bookmark. One tug opened all three books to the day you met.',
+  },
+  nine_secrets: {
+    zh: '九枚小纸星排在窗台上。她说白天也能看星星，只要有人记得把它们从书里放出来。',
+    en: 'Nine paper stars lined the sill. “You can see stars by day if someone remembers to let them out of the books.”',
+  },
+  study_trio: {
+    zh: '第三壶茶凉了，纸上却多了满满一页字。她在页角盖了枚茶杯印，正好圈住最后一个句号。',
+    en: 'The third pot went cold while a page filled with words. Her teacup left a ring around the very last period.',
+  },
+  three_portraits: {
+    zh: '她在三张照片里找出完全相同的地方。帽子不对，袖子也不对。是每一回都看向你的眼睛。',
+    en: 'She found the one thing all three portraits shared. Past the hats and sleeves, her eyes were always looking at you.',
+  },
+  four_roads: {
+    zh: '胡桃把四张明信片拼在一起，指着中间空出的小方块。“这儿没画，咱们住这儿。”',
+    en: 'Hu Tao fitted four postcards together. She tapped the little square left in the middle. “That’s where we live.”',
+  },
   harbor_lights: {
     zh: '人散灯稀，渡口的长凳却挤得坐不下。胡桃往旁边挪了挪，把手里那碗还冒着热气的小圆子递给了你。',
     en: 'Long after the crowds had gone, the bench on the quay was full. She shuffled over to make room and passed you a steaming bowl of rice dumplings.',

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import game, memory_game, merge_game, rhythm
+from . import game, memory_game, merge_game, rhythm, secret_awards
 from .db import SessionLocal
 from .game_text import say
 from .i18n import Locale, RequestLocale
@@ -611,6 +611,7 @@ def play_round(request: PlayRound, locale: RequestLocale) -> RoundResult:
         record.exp_earned = rewards.exp
         record.hunger_earned = rewards.hunger
         record.played_at = now
+        secret_awards.arcade(session, character, locale, record)
         participate(session, character.user_id, at=now)
         game.change_stats(character, {"coins": rewards.coins, "hunger": rewards.hunger})
         game.gain_experience(character, rewards.exp)

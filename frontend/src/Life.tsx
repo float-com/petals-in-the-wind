@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Camera, Footprints, Leaf, CookingPot, Lamp, BookMarked, Flower2, Snowflake, Sun, CloudRain, Cloud, Moon, Sunrise, Sparkles, X } from 'lucide-react'
+import { Command, Camera, Footprints, Leaf, CookingPot, Lamp, BookMarked, Flower2, Snowflake, Sun, CloudRain, Cloud, Moon, Sunrise, Sparkles, X } from 'lucide-react'
 import { useLanguage } from './i18n'
 import { useV2 } from './v2'
 import { post, type Atmosphere } from './api'
@@ -16,11 +16,16 @@ const destinations = [
   { path: 'album', Icon: Camera }, { path: 'collection', Icon: BookMarked },
 ]
 
-export function LifeNav({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?: () => void }) {
+export function LifeNav({ mobile = false, onNavigate, commands }: { mobile?: boolean; onNavigate?: () => void; commands: () => void }) {
+  const { language } = useLanguage()
   const labels = useV2().common2.nav
   return <nav className={mobile ? 'life-nav life-nav--mobile' : 'life-nav life-nav--desktop'} aria-label={labels[6]}>
     <div>{destinations.map(({path, Icon}, i) =>
-      <NavLink key={path} to={'/'+path} onClick={onNavigate}><Icon size={15} aria-hidden="true"/><span>{labels[i]}</span></NavLink>)}</div>
+      <NavLink key={path} to={'/'+path} onClick={onNavigate}><Icon size={15} aria-hidden="true"/><span>{labels[i]}</span></NavLink>)}
+      <button type="button" className="quick-open" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" onClick={commands}>
+        <Command size={15} aria-hidden="true"/>{language === 'zh' ? '快捷指令' : 'Commands'}<kbd>Ctrl K</kbd>
+      </button>
+    </div>
   </nav>
 }
 

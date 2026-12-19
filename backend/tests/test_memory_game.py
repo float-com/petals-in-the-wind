@@ -78,7 +78,10 @@ class MemoryGameTests(TestCase):
         self.assertEqual((first.score, first.coins_earned, first.exp_earned), (6, 24, 6))
         self.assertEqual(first.outcome, "win")
         self.assertEqual(replay.message, first.message_translations.zh)
-        self.assertEqual(replay.character.coins, before.coins + 24)
+        self.assertEqual([(a.code, a.reward) for a in first.character.achievements], [("pair_sleuth", 35)])
+        self.assertEqual(first.character.coins, before.coins + 24 + 35)
+        self.assertEqual(replay.character.coins, first.character.coins)
+        self.assertEqual(replay.character.achievements, [])
         remaining = {item.game_type: item.remaining for item in minigames.get_today("en").games}
         self.assertEqual(remaining["memory"], 4)
         self.assertIn("Played Plum Blossom Pairs", game.get_diary("en")[0].content)

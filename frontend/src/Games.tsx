@@ -224,12 +224,34 @@ export default function Games({ game }: { game: GameControls }) {
   }
 
   function exit() {
+    setCommandNotice(false)
     setPhase(null)
     setSeries(undefined)
     setRoundError(null)
   }
 
   const inProgress = !!phase && (phase.step !== 'failed' && phase.step !== 'result')
+  const [commandNotice, setCommandNotice] = useState(false)
+  useEffect(() => {
+    const shortcut = game.shortcut
+    if (shortcut?.id !== 'rhythm' || !available || starting || !shortcut.take()) return
+    if (phase?.step === 'tune' || phase?.step === 'song') {
+      active.current?.scrollIntoView({ block: 'center' })
+      return
+    }
+    if (!inProgress && allowed('rhythm').allowance?.remaining) {
+      setCommandNotice(false)
+      void start('rhythm')
+    } else {
+      setCommandNotice(true)
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+  }, [game.shortcut, available, starting, inProgress])
+
+  useEffect(() => {
+    if (!inProgress && allowed('rhythm').allowance?.remaining) setCommandNotice(false)
+  }, [inProgress, available])
+
   const activeGame = phase ? text.games[phase.game] : null
   const scene = game.character?.background || 'hall'
   const combo = phase?.step === 'timed' ? comboAt(phase.round, phase.hits, now - phase.started) : 0
@@ -241,6 +263,10 @@ export default function Games({ game }: { game: GameControls }) {
       <div className="room-heading">
         <div><h1>{text.title}<span className="heading-flower" aria-hidden="true">✦</span></h1><p>{text.subtitle}</p></div>
       </div>
+      {commandNotice && <p className="surface empty-state" role="status">
+        {inProgress ? (language === 'zh' ? '请先完成或退出当前游戏。' : 'Finish or leave the current game first.') : text.usedUp}
+        <button type="button" onClick={() => setCommandNotice(false)}>{copy.common.dismiss}</button>
+      </p>}
       {loadError && <div className="arcade-error surface"><p className="inline-error" role="alert">{errorMessage(loadError.cause, language)}</p><button className="secondary-button" type="button" onClick={() => { setLoadError(null); setRefresh(value => value + 1) }}>{copy.common.retry}</button></div>}
       {phase && activeGame && (
         <section className={'surface arcade-play arcade-' + phase.game} aria-labelledby="arcade-active" ref={active} tabIndex={-1}>

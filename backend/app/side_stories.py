@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import game
+from . import game, secret_awards
 from .db import SessionLocal
 from .game_text import say
 from .i18n import RequestLocale
@@ -141,8 +141,12 @@ def save_turn(book: Book, body: Turn, locale: RequestLocale) -> Progress:
             mark("hidden")
             game.record_activity(session, character, note_key(f"{spec.diary}.hidden"))
         result = progress(spec, trail, marks)
+        if action in ("finish", "secret"):
+            secret_awards.stories(session, character, locale)
         if hidden and spec.achievement:
             badge = unlock_achievement(session, character, spec.achievement, locale)
             if badge:
                 result.character = game.snapshot(session, character, locale=locale, achievements=[badge])
+        if result.character is None and session.info.get("v2_awards"):
+            result.character = game.snapshot(session, character, locale=locale)
         return result

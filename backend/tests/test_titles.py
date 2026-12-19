@@ -10,7 +10,7 @@ from sqlalchemy.pool import StaticPool
 
 from app import auth, titles
 from app.catalog import ACHIEVEMENTS
-from app.models import Achievement, PlayerInvite, PlayerSession, User
+from app.models import Achievement, Character, PlayerInvite, PlayerSession, User
 from app.titles import PlayerTitle
 
 
@@ -22,7 +22,7 @@ class TitleTests(unittest.TestCase):
         self.addCleanup(engine.dispose)
         with engine.begin() as db:
             db.exec_driver_sql("PRAGMA foreign_keys = ON")
-            for model in (User, PlayerInvite, PlayerSession, Achievement, PlayerTitle):
+            for model in (User, Character, PlayerInvite, PlayerSession, Achievement, PlayerTitle):
                 model.__table__.create(db)
         self.sessions = sessionmaker(engine)
         for module in (auth, titles):
@@ -57,6 +57,8 @@ class TitleTests(unittest.TestCase):
         for lang, pattern in (("zh", "[一-龥]"), ("en", "[a-zA-Z]")):
             reply = self.client.get("/api/titles", headers={"Accept-Language": lang})
             self.assertEqual(reply.headers["Cache-Control"], "no-store")
+            with self.sessions() as db:
+                self.assertIsNone(db.scalar(select(Character)))
             view = reply.json()
             self.assertIsNone(view["selected"])
             self.assertEqual(view["revision"], 0)

@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import type { Shortcut } from './commands'
+import { useEffect, useRef, useState } from 'react'
 import { BookHeart, Check, ChevronRight, CloudRain, Cookie, Feather, Footprints, Mail, X } from 'lucide-react'
 import { errorMessage } from './api'
 import { ItemArt } from './art/ItemArt'
@@ -20,11 +21,12 @@ export function PromiseScenery({ scene }: { scene?: PromiseKind }) {
 }
 
 type Props = {
+  shortcut?: Shortcut
   status: LifeStatus
   makePromise: (kind: PromiseKind) => Promise<void>
 }
 
-export function PromisePanel({ status, makePromise }: Props) {
+export function PromisePanel({ status, makePromise, shortcut }: Props) {
   const { language, date } = useLanguage()
   const { play } = useSound()
   const dialog = useRef<HTMLDialogElement>(null)
@@ -36,6 +38,10 @@ export function PromisePanel({ status, makePromise }: Props) {
   const selected = pending ?? choice
   const last = status.memories.find(item => item.kind === 'promise')
   const Mark = pending ? icons[pending] : Mail
+
+  useEffect(() => {
+    if (shortcut?.id === 'promise' && shortcut.take()) dialog.current?.showModal()
+  }, [shortcut])
 
   async function confirm() {
     if (pending || !choice || saving) return

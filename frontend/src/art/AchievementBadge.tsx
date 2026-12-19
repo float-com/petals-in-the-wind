@@ -15,6 +15,121 @@ function PetalSeal({ transform }: { transform: string }) {
 
 function Emblem({ code }: { code: string }) {
   switch (code) {
+    case 'sealed':
+      return <g transform="rotate(-6 60 55)">
+        <path d="M32 36Q57 23 87 32L91 78Q57 89 29 76Z" fill="#f7ce99"/>
+        <path d="M33 36L60 63L87 32M30 76L51 56M89 77L69 55"/>
+        <circle cx="60" cy="57" r="18" fill={ruby}/>
+        <path d="M53 51C54 38 74 46 65 55Q60 57 60 61M60 68h.2" stroke={cream} strokeWidth="4.5"/>
+      </g>
+    case 'lantern_chain':
+      return <g>
+        <path d="M30 34Q61 46 89 27M44 39V51M73 35V44" strokeWidth="4"/>
+        <path fill={ruby} d="M30 62Q30 43 44 45Q60 43 59 61Q59 75 44 75Q30 75 30 62Z"/>
+        <path d="M34 51H55M33 68H55M44 75V84M37 84H51" strokeWidth="3"/>
+        <path fill={sun} d="M66 65V28L87 22V36L74 40V68C72 81 53 77 55 69Q55 62 66 65Z"/>
+        <PetalSeal transform="translate(44 60) scale(.42)"/>
+        <path d="M27 43L23 39M85 49L92 47M86 56L93 58" stroke={ruby}/>
+      </g>
+    case 'wisp_stack':
+      return <g>
+        <path fill="#bbddc7" d="M26 72Q20 57 36 59Q38 44 51 55Q77 36 82 60Q104 57 94 77L34 81Z"/>
+        <path fill={cream} d="M35 52Q34 24 60 29Q86 28 82 53Q97 65 79 62L83 75Q42 77 37 63Q22 67 35 52Z"/>
+        <path d="M44 50l6-4m17 0 6 4m-20 6q7 10 13 0" strokeWidth="3"/>
+        <path d="M48 34L42 20L54 25L61 15L68 25L80 20L74 35Z" fill={sun}/>
+        <path d="M41 57h5m25 0h6" stroke={coral} strokeWidth="4"/>
+      </g>
+    case 'golden_wisp':
+      return <g>
+        <path d="M45 31Q60 4 75 31M60 73V91M55 87V90M65 87V90"/>
+        <path d="M42 32Q15 52 42 74H78Q106 52 78 32Z" fill={sun}/>
+        <path d="M50 33Q36 54 51 74M68 33Q86 56 68 74" stroke="#c97438"/>
+        <path d="M41 26H80V33H41ZM39 72H81V80H39Z" fill={ruby}/>
+        <path d="M46 54C41 33 77 31 73 54L79 63L71 60L74 67Q50 66 46 59L39 62Z" fill={cream}/>
+        <path d="M52 49L55 52M67 49L64 52M56 57Q60 61 63 57"/>
+        <path d="M28 30L27 21M22 26H33M91 67V77M86 72H96" stroke={ruby}/>
+      </g>
+    case 'six_games':
+      return <g transform="rotate(-14 60 54)">
+        <path d="M31 39L77 24L90 68L46 84Z" fill={ruby}/>
+        <rect x="27" y="34" width="65" height="44" rx="7" fill={cream}/>
+        <path d="M33 41H87V71H33Z" stroke="#ce9250" strokeDasharray="4 4"/>
+        {[44,60,76].map((x, i) => <g key={x} fill={[coral,jade,sun][i]}>
+          <circle cx={x} cy="49" r="5"/><circle cx={x} cy="63" r="5"/>
+        </g>)}
+      </g>
+    case 'pair_sleuth':
+      return <g>
+        <rect transform="rotate(-16 42 48)" x="27" y="29" width="34" height="49" rx="5" fill={jade}/>
+        <rect transform="rotate(12 69 50)" x="49" y="25" width="35" height="51" rx="5" fill={cream}/>
+        <PetalSeal transform="translate(39 46) scale(.51)"/>
+        <path d="M73 64L91 82" strokeWidth="10"/><path d="M73 64L91 82" stroke={ruby} strokeWidth="5"/>
+        <circle cx="63" cy="52" r="18" fill="#f5fcfc"/>
+        <PetalSeal transform="translate(63 52) scale(.75)"/>
+      </g>
+    case 'snow_ink_gift':
+      return <g transform="rotate(-9 60 50)">
+        <path d="M32 51Q18 35 29 29Q48 33 47 59M75 58Q80 36 94 39Q97 54 75 58" fill={jade}/>
+        <path d="M28 47L51 85L73 82L91 46L63 56Z" fill="#ce9a91"/>
+        <path d="M46 84L43 48L74 65L76 81Z" fill={cream}/>
+        <path d="M49 28C54 13 65 21 63 32C81 32 72 50 61 46C55 63 41 55 45 45C25 46 30 25 49 28Z" fill="#fffefd"/>
+        <path d="M65 39C70 22 86 26 82 39C101 42 86 59 78 53C72 65 59 63 60 52C43 50 53 36 65 39Z" fill="#563f52" stroke={sun}/>
+        <circle cx="52" cy="38" r="5" fill={sun}/><circle cx="71" cy="46" r="5" fill={sun}/>
+        <path d="M60 70Q31 53 42 77L60 71L78 77Q90 54 60 70Z" fill={ruby}/>
+      </g>
+    case 'three_bouquets':
+      return <g>
+        <path d="M60 47Q35 15 48 11Q70 6 62 44M53 50Q19 26 21 51Q23 68 57 56M64 49Q94 20 99 47Q102 67 65 56" fill={jade}/>
+        <path d="M57 55L30 76L45 78L47 90L62 59L76 87L79 76L93 72L64 50Z" fill={ruby}/>
+        <path d="M34 51Q43 47 56 53M77 49L87 45M55 39L54 25" stroke={cream}/>
+        <PetalSeal transform="translate(59 51) scale(1.1)"/>
+      </g>
+    case 'three_books':
+      return <g transform="rotate(5 60 50)">
+        <path d="M35 29H84Q95 35 84 45H35Z" fill={coral}/>
+        <path d="M82 45H32Q20 53 32 62H82Z" fill={jade}/>
+        <path d="M31 62H88Q101 72 88 80H31Z" fill="#97628b"/>
+        <path d="M35 33H80V41H35ZM37 49H82V58H37ZM31 66H83V76H31Z" fill={cream} strokeWidth="1.3"/>
+        <path d="M45 54H54V86L50 81L45 86Z" fill={ruby}/>
+        <PetalSeal transform="translate(77 35) scale(.82)"/>
+      </g>
+    case 'nine_secrets':
+      return <g>
+        <circle cx="60" cy="54" r="34" fill="#5c516d"/>
+        <path d="M38 63L43 36L71 28L60 51L81 54L64 76L52 62L32 49M64 76L90 68" stroke={jade} strokeWidth="1.8"/>
+        {[[38,63],[43,36],[71,28],[60,51],[81,54],[64,76],[52,62],[32,49],[90,68]].map(([x,y], i) =>
+          <path key={x} transform={'translate(' + x + ' ' + y + ') scale(' + (i === 3 ? 1.6 : .8) + ')'}
+            d="M0-8L3-2L9 0L2 3L0 9L-3 2L-9 0L-2-3Z" strokeWidth="1.6" fill={sun}/>)}
+      </g>
+    case 'study_trio':
+      return <g>
+        <path d="M29 30H89V71Q48 80 29 68Z" fill={cream}/>
+        <path d="M41 39H72M41 47H58M41 54H76" stroke="#b58061"/>
+        <path d="M73 42L91 20L97 27L78 48L67 52Z" fill={ruby}/>
+        <ellipse cx="60" cy="75" rx="40" ry="9" fill="#c98249"/>
+        {[35,60,85].map((x, i) => <g key={x} transform={'translate(' + x + ' 65)'}>
+          <path d="M-10-4Q0-8 10-4L6 11H-6Z" fill={[jade,coral,sun][i]}/>
+          <ellipse cy="-4" rx="10" ry="3" fill={cream}/>
+        </g>)}
+      </g>
+    case 'three_portraits':
+      return <g>
+        <path d="M20 41L55 23L78 66L43 84Z" fill={jade}/>
+        <path d="M63 25L101 36L84 82L46 71Z" fill={coral}/>
+        <rect x="36" y="27" width="47" height="58" rx="3" fill={cream}/>
+        <path d="M42 34H77V71H42Z" fill={sun}/>
+        <path d="M53 41L60 47L67 41L76 48L71 53L67 51L72 64H48L53 51L49 53L43 47Z" fill={ruby}/>
+        <path d="M59 78H72" stroke="#b67756"/>
+      </g>
+    case 'four_roads':
+      return <g>
+        <path d="M56 23H64L66 82H55Z" fill="#c57b44"/>
+        {[0,1,2,3].map(i => <g key={i} transform={'translate(0 ' + (i*14+23) + ')' + (i%2 ? ' translate(120 0) scale(-1 1)' : '')}>
+          <path d="M45 0H83L93 7L83 14H45Z" fill={[coral,jade,sun,cream][i]}/>
+          <path d="M54 7H71" strokeWidth="2"/>
+        </g>)}
+        <path d="M37 84Q44 73 54 81Q66 72 79 84Z" fill={jade}/>
+      </g>
     case 'first_feed':
       return <g>
         <path d="M49 37q-7-5-1-11m14 9q-5-6 0-12" stroke="#b8744c"/>
@@ -146,8 +261,8 @@ function Emblem({ code }: { code: string }) {
 }
 
 export function AchievementBadge({ code }: { code: string }) {
-  const ribbon = ['first_outing', 'harvest10', 'photo10'].includes(code) ? '#66a794'
-    : ['ghost3', 'story5', 'wardrobe4'].includes(code) ? '#a67796' : ruby
+  const ribbon = ['first_outing', 'harvest10', 'photo10', 'study_trio', 'four_roads', 'snow_ink_gift', 'pair_sleuth'].includes(code) ? '#66a794'
+    : ['ghost3', 'story5', 'wardrobe4', 'wisp_stack', 'nine_secrets', 'three_books', 'three_portraits'].includes(code) ? '#a67796' : ruby
   return <svg viewBox="0 0 120 126" width="100%" height="100%" aria-hidden="true" fill="none"
     stroke={ink} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
     <path d="M30 79 18 115l19-6 10 13 15-34 13 34 10-14 18 6-14-37Z" fill={ribbon}/>

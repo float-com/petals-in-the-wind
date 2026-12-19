@@ -12,6 +12,8 @@ import { BetaFeedback } from './BetaFeedback'
 import Quests from './Quests'
 import Room, { type RoomBootstrap } from './Room'
 
+import { useCommandMenu } from './CommandMenu'
+import type { Shortcut } from './commands'
 import { LifeNav } from './Life'
 import { LightingTrigger, useLighting } from './Appearance'
 import { MiniLink } from './MiniRoom'
@@ -58,6 +60,7 @@ const links = [
 ] as const
 
 export interface GameControls {
+  shortcut?: Shortcut
   hasAwards: boolean
   saveScope: string | null
   isActive: () => boolean
@@ -287,7 +290,8 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
     return () => window.clearInterval(timer)
   }, [ticking])
 
-  const game: GameControls = { saveScope, isActive, character, pending, accept, mutate, mutateWithResult, cooldown, hasAwards }
+  const commands = useCommandMenu(() => setNavigationLocation(undefined), () => menuButton.current?.focus())
+  const game: GameControls = { shortcut: commands.shortcut, saveScope, isActive, character, pending, accept, mutate, mutateWithResult, cooldown, hasAwards }
   const logoutLabel = language === 'zh' ? '退出存档' : 'Sign out'
   const menuLabel = language === 'zh' ? '菜单' : 'Menu'
   const closeNavigation = () => setNavigationLocation(undefined)
@@ -346,7 +350,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
                 </NavLink>
               ))}
             </nav>
-            <LifeNav mobile onNavigate={closeNavigation} />
+            <LifeNav mobile onNavigate={closeNavigation} commands={commands.launch}/>
             <div className="header-tools">
               {coinBalance}
               <LightingTrigger/>
@@ -370,7 +374,8 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
           </div>
         </div>
       </header>
-      <LifeNav /></>}
+      <LifeNav commands={commands.launch}/></>}
+      {commands.menu}
 
       <main id="game-main" tabIndex={-1} className={compact ? 'page-shell page-shell--nook' : inRoom ? 'page-shell page-shell--room' : 'page-shell'}>
         {connection.lost ? (

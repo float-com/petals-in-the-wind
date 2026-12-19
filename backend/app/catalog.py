@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from .hidden_catalog import SEALS
 from .i18n import Locale
 from .v2data import lookup
 
@@ -305,6 +306,11 @@ ACHIEVEMENTS["harbor_lights"] = AchievementSpec(
     LocalizedText("读到《海灯节的约定》的真结局。", "Reach the true ending of A Lantern Rite Promise."),
     60,
 )
+
+for code, seal in SEALS.items():
+    ACHIEVEMENTS[code] = AchievementSpec(
+        LocalizedText(*seal.name), LocalizedText(*seal.goal), seal.reward
+    )
 
 for index, season in enumerate(("spring", "summer", "autumn", "winter")):
     start = index * 6

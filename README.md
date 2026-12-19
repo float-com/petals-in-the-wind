@@ -74,6 +74,12 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0018` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
 
+### 4.7.0 · Secret badges and quick commands
+
+- Use **Ctrl+K** or **⌘K**, or tap **Commands** in the menu. Search in either language, use the arrow keys and Enter to choose, or press Esc to close. Pick food, change outfits, choose a beat, start or resume study, open a promise, aim the camera or change lighting. Aiming takes no photo until you press the shutter.
+- Visit the [achievement wall](http://localhost:5173/diary#achievements) for 25 badges and wearable titles. `GET /api/achievements` marks 12 with `secret`. Locked secrets show hints and numbered title placeholders. Existing saves receive eligible rewards once from recorded actions.
+- Each of eight pieces of furniture has a follow-up line for four times of day and three moods, with 96 new bilingual pairs.
+
 ### 4.6.0 · Wisp Merge, weekly diary and home screen
 
 - In [Games](http://localhost:5173/games), swipe, press an arrow key or tap an arrow to combine matching tiles on a 4×4 board. Wisp appears at 64 and lights a lantern at 2048. Save and leave anytime. Collect after a valid move, up to three rounds a day. The top tile pays up to 64 coins and 8 XP.
@@ -209,7 +215,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | *A Lantern Rite Promise* · `/story` | Follow the last ferry through four illustrated acts. Collect three keepsakes and follow the hints to unlock Lantern Zero, 60 coins and the Quayside Lamplighter title. |
 | *The 77th Letter* · `/story` | Start this fan-written side story anytime, or tap Hu Tao three times in the room for a shortcut. Each of the three episodes has two paths. Your latest answer in each shapes the epilogue. Find the three glints in the illustrations for a postscript. |
 | Collection · `/collection` | Tap the meter above the room for 32 entries across outfits (12), food (7), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
-| Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall now has 12 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
+| Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall has 25 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
 
 </details>
 
@@ -282,7 +288,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET / POST | `/api/story/books/fireflies` | Read progress, then send `revision`, `chapter` and `action`. For 10–12 use `a`, `b` or `secret`. Finish 13 with `finish`. Up to 48 changes of path per day. |
 | GET / POST | `/api/story/books/lanterns` | Same bookmark fields for acts 14–17. Up to 48 route changes a day for this book. The first true ending returns the updated `character` and unlocks Lantern Zero for 60 coins. |
 | GET | `/api/story/letters` | Read unlocked episodes, paths visited, latest choices, hidden finds and epilogue progress. |
-| POST | `/api/story/letters` | Send `chapter` 6–8 with `action` set to `a`, `b` or `secret`. Use chapter 9 with `finish` to mark the epilogue read. |
+| POST | `/api/story/letters` | Send `chapter` 6–8 with `action` set to `a`, `b` or `secret`. Use chapter 9 with `finish` to mark the epilogue read. A new award includes the updated `character`. |
 | POST | `/api/story/finish` | Collect the first-time reward by `chapter` number. |
 | GET | `/api/shop` | List products, effects, and quantities in your bag. |
 | POST | `/api/shop/buy` | Send `code` and a UUID `request_id` to buy one product. |
@@ -302,7 +308,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET / POST | `/api/photos/list` / `/api/photos/save`, `/api/photos/favorite` | List photo metadata, create a card with a unique UUID `token` or change a star. |
 | DELETE | `/api/photos/{id}` | Delete a card. A deleted photo still counts toward the daily limit and lifetime achievement. |
 | POST / GET | `/api/story/read` / `/api/story/endings` | Submit chapter 4 or 5 with branch `a` or `b`, or read the endings wall. |
-| GET | `/api/collection/status`, `/api/achievements/list` | Read the collection and all 13 achievements. |
+| GET | `/api/collection/status`, `/api/achievements/list` | Read the collection and all 25 achievements. |
 | GET | `/api/life/status` | Read nickname, switches, days together, activity categories, stage and memories. |
 | GET | `/api/life/memories` | Read localized entries with counts and first and latest dates. |
 | PUT | `/api/life/preferences` | Set any of `nickname` (up to 16 characters, empty to clear), `autonomy` and `greetings` (booleans). |
@@ -409,6 +415,12 @@ npm run dev
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
 **旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0018` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 4.7.0 · 隐藏勋章与快捷指令
+
+- 按 **Ctrl+K** 或 **⌘K**，也可在菜单点「快捷指令」。中英文都能搜索，方向键选择，回车执行，Esc 关闭。可选点心、换装、选节拍、开始或继续自习、打开约定笺、拍照、切换灯色。取景后按快门才消耗拍照次数。
+- [成就墙](http://localhost:5173/diary#achievements)有 25 枚勋章与配套称谓。`GET /api/achievements` 用 `secret` 标记其中 12 枚。解锁前只给线索和称谓编号。旧存档根据已有记录一次性补发符合条件的奖励。
+- 8 件家具按 4 个时段和 3 种心情接话，共新增 96 对双语台词。
 
 ### 4.6.0 · 幽幽合成、陪伴周报和桌面入口
 
@@ -539,7 +551,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 | 同人外传《海灯节的约定》 · `/story` | 跟随末班船读完四幕。找齐三件信物，按提示选择路线。真结局可获得勋章「第零盏灯」、60 金币和「渡口燃灯人」称谓。 |
 | 同人外传《第七十七封信》 · `/story` | 随时可读，也可以在房间点三下小胡桃，找到外传入口。三话各有两条分支，每一话最后一次的选择共同决定尾声。找齐画中的三处闪光，信末还会多出一段附言。 |
 | 图鉴 `/collection` | 从首页完成度进入。共 32 项，包括 12 套服装、7 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
-| 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 12 项，新增首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、任意四套服装和亲密度 100。 |
+| 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 25 项，包括首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、任意四套服装和亲密度 100。 |
 
 更多基础数值见[功能清单](功能清单.md)。
 
@@ -614,7 +626,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET / POST | `/api/story/books/fireflies` | 读取书签，写入时带 `revision`、`chapter`、`action`。10–12 传 `a`、`b` 或 `secret`，第 13 传 `finish`。每日最多变更路线 48 次。 |
 | GET / POST | `/api/story/books/lanterns` | 书签参数同上。14–16 传选项或信物，17 传完成。每日独立限 48 次改选。首次读到真结局解锁「第零盏灯」，加 60 金币并返回更新后的 `character`。 |
 | GET | `/api/story/letters` | 读取外传解锁进度、已读分支、各话最新选择、彩蛋和尾声状态。 |
-| POST | `/api/story/letters` | `chapter` 为 6–8 时，`action` 可传 `a`、`b` 或 `secret`。传 9 和 `finish` 标记尾声已读。 |
+| POST | `/api/story/letters` | `chapter` 为 6–8 时，`action` 可传 `a`、`b` 或 `secret`。传 9 和 `finish` 标记尾声已读。新获勋章时返回更新后的 `character`。 |
 | POST | `/api/story/finish` | 按章节编号 `chapter` 领取首次读完奖励。 |
 | GET | `/api/shop` | 查看商品、效果与背包数量。 |
 | POST | `/api/shop/buy` | 按 `code` 购买商品，必填 UUID 格式的 `request_id`。 |
@@ -634,7 +646,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET、POST | `/api/photos/list`、`/api/photos/save`、`/api/photos/favorite` | 查看照片卡、传唯一 UUID `token` 新建照片卡或切换星标。 |
 | DELETE | `/api/photos/{id}` | 删除指定照片。当天已拍次数和累计拍摄成就保留。 |
 | POST、GET | `/api/story/read`、`/api/story/endings` | 传入第 4 或 5 章和分支 `a` 或 `b`，或查看结局墙。 |
-| GET | `/api/collection/status`、`/api/achievements/list` | 读取图鉴和全部 13 项成就。 |
+| GET | `/api/collection/status`、`/api/achievements/list` | 读取图鉴和全部 25 项成就。 |
 | GET | `/api/life/status` | 查看昵称、陪伴开关、相伴天数、经历类别、羁绊阶段和回忆。 |
 | GET | `/api/life/memories` | 获取本地化回忆、累计次数、首次和最近发生时间。 |
 | PUT | `/api/life/preferences` | 按需提交昵称 `nickname`（最多 16 个字符，空字符串清除），以及布尔开关 `autonomy`、`greetings`。 |

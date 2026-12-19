@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .catalog import ACHIEVEMENTS
+from .hidden_catalog import SEALS, number
 from .game_clock import local_date
 from .i18n import Locale
 from .models import Achievement, Character, Diary
@@ -51,8 +52,15 @@ def achievement_view(
     code: str, unlocked_at: datetime | None, locale: Locale
 ) -> AchievementView:
     spec = ACHIEVEMENTS[code]
+    if code in SEALS and not unlocked_at:
+        return AchievementView(
+            code=code, secret=True,
+            name=("藏章 " if locale == "zh" else "Secret seal ") + number(code),
+            description=SEALS[code].hint[0 if locale == "zh" else 1],
+            reward=spec.reward,
+        )
     return AchievementView(
-        code=code,
+        code=code, secret=code in SEALS,
         name=spec.name.in_locale(locale),
         description=spec.description.in_locale(locale),
         reward=spec.reward,

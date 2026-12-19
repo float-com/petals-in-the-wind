@@ -9,6 +9,7 @@ export type OutfitId =
 export type BackgroundId = 'hall' | 'cyber' | 'greenhouse'
 
 export interface Achievement {
+  secret?: boolean
   code: string
   name: string
   description?: string

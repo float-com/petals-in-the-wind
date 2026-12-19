@@ -67,6 +67,8 @@ class RhythmTests(TestCase):
         self.assertEqual((result.score, result.coins_earned, result.exp_earned, result.best_combo),
                          (3200, 37, 8, 32))
         retry = games.play_round(self.play, "zh")
+        self.assertEqual([(a.code, a.reward) for a in result.character.achievements], [("lantern_chain", 40)])
+        self.assertEqual(retry.character.achievements, [])
         self.assertEqual(retry.grades, result.grades)
         self.assertEqual(retry.character.coins, result.character.coins)
         self.assertEqual(retry.character.exp, result.character.exp)

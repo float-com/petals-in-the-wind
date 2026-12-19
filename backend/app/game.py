@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from . import life_records, v2progress
+from . import life_records, secret_awards, v2progress
 from .auth import LOCAL_USERNAME, invite_required, request_identity, valid_session
 from .catalog import ACHIEVEMENTS, ACTION_LINES, BACKGROUNDS, COOLDOWNS, EVENTS, OUTFITS
 from .chapters import unlock_chapters
@@ -75,6 +75,7 @@ def lock_player(session: Session) -> int:
 def load_game(session: Session) -> Character:
     user_id = lock_player(session)
     character = session.scalar(select(Character).where(Character.user_id == user_id))
+    fresh = character is None
     life_records.profile_for(session, user_id, character)
     now = datetime.now(UTC)
     if character is None:
@@ -108,6 +109,7 @@ def load_game(session: Session) -> Character:
     update_diary(session, character, today)
     v2progress.calendar_day(session, character)
     settle_cooking(session, character, now)
+    secret_awards.inherit(session, character, fresh)
     return character
 
 

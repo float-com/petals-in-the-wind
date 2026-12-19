@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from . import secret_awards
 from . import game
 from .receipts import reserve
 from .db import Base, SessionLocal
@@ -152,6 +153,7 @@ def go(locale: RequestLocale):
         session.add(Chat(user_id=c.user_id, role="assistant", content=message))
         session.flush()
         mark(session, c, "outing", encounter or "", locale)
+        secret_awards.roads(session, c, locale)
         participate(session, c.user_id, "outing", now)
         remember(session, c.user_id, "outing", location, now)
         if encounter:

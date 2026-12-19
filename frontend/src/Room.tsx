@@ -108,6 +108,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const [studying, setStudying] = useState(false)
   const [studyDay, setStudyDay] = useState<string>()
   const [decorating, setDecorating] = useState(hash === '#decorate')
+  const snacks = useRef<HTMLElement>(null)
   const [choosingFood, setChoosingFood] = useState(hash === '#snacks')
   const [dialogue, setDialogue] = useState<Dialogue>(0)
   const [speaking, setSpeaking] = useState(false)
@@ -170,7 +171,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
       : dialogue === 'letter' ? roomLetter[language].line
       : dialogue === 'levelUp' ? room.levelUp : room.actions[dialogue].line
 
-  const words = life.source === 'manual' && station && !cue?.line ? extra.reactions[station.code] :
+  const words = life.source === 'manual' && station && cue?.furnitureIntro ? extra.reactions[station.code] :
     life.frame ? life.text(language, ghostName) : (speaking || !companion.status?.autonomy) ? line : ''
 
   function takeControl(target: EventTarget) {
@@ -218,6 +219,20 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
     walk.stop()
     setStudying(true)
   }
+
+  const shortcut = game.shortcut
+  useEffect(() => {
+    if (!shortcut || compact || pending || layout.pending) return
+    if (havingTea) life.interrupt()
+    setDecorating(false)
+    setChoosingFood(shortcut.id === 'feed')
+    if (shortcut.id === 'study' && shortcut.take()) startStudy()
+    if (shortcut.id === 'feed' && choosingFood && snacks.current && shortcut.take()) {
+      life.interrupt()
+      snacks.current.focus({ preventScroll: true })
+      snacks.current.scrollIntoView({ block: 'center', behavior: 'instant' })
+    }
+  }, [shortcut, compact, pending, layout.pending, havingTea, choosingFood])
 
   function startTea() {
     setPerformance(undefined)
@@ -442,7 +457,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
               })}
             </div>
           </section>
-          {choosingFood && <section className="surface room-tray" id="snacks" aria-labelledby="snack-heading">
+          {choosingFood && <section ref={snacks} tabIndex={-1} className="surface room-tray" id="snacks" aria-labelledby="snack-heading">
             <div className="room-tray-header">
               <h2 id="snack-heading"><Apple size={20} aria-hidden="true" />{extra.feedTitle}</h2>
               <button type="button" className="secondary-button tray-close" aria-label={copy.common.dismiss} onClick={() => setChoosingFood(false)}><X size={18} /></button>
@@ -495,7 +510,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           </section>
           {game.saveScope && !havingTea && !decorating && <PlumBranch game={game} />}
           {companion.status && !havingTea && !decorating &&
-            <PromisePanel status={companion.status} makePromise={companion.makePromise} />}
+            <PromisePanel shortcut={game.shortcut} status={companion.status} makePromise={companion.makePromise} />}
           {companion.error ? <button type="button" className="secondary-button" onClick={companion.retry}>
             {companion.error} · {room.eventRetry}
           </button> : companion.status && <BondEntry status={companion.status} />}

@@ -7,6 +7,7 @@ import type { TeaBeat } from './firstTea'
 import type { PromiseKind } from './promiseCopy'
 import { duetAt, duetScript, type Duet } from './furnitureDuets.ts'
 
+import { furnitureLine } from './furnitureLines.ts'
 import { approach } from './roomGeometry.ts'
 
 type Place = { x: number; y: number }
@@ -28,6 +29,7 @@ export type Cue = {
   duet?: Duet
   lampLit?: boolean
   furniture?: FurnitureCode
+  furnitureIntro?: boolean
   line?: [string, string]
   title?: [string, string]
   wisp?: 'follow' | 'peek' | 'orbit' | 'hide' | 'table'
@@ -214,6 +216,13 @@ export function chooseActivity(ctx: RoomContext, previous: string | string[], ra
 }
 
 export function furnitureScript(item: Furnishing, ctx: RoomContext, manual = false): Cue[] {
+  const beats = stationScript(item, ctx, manual)
+  beats[0].furnitureIntro = manual
+  beats[1].line = furnitureLine(item.code, ctx.atmosphere.period, ctx.stats.mood)
+  return beats
+}
+
+function stationScript(item: Furnishing, ctx: RoomContext, manual: boolean): Cue[] {
   function at(target: Furnishing, action: RoomAction, ms: number, wisp?: Cue['wisp']): Cue {
     return { action, ms, point: approach(target), furniture: target.code, flipped: target.flipped, wisp }
   }
@@ -247,9 +256,9 @@ export function activityScript(ctx: RoomContext, activity: ReturnType<typeof cho
     if (duet) return duetScript(duet, ctx)
     const steps = furnitureScript(item, ctx)
     if (name === 'tea' || name === 'sit') {
-      steps[1].line = name === 'tea' ? ['吹一吹，小心烫。', 'Give it a little puff. It’s hot!'] :
+      steps[0].line = name === 'tea' ? ['吹一吹，小心烫。', 'Give it a little puff. It’s hot!'] :
         ['脚尖离地，烦恼也离地。', 'Feet off the floor, worries out the door.']
-    } else steps[1].group = cue.group
+    } else steps[0].group = cue.group
     return steps
   }
   const glance: Cue = { action: 'glance', ms: 1700, wisp: 'follow' }

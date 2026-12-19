@@ -6,7 +6,8 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import game
+from . import game, secret_awards
+from .schemas import CharacterView
 from .db import SessionLocal
 from .i18n import RequestLocale
 from .life_records import participate, remember
@@ -35,6 +36,7 @@ class LetterState(BaseModel):
     latest: dict[str, Route]
     secrets: list[int]
     finished: bool
+    character: CharacterView | None = None
 
 
 def _marks(session: Session, user_id: int):
@@ -111,4 +113,9 @@ def save_letter(body: LetterRequest, locale: RequestLocale) -> LetterState:
             action in ("a", "b") and not state.choices[str(n)]
         ):
             game.record_activity(session, character, note_key(f"letterDiary.{n}"))
-        return _view(marks)
+        result = _view(marks)
+        if action in ("finish", "secret"):
+            secret_awards.stories(session, character, locale)
+            if session.info.get("v2_awards"):
+                result.character = game.snapshot(session, character, locale=locale)
+        return result

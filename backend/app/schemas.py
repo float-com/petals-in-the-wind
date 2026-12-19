@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class AchievementView(BaseModel):
+    secret: bool = False
     code: str
     name: str
     description: str

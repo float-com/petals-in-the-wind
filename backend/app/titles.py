@@ -8,8 +8,10 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from .db import Base, SessionLocal
 from .game import lock_player
 from .game_text import say
+from .hidden_catalog import SEALS, number
 from .i18n import Locale, RequestLocale
-from .models import Achievement
+from .models import Achievement, Character
+from .secret_awards import inherit
 
 router = APIRouter(prefix="/api/titles", tags=["achievements"])
 
@@ -26,6 +28,7 @@ TITLES = {
     "story5": {"zh": "灯下守约人", "en": "Promise Keeper"},
     "wardrobe4": {"zh": "衣柜大总管", "en": "Closet Curator"},
     "bond100": {"zh": "梅下知心客", "en": "Kindred Bloom"},
+    **{code: {"zh": seal.title[0], "en": seal.title[1]} for code, seal in SEALS.items()},
     "harbor_lights": {"zh": "渡口燃灯人", "en": "Quayside Lamplighter"},
 }
 
@@ -60,19 +63,29 @@ def equipped_title(session: Session, uid: int) -> dict[str, str] | None:
     return None
 
 
-def view(row: PlayerTitle | None, locale: Locale) -> dict:
+def view(session: Session, uid: int, row: PlayerTitle | None, locale: Locale) -> dict:
+    earned = set(session.scalars(select(Achievement.code).where(Achievement.user_id == uid)))
+    sealed = "未揭晓称谓 " if locale == "zh" else "Sealed title "
     return {
         "selected": row.code if row else None,
         "revision": row.revision if row else 0,
-        "titles": {code: labels[locale] for code, labels in TITLES.items()},
+        "titles": {
+            code: labels[locale] if code not in SEALS or code in earned else sealed + number(code)
+            for code, labels in TITLES.items()
+        },
     }
 
 
 @router.get("")
 def list_titles(locale: RequestLocale):
     with SessionLocal.begin() as session:
+        # The diary fetches badges and titles in parallel. Whichever gets
+        # the player lock first must see the same legacy unlocks.
         uid = lock_player(session)
-        return view(session.get(PlayerTitle, uid), locale)
+        character = session.scalar(select(Character).where(Character.user_id == uid))
+        if character is not None:
+            inherit(session, character, fresh=False)
+        return view(session, uid, session.get(PlayerTitle, uid), locale)
 
 
 @router.post("")
@@ -84,7 +97,7 @@ def wear_title(request: TitleInput, locale: RequestLocale):
         # An immediate replay of a successful write is a no-op. Older choices
         # cannot undo a later switch, even after removing a title.
         if request.code == (row.code if row else None) and request.revision <= revision:
-            return view(row, locale)
+            return view(session, uid, row, locale)
         if request.revision != revision:
             raise HTTPException(
                 409, say(locale, "称谓已变动，请刷新后再选。", "Your title changed. Refresh before choosing again.")
@@ -108,4 +121,4 @@ def wear_title(request: TitleInput, locale: RequestLocale):
             session.add(row)
         row.code = request.code
         row.revision = revision + 1
-        return view(row, locale)
+        return view(session, uid, row, locale)

@@ -454,6 +454,41 @@ async function offlineNotice(page) {
   }
 }
 
+async function launchCommand(page) {
+  if (phone(page)) {
+    await menu(page)
+    await page.locator('.quick-open:visible').click()
+  } else await page.keyboard.press('Control+k')
+  await page.locator('.quick-dialog[open]').waitFor()
+}
+
+async function quickPaths(page, lang) {
+  await launchCommand(page)
+  const search = page.locator('.quick-field input')
+  await search.fill('Escape')
+  await search.press('Escape')
+  await page.locator('.quick-dialog').waitFor({ state: 'hidden' })
+  await launchCommand(page)
+  await search.fill(lang === 'zh' ? 'music' : '音游')
+  assert.equal(await page.locator('#quick-options button').count(), 1)
+  assert.equal(await search.getAttribute('aria-activedescendant'), 'option-rhythm')
+  await search.press('Enter')
+  await page.locator('.lantern-modes').waitFor()
+  await page.locator('.lantern-intro .arcade-back').click()
+  await launchCommand(page)
+  await page.locator('[data-command=feed]').click()
+  await page.locator('#snacks:focus').waitFor()
+  await page.locator('#snacks .tray-close').click()
+  await launchCommand(page)
+  await page.locator('[data-command=camera]').click()
+  await page.locator('.camera-shutter[data-aim]:focus').waitFor()
+  const hint = await page.locator('.camera-shutter[data-aim] span').boundingBox()
+  const scenery = await page.locator('.scene-wardrobe').boundingBox()
+  assert.ok(hint.y + hint.height < scenery.y, 'Camera hint must leave the scene switch clear')
+  await page.keyboard.press('Escape')
+  await page.locator('.camera-shutter[data-aim]').waitFor({ state: 'hidden' })
+}
+
 async function games(page) {
   await mergePuzzle(page)
   await page.locator('.arcade-card.arcade-rhythm button').click()
@@ -792,6 +827,7 @@ async function check(browser, viewport, lang, code) {
   page.setDefaultTimeout(12000)
   monitor(page)
   await checkLighting(page)
+  await quickPaths(page, lang)
   for (const route of Object.keys(pages)) {
     await page.goto(route)
     await layout(page, lang, route)

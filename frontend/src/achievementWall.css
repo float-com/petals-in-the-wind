@@ -68,7 +68,10 @@
 
 .medal-image { position: relative; border-radius: 16px; }
 .medal-image > svg:last-child { position: absolute; right: -7px; bottom: 2px; color: var(--berry); }
-.medal-card h3, .medal-caption p { text-wrap: balance; }
+.medal-card h3, .medal-caption p, .medal-card p, .medal-choice strong { text-wrap: balance; }
+.medal-card.earned time { margin-top: auto; padding-top: 6px; }
+.medal-card.earned .medal-choice { margin-top: 0; }
+.medal-card.earned .medal-choice strong { min-height: calc(2.76em + 8px); display: grid; align-content: center; }
 .medal-story {
   width: min(355px, 92vw);
   padding: 0;
@@ -100,3 +103,20 @@
   .medal-image > svg:first-child { transition: transform .2s; }
   .medal-image:is(:hover, :focus-visible) > svg:first-child { transform: translateY(-3px) rotate(-5deg); }
 }
+
+.medal-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 0 0 12px; }
+.medal-tabs button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 13px;
+  padding: 6px;
+  background: var(--wash);
+  color: var(--strong);
+  font-size: 14px;
+  font-weight: 700;
+}
+.medal-tabs button[aria-pressed="true"] { background: var(--button-bottom); color: var(--button-ink); box-shadow: 0 2px 4px #5f283327; }
+.medal-card[data-secret]:not(.earned) { border: 1px dashed var(--strong-rim); background: var(--shell); }
+.medal-card[data-secret].earned { background: linear-gradient(var(--rose-wash),var(--paper) 48%,var(--gold-wash)); }
+.medal-card[data-secret].earned h3 { color: var(--rose); }
+.medal-story .seal-goal { display: block; color: var(--muted); font-size: 14px; line-height: 1.6; }

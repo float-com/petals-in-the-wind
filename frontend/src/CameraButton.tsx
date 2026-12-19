@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Camera, X } from 'lucide-react'
 import type { GameControls } from './App'
 import { errorMessage, request, type Character } from './api'
@@ -135,6 +135,17 @@ export function CameraButton({ game, onSynced }: { game: GameControls; onSynced:
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<{ error: unknown; shot?: Shot }>()
   usePhotoSync(game, { onSynced })
+  const shutter = useRef<HTMLButtonElement>(null)
+  const [aim, setAim] = useState(false)
+  useEffect(() => {
+    const shortcut = game.shortcut
+    const button = shutter.current
+    if (shortcut?.id === 'camera' && button && !button.disabled && shortcut.take()) {
+      setAim(true)
+      button.focus({ preventScroll: true })
+      button.closest('.room-scene')?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    }
+  }, [game.shortcut, game.pending, game.character, busy])
 
   async function capture(scene: HTMLElement | null, shot?: Shot) {
     setBusy(true)
@@ -161,8 +172,10 @@ export function CameraButton({ game, onSynced }: { game: GameControls; onSynced:
   }
 
   return <>
-    <button className="camera-shutter" aria-label={ui.camera} title={ui.camera} disabled={busy || !!game.pending || !game.character}
-      onClick={e => void capture(e.currentTarget.closest<HTMLElement>('.room-scene'))}>
+    <button ref={shutter} data-aim={aim || undefined} onBlur={() => setAim(false)}
+      onKeyDown={e => { if (e.key === 'Escape') setAim(false) }} className="camera-shutter" aria-label={ui.camera} title={ui.camera} disabled={busy || !!game.pending || !game.character}
+      onClick={e => { setAim(false); void capture(e.currentTarget.closest<HTMLElement>('.room-scene')) }}>
+      {aim && <span>{language === 'zh' ? '按快门拍照' : 'Press to capture'}</span>}
       <Camera size={18}/>
     </button>
     {failure && <div className="camera-error" role="alert">

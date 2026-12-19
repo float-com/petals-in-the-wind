@@ -3,6 +3,7 @@ import type { useRoomWalk } from './RoomMovement'
 import type { Arrival, LifeStatus, Reply } from './companion'
 import type { Language } from './copy'
 import { eligibleTales, scriptFor } from './cottageTales'
+import { furnitureLine } from './furnitureLines'
 import { duetAt, duetScript, pairedPieces, type Duet } from './furnitureDuets'
 import { activityScript, furnitureScript, type Furnishing, chooseActivity, greetingScript, rememberActivity, replyCue, stationActivity, type Cue, type RoomContext } from './lifeScene'
 import { invitations } from './roomInvites'
@@ -204,7 +205,12 @@ export function useRoomLife(options: Options) {
     const ctx = live.current.context
     if (!ctx) return
     const duet = duetAt(item.code, ctx, true)
-    performFurniture(duet ? duetScript(duet, ctx) : furnitureScript(item, ctx, true))
+    const steps = duet ? duetScript(duet, ctx) : furnitureScript(item, ctx, true)
+    if (duet && steps.length) {
+      steps.push({ ...steps[steps.length - 1], action: 'glance', carry: false, ms: 3700,
+        line: furnitureLine(item.code, ctx.atmosphere.period, ctx.stats.mood) })
+    }
+    performFurniture(steps)
   }
 
   function startTea() {

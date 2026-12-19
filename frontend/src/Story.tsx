@@ -66,7 +66,8 @@ export default function Story({ game }: { game: GameControls }) {
     setSaving(true)
     setFailure(undefined)
     try {
-      const next = await post<LetterState>('/story/letters', { chapter: id, action }, language)
+      const next = await post<LetterState & { character?: Character }>('/story/letters', { chapter: id, action }, language)
+      if (next.character) game.accept(next.character, language)
       letters.replace(next)
       // Supersede any GET still in flight, including a concurrent language switch.
       letters.refresh()

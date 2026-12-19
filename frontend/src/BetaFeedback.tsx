@@ -16,7 +16,7 @@ const messageLimit = 1000
 
 const wording = {
   zh: {
-    title: '内测反馈', version: '好友内测', changes: '八件新家具、三套装修方案，还有两段家具小剧场。',
+    title: '内测反馈', version: '好友内测', changes: '十四件奇物、双展架与每日拂尘拭光',
     category: '反馈类型', options: { bug: '问题', idea: '建议', other: '其他' }, message: '反馈内容',
     placeholder: '例如发生了什么、在哪一步遇到问题，或希望增加什么。',
     privacy: '请勿填写访问码、联系方式或其他个人信息。',
@@ -25,7 +25,7 @@ const wording = {
     error: '未能提交反馈，内容已保留，可以重试。', success: '谢谢你的反馈！', receipt: '反馈编号',
   },
   en: {
-    title: 'Beta feedback', version: 'Friends beta', changes: 'Eight new furnishings, three room plans and two new scenes.',
+    title: 'Beta feedback', version: 'Friends beta', changes: 'Fourteen curios, two displays and a daily polish',
     category: 'Feedback type', options: { bug: 'Bug', idea: 'Suggestion', other: 'Other' }, message: 'Your feedback',
     placeholder: 'Tell us what happened, how to reproduce it, or what you would like to see.',
     privacy: 'Please leave out access codes, contact details, and other personal information.',

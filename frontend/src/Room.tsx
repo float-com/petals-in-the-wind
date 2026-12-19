@@ -342,7 +342,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           <div className="scene-shading" aria-hidden="true" />
           <div className="scene-motes" aria-hidden="true">{motes}</div>
           <WalkFloor walk={walk} disabled={decorating || !character} />
-          <RoomFurniture petals={scene === 'hall'} display={character?.curios?.display} night={a?.period === 'evening' || a?.period === 'late'}
+          <RoomFurniture petals={scene === 'hall'} display={character?.curios?.display} secondary={character?.curios?.secondary} outfit={character?.outfit} night={a?.period === 'evening' || a?.period === 'late'}
             onCurio={message => {
               life.interrupt()
               walk.stop()

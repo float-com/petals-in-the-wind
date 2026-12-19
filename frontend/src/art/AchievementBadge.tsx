@@ -223,6 +223,29 @@ function Emblem({ code }: { code: string }) {
         <circle cx="81" cy="45" r="3.5" fill={ruby} strokeWidth="1.5"/>
         <path d="M87 17q1 10 10 10-9 3-10 11-2-8-11-11 8-1 11-10Z" fill={sun}/>
       </g>
+    case 'fourteen_curios':
+      return <g>
+        <path d="M60 23L90 35V71L60 90L30 71V35Z" fill={jade}/>
+        <path d="M60 28L84 39V68L60 84L36 68V39Z" stroke={sun} fill="none"/>
+        {[0,1,2,3,4,5,6].map(i=><g key={i} transform={'rotate('+i*360/7+' 60 55)'}>
+          <path fill={sun} d="M60 33L65 42L60 52L55 42Z"/><circle cx="60" cy="29" r="3" fill={cream}/>
+        </g>)}
+        <path d="M36 42L38 49L36 56L34 49ZM84 42L86 49L84 56L82 49Z" stroke="none" fill={cream}/>
+        <circle cx="60" cy="55" r="14" fill={ruby} stroke={cream} strokeWidth="1.2"/>
+        <PetalSeal transform="translate(60 55) scale(.62)"/>
+      </g>
+    case 'armory_master':
+      return <g>
+        <path d="M23 32Q60 39 97 32L89 46H31Z" fill={ruby}/>
+        <path fill={sun} d="M33 46H41V80H79V46H87V80H92V86H28V80H33Z"/>
+        {[1,-1].map(i=><path key={i} d="M56 55L60 25L64 55L60 62Z M58 61H62V79H58Z M51 57H69V61H51Z"
+          transform={'rotate('+i*34+' 60 60)'} fill={cream}/>)}
+        <path d="M32 37Q60 44 88 37M39 49V65M81 49V65" stroke={cream} fill="none" strokeWidth="1.5"/>
+        <path d="M36 71V75M84 71V75M39 83H70M77 83H85" stroke={cream} strokeWidth="1.4"/>
+        <path d="M23 32L23 49M97 32V49" strokeWidth="1.5"/>
+        <circle cx="23" cy="50" r="3" fill={ruby}/><circle cx="97" cy="50" r="3" fill={ruby}/>
+        <PetalSeal transform="translate(60 62) scale(.53)"/>
+      </g>
     case 'seven_curios':
       return <g>
         <path fill={ruby} d="M26 28H94V79H26Z"/>

@@ -11,9 +11,9 @@ from zipfile import ZIP_STORED, ZipFile
 
 from .photo_store import IMAGE_LIMIT, PLAYER_LIMIT, validate_webp
 
-VERSION = "5.6.0"
-SCHEMA = "0022"
-SUPPORTED = {"5.5.0": "0021", VERSION: SCHEMA}
+VERSION = "5.7.0"
+SCHEMA = "0023"
+SUPPORTED = {"5.5.0": "0021", "5.6.0": "0022", VERSION: SCHEMA}
 FORMAT = "petals-local-1"
 MAX_IMAGES = 4096
 STATE_LIMIT = 16 * IMAGE_LIMIT
@@ -148,6 +148,10 @@ def read_package(stream, locale, validate):
         if version == "5.5.0":
             require("room_presets" not in state)
             state["room_presets"] = []
+        if version in ("5.5.0", "5.6.0"):
+            for row in state["curio_cabinets"]:
+                require(not (row.keys() & {"secondary", "care_days", "polished_on"}))
+                row.update(secondary=None, care_days=0, polished_on=None)
         validate(state)
         cards = {row["id"] for row in state["photos"] if not row["deleted"]}
         require(photos.keys() <= cards)

@@ -309,8 +309,17 @@ ACHIEVEMENTS["harbor_lights"] = AchievementSpec(
 
 ACHIEVEMENTS["seven_curios"] = AchievementSpec(
     LocalizedText("七宝盈架", "Seven Wonders"),
-    LocalizedText("收藏全部七件奇物。", "Collect all seven curios."),
+    LocalizedText("收藏任意七件奇物。", "Collect seven curios."),
     35,
+)
+
+ACHIEVEMENTS["fourteen_curios"] = AchievementSpec(
+    LocalizedText("十四珍藏", "Fourteen Treasures"),
+    LocalizedText("收藏全部十四件奇物。", "Collect all fourteen curios."), 50,
+)
+ACHIEVEMENTS["armory_master"] = AchievementSpec(
+    LocalizedText("往生堂剑阁主", "Master of the Armory"),
+    LocalizedText("集齐十四件奇物，累计养护七天。", "Collect all fourteen and polish on seven different days."), 45,
 )
 
 for code, seal in SEALS.items():

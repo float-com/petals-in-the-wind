@@ -28,6 +28,8 @@ TITLES = {
     "story5": {"zh": "灯下守约人", "en": "Promise Keeper"},
     "wardrobe4": {"zh": "衣柜大总管", "en": "Closet Curator"},
     "bond100": {"zh": "梅下知心客", "en": "Kindred Bloom"},
+    "fourteen_curios": {"zh": "十四珍藏", "en": "Keeper of Fourteen"},
+    "armory_master": {"zh": "往生堂剑阁主", "en": "Armory Master"},
     "seven_curios": {"zh": "往生堂掌柜", "en": "Keeper of Curios"},
     **{code: {"zh": seal.title[0], "en": seal.title[1]} for code, seal in SEALS.items()},
     "harbor_lights": {"zh": "渡口燃灯人", "en": "Quayside Lamplighter"},

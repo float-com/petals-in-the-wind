@@ -117,7 +117,8 @@ class SaveArchive(IsolatedPostgres):
         with self.sessions.begin() as db:
             db.get(Photo, first).favorite = True
             db.get(Photo, second).token = "legacy-photo"
-            db.add(Cabinet(user_id=self.uid, owned={"fan": now.isoformat()}, display="fan", carry="fan",
+            db.add(Cabinet(user_id=self.uid, owned={"fan": now.isoformat(), "jade": now.isoformat()}, display="fan", carry="fan",
+                           secondary="jade", care_days=1, polished_on=local_date(),
                            edited_on=local_date(), edits=3, revision=3))
             db.add(StoryTrail(user_id=self.uid, book="fireflies", choices="bab",
                               revision=4, day=local_date(), changes=3))
@@ -159,6 +160,7 @@ class SaveArchive(IsolatedPostgres):
         response = self.client.post("/api/room/presets", json=dict(slot=1, revision=1, action="apply"))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["layout"]["wall"]["left"]["id"], new)
+        self.assertEqual(response.json()["character"]["curios"]["secondary"], "jade")
         from app.gallery import take_down
         from app.models import RoomPreset
         with self.sessions.begin() as db:

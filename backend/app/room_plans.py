@@ -41,13 +41,15 @@ class PlanAction(BaseModel):
 
 def validate_design(design, owned, photos, collection):
     """Validate relationships for both imported plans and live transactions."""
-    if set(design) != {"pieces", "rail", "left", "right", "display"}:
+    if set(design) - {"secondary"} != {"pieces", "rail", "left", "right", "display"}:
         raise ValueError("Invalid plan")
     left, right = design["left"], design["right"]
     if (design["rail"] not in ("sides", "beam") or (left is not None and left == right)
             or any(token is not None and token not in photos for token in (left, right))):
         raise ValueError("Invalid frame")
-    if design["display"] is not None and design["display"] not in collection:
+    display, secondary = design["display"], design.get("secondary")
+    if (any(key is not None and key not in collection for key in (display, secondary))
+            or (secondary is not None and display == secondary)):
         raise ValueError("Invalid shelf")
     pieces = design["pieces"]
     if not isinstance(pieces, dict) or len(pieces) > shop.MAX_PLACED_FURNITURE:
@@ -72,6 +74,7 @@ def design_for(layout, rack):
         "left": layout.wall["left"]["token"] if layout.wall["left"] else None,
         "right": layout.wall["right"]["token"] if layout.wall["right"] else None,
         "display": rack.display if rack else None,
+        "secondary": rack.secondary if rack else None,
     }
 
 
@@ -81,9 +84,10 @@ def arrange(db, uid, design, photos, rack, locale):
         rail=design["rail"], revision=wall.revision if wall else 0,
         left=photos.get(design["left"]), right=photos.get(design["right"]),
     ), locale)
-    if rack and rack.display != design["display"]:
+    if rack and (rack.display, rack.secondary) != (design["display"], design.get("secondary")):
         curios.check_edit(rack, game.local_date(), locale)
         rack.display = design["display"]
+        rack.secondary = design.get("secondary")
         rack.edits += 1
         rack.revision += 1
     pieces = design["pieces"]

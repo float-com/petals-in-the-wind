@@ -382,12 +382,19 @@ class GameRecord(Base):
 
 class Cabinet(Base):
     __tablename__ = "curio_cabinets"
-    __table_args__ = (CheckConstraint("revision >= 0 AND edits BETWEEN 0 AND 100", name="cabinet_limits"),)
+    __table_args__ = (
+        CheckConstraint("revision >= 0 AND edits BETWEEN 0 AND 100", name="cabinet_limits"),
+        CheckConstraint("care_days >= 0 AND (display IS NULL OR secondary IS NULL OR display <> secondary)",
+                        name="cabinet_care"),
+    )
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     owned: Mapped[dict] = mapped_column(JSON)
     display: Mapped[str | None] = mapped_column(String(16))
     carry: Mapped[str | None] = mapped_column(String(16))
+    secondary: Mapped[str | None] = mapped_column(String(16))
+    polished_on: Mapped[date | None]
+    care_days: Mapped[int] = mapped_column(default=0, server_default="0")
     revision: Mapped[int]
     edited_on: Mapped[date]
     edits: Mapped[int]

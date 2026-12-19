@@ -1,3 +1,4 @@
+import { isRare, RareArt } from './RareArt'
 import { useId } from 'react'
 import type { Piece } from '../curios'
 
@@ -20,6 +21,7 @@ export function Butterfly() {
 // A different paint server per instance keeps previews independent of the tiny shelf.
 export function CurioArt({ code, mounted = false }: { code: Piece; mounted?: boolean }) {
   const id = 'treasure' + useId().replace(/:/g, '')
+  if (isRare(code)) return <RareArt code={code} mounted={mounted}/>
   const ink = '#653432'
   const paint = (i: number) => 'url(#' + id + i + ')'
   const [gold, lacquer, red, mint, violet, silk, candy] = Array.from({ length: 7 }, (_, i) => paint(i))

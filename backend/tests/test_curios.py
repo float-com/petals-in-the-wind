@@ -17,23 +17,40 @@ class CabinetTests(LocalSave):
     handlers = (curios,)
 
     def test_unlock_replay_and_two_independent_slots(self):
-        self.character(coins=500)
+        self.character(coins=1500)
         for n, code in enumerate(curios.PRICES):
             req = order(code, revision=n)
             player = curios.change(req, "zh")["character"]
+            if n == 6:
+                self.assertEqual(player.achievements[0].code, "seven_curios")
             again = curios.change(req, "en")["character"]
             self.assertEqual(again.curios, player.curios)
             self.assertEqual(again.coins, player.coins)
             self.assertFalse(again.achievements)
-        self.assertEqual(player.achievements[0].code, "seven_curios")
-        self.assertEqual(player.coins, 500 - sum(curios.PRICES.values()) + 35)
-        self.rejected(409, curios.change, order(revision=7), "en")
+        self.assertEqual(player.achievements[0].code, "fourteen_curios")
+        self.assertEqual(player.coins, 1500 - sum(curios.PRICES.values()) + 35 + 50)
+        self.rejected(409, curios.change, order(revision=14), "en")
         self.rejected(409, curios.change, req.model_copy(update={"action": "display"}), "en")
-        for n, (slot, code) in enumerate((("carry", "fan"), ("display", "homa"), ("carry", None)), 7):
+        for n, (slot, code) in enumerate((("carry", "fan"), ("display", "homa"), ("carry", None)), 14):
             rack = curios.change(order(code, slot, n), "en")["character"].curios
             self.assertEqual(rack[slot], code)
         self.assertEqual(rack["display"], "homa")
-        self.assertEqual(len(rack["owned"]), 7)
+        self.assertEqual(len(rack["owned"]), 14)
+        self.rejected(409, curios.change, order("homa", "secondary", 17), "en")
+        self.rejected(409, curios.change, order("watch", "polish", 17), "en")
+        rack = curios.change(order("watch", "secondary", 17), "en")["character"].curios
+        self.assertEqual((rack["display"], rack["secondary"]), ("homa", "watch"))
+        for i in range(7):
+            op = order("watch", "polish", 18 + i)
+            current = curios.change(op, "en")["character"]
+            self.assertEqual(curios.change(op, "en")["character"].curios, current.curios)
+            self.assertTrue(current.curios["polished"])
+            self.assertEqual(current.curios["care_days"], i + 1)
+            self.rejected(409, curios.change, order("homa", "polish", 19 + i), "en")
+            with self.sessions.begin() as db:
+                db.get(Cabinet, self.uid).polished_on -= timedelta(days=1)
+        self.assertEqual(current.achievements[0].code, "armory_master")
+        self.assertEqual(current.coins, player.coins + 45)
 
     def test_unowned_stale_invalid_insufficient_and_cap(self):
         with self.assertRaises(ValidationError):
@@ -59,6 +76,21 @@ class CabinetTests(LocalSave):
 
 
 class CabinetRaces(IsolatedPostgres):
+    def test_polish_only_once_across_two_displays(self):
+        curios.change(order(), "en")
+        curios.change(order("bell", "display", 1), "en")
+        curios.change(order("haw", "buy", 2), "en")
+        before = curios.change(order("haw", "secondary", 3), "en")["character"]
+        result = self.race(lambda i: curios.change(order("bell" if i % 2 else "haw", "polish", 4), "en"))
+        self.assertEqual(result.count(409), 7)
+        from app.game import load_game
+        with self.sessions.begin() as db:
+            person = load_game(db)
+            cabinet = db.get(Cabinet, self.uid)
+            self.assertEqual((cabinet.care_days, cabinet.revision), (1, 5))
+            self.assertEqual(person.exp, before.exp + 4)
+            self.assertEqual(person.mood, before.mood + 3)
+
     def test_competing_distinct_receipts(self):
         results = self.race(lambda _: curios.change(order(), "en"))
         self.assertEqual(results.count(409), 7)

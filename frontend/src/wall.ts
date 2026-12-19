@@ -11,7 +11,7 @@ export const frameWidth = 13.2
 // two hooks on each side are farther apart than two collision radii.
 export function hook(side: Side, rail: Rail, lantern?: { x: number; y: number }) {
   const place = (row: Rail) => {
-    const [x, y] = row === 'beam' ? [35.7, 1.35] : [8.7, 18.45]
+    const [x, y] = row === 'beam' ? [34, 1.35] : [7, 18.45]
     return { x: side === 'left' ? x : 100 - x, y, row }
   }
   const first = place(rail)

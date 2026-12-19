@@ -1,3 +1,5 @@
+import { shelfPositions } from './curios'
+import type { OutfitId } from './api'
 import { isWorkshop, WorkshopArt } from './art/WorkshopArt'
 import { PlanTray } from './PlanTray'
 import type { GameControls } from './App'
@@ -178,6 +180,8 @@ const effects: Record<FurnitureCode, string> = {
 interface FurnitureProps {
   petals?: boolean
   display?: Piece | null
+  secondary?: Piece | null
+  outfit?: OutfitId
   night?: boolean
   onCurio?: (line: string) => void
   scope: string | null
@@ -210,7 +214,7 @@ interface Drag {
   scene: DOMRect
 }
 
-export function RoomFurniture({ petals, display, night, onCurio, layout, scope, decorating, savedCake, activeCode, onReact, duet, lampLit }: FurnitureProps) {
+export function RoomFurniture({ petals, display, secondary, outfit, night, onCurio, layout, scope, decorating, savedCake, activeCode, onReact, duet, lampLit }: FurnitureProps) {
   const { language } = useLanguage()
   const room = expansionCopy[language].room
   const drag = useRef<Drag>()
@@ -282,6 +286,9 @@ export function RoomFurniture({ petals, display, night, onCurio, layout, scope, 
   const ordered = [...layout.placed].sort((a, b) => Number(b.code === 'rug') - Number(a.code === 'rug') || a.y - b.y)
   const lantern = drag.current?.code === 'red_lantern' && preview ? preview : ordered.find(item => item.code === 'red_lantern')
   const bounds = layout.active?.placement
+  const chime = drag.current?.code === 'wind_chime' && preview ? preview : ordered.find(item => item.code === 'wind_chime')
+  const exhibits = [display, secondary].filter((item): item is Piece => !!item)
+  const stands = shelfPositions(exhibits.length, lantern, chime)
   const pair = duet && !decorating ? pairFor(duet, ordered) : undefined
   const desk = duet === 'reading' && lampLit && activeCode === 'wooden_table' ? pair?.[1] : undefined
   const light = desk ? {
@@ -290,8 +297,8 @@ export function RoomFurniture({ petals, display, night, onCurio, layout, scope, 
   } as CSSProperties : undefined
   return <div className={'room-furniture' + (decorating ? ' is-editing' : '')}
     data-duet={pair && duet} data-lit={desk ? true : undefined} style={light}>
-    {display && onCurio && <Shelf key={display} code={display} lantern={lantern} night={!!night}
-      editing={decorating} touch={onCurio}/>}
+    {onCurio && stands.map((pos, i) => <Shelf key={exhibits[i]} code={exhibits[i]} pos={pos} outfit={outfit}
+      night={!!night} editing={decorating} touch={onCurio}/>)}
     {layout.wall && (layout.wall.left || layout.wall.right) && <WallPhotos wall={layout.wall} scope={scope}
       lantern={lantern} editing={decorating} refresh={layout.refresh}/>}
     {decorating && bounds && <div className="furniture-placement-area" aria-hidden="true"

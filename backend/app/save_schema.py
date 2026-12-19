@@ -204,7 +204,9 @@ def validate_progress(state):
         require(row["revision"] >= 0 and 0 <= row["edits"] <= 100)
         owned = row["owned"]
         require(owned.keys() <= curios.PRICES.keys())
-        require(all(row[key] is None or row[key] in owned for key in ("carry", "display")))
+        require(all(row[key] is None or row[key] in owned for key in ("carry", "display", "secondary")))
+        require(row["secondary"] is None or row["display"] != row["secondary"])
+        require(0 <= row["care_days"] <= 100000 and (row["care_days"] == 0) == (row["polished_on"] is None))
         for when in owned.values():
             timestamp(when)
     for row in state["almanac"]:

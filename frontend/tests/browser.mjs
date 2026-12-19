@@ -657,7 +657,7 @@ async function companionOptions(page) {
 async function curioAlbum(page) {
   await page.locator('.curio-link[href="/collection#curios"]').click()
   await page.locator('.curio-stage svg.curio-illustration').waitFor()
-  assert.equal(await page.locator('.curio-list svg.curio-illustration').count(), 7)
+  assert.equal(await page.locator('.curio-list svg.curio-illustration').count(), 14)
   await page.locator('.curio-stage').click()
   await page.locator('.effect-homa').waitFor({ state: 'attached' })
   await capture(page, 'curios')
@@ -672,6 +672,7 @@ async function curioAlbum(page) {
     await page.locator('[data-cabinet=' + mode + '][aria-pressed=true]').waitFor()
   }
   const updated = await current()
+  assert.equal(await page.locator('.curio-stage > .curio-illustration').count(), 1)
   assert.equal(updated.coins, before.coins - before.curios.prices.bell)
   assert.equal(updated.curios.revision, before.curios.revision + 3)
   assert.equal(updated.curios.carry, 'bell')

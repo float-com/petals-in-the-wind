@@ -1,3 +1,4 @@
+import { useRetryRead } from './useConnection'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage, request, type Character, type OutfitId } from './api'
 import type { Language } from './copy'
@@ -98,6 +99,7 @@ export function useLocalizedData<T>(path: string, revision?: unknown, seed?: T) 
   const [version, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion(current => current + 1), [])
 
+  useRetryRead(!!failure, refresh)
   useEffect(() => {
     if (initial.current.seed && language === initial.current.language && !version) return
     initial.current.seed = undefined

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { errorMessage, post, request, type Character } from './api'
+import { errorMessage, post, request, RequestError, type Character } from './api'
 import type { Language } from './copy'
+import type { PromiseKind } from './promiseCopy'
 
 export interface Memory {
   kind: string
@@ -14,6 +15,7 @@ export interface Greeting {
   kind: 'short' | 'warm' | 'scene' | 'miss' | 'reunion' | 'first'
   minutes_away: number
   delta_minutes: number | null
+  promise?: PromiseKind
 }
 export interface LifeStatus {
   nickname: string
@@ -25,6 +27,7 @@ export interface LifeStatus {
   first_tea_pending: boolean
   memories: Memory[]
   greeting?: Greeting | null
+  promise?: { kind: PromiseKind; created_at: string } | null
 }
 export type Reply = 'busy' | 'home'
 export interface Arrival { visit: string; greeting: Greeting }
@@ -47,16 +50,23 @@ export function useCompanion(character: Character | null, language: Language, is
   const current = useRef({ language })
   current.current = { language }
   const activeVisit = useRef('')
+  const pendingNote = useRef<{ kind: PromiseKind; request_id: string }>()
+  const revision = useRef(0)
   const retryVisit = useRef<() => void>()
   const initialized = !!character
+
+  useEffect(() => {
+    if (status?.promise || status?.greeting?.promise) pendingNote.current = undefined
+  }, [status])
 
   // Polling character, changing languages or opening a still image is not a visit.
   useEffect(() => {
     if (!initialized || (seed && !attempt && initial.current.character === character && initial.current.language === language)) return
     const controller = new AbortController()
+    const requestedAt = revision.current
     request<LifeStatus>('/life/status', { language, signal: controller.signal })
       .then(data => {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && requestedAt === revision.current) {
           setStatus(data)
           setFailure(undefined)
         }
@@ -90,6 +100,7 @@ export function useCompanion(character: Character | null, language: Language, is
         if (!isActive() || entering || document.hidden || activeVisit.current !== visit) return
         entering = true
         const requested = current.current.language
+        const requestedAt = revision.current
         try {
           const data = await post<LifeStatus & {visit_expired?: boolean}>('/life/visit',
             { visit_id: visit, phase: accepted ? 'stay' : 'enter' }, requested)
@@ -101,7 +112,10 @@ export function useCompanion(character: Character | null, language: Language, is
             enter()
             return
           }
-          if (requested === current.current.language) setStatus(data)
+          if (requested === current.current.language && requestedAt === revision.current) {
+            revision.current++
+            setStatus(data)
+          } else refresh(n => n + 1)
           if (!accepted && data.greetings && data.greeting) setArrival({ visit, greeting: data.greeting })
           accepted = true
           setFailure(undefined)
@@ -134,15 +148,42 @@ export function useCompanion(character: Character | null, language: Language, is
   async function respond(choice: Reply) {
     const visit = activeVisit.current
     if (!isActive() || !visit || visit !== arrival?.visit) return false
+    const requestedAt = revision.current
     const next = await post<LifeStatus>('/life/respond', { visit_id: visit, choice }, language)
     if (activeVisit.current !== visit) return false
-    if (current.current.language === language) setStatus(next)
-    else refresh(n => n + 1)
+    if (current.current.language === language && requestedAt === revision.current) {
+      revision.current++
+      setStatus(next)
+    } else refresh(n => n + 1)
     return true
   }
 
+  async function makePromise(kind: PromiseKind) {
+    if (!isActive()) throw new DOMException('Game session is closed', 'AbortError')
+    // Preserve the same key for a manual retry after a lost response.
+    const note = pendingNote.current?.kind === kind ? pendingNote.current : { kind, request_id: visitId() }
+    pendingNote.current = note
+    try {
+      const next = await post<LifeStatus>('/life/promise', note, language)
+      if (!isActive()) return
+      pendingNote.current = undefined
+      revision.current++
+      if (current.current.language === language) setStatus(next)
+      else {
+        setStatus(previous => previous && { ...previous, promise: next.promise })
+        refresh(n => n + 1)
+      }
+    } catch (error) {
+      if (error instanceof RequestError && error.status === 409) {
+        pendingNote.current = undefined
+        refresh(n => n + 1)
+      }
+      throw error
+    }
+  }
+
   return {
-    status, arrival, respond, activeVisit,
+    status, arrival, respond, activeVisit, makePromise,
     error: failure ? errorMessage(failure, language) : '',
     retry: () => { refresh(n => n + 1); retryVisit.current?.() },
   }

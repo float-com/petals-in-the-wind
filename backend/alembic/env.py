@@ -6,6 +6,8 @@ from app import (  # noqa: F401  Register feature tables.
     life_records,
     minigames,
     models,
+    poetry,
+    promises,
     quests,
     shop,
     story,
@@ -24,6 +26,12 @@ def run_offline_migrations() -> None:
 
 
 def run_online_migrations() -> None:
+    supplied = context.config.attributes.get("connection")
+    if supplied is not None:
+        context.configure(connection=supplied, target_metadata=models.Base.metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+        return
     with engine.connect() as connection:
         context.configure(connection=connection, target_metadata=models.Base.metadata)
         with context.begin_transaction():

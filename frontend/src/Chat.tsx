@@ -5,6 +5,7 @@ import { type ChatEntry, errorMessage, request, sendChat } from './api'
 import type { GameControls } from './App'
 import { CharacterArt } from './art/CharacterArt'
 import { useLanguage } from './i18n'
+import Poetry from './Poetry'
 
 export default function Chat({ game }: { game: GameControls }) {
   const { copy, language, number, time } = useLanguage()
@@ -93,6 +94,7 @@ export default function Chat({ game }: { game: GameControls }) {
           <div className="chat-identity"><h2>{copy.characterName}</h2><span><i aria-hidden="true" />{chat.online}</span></div>
           <MessageCircle size={21} aria-hidden="true" />
         </div>
+        <Poetry />
         <div className="chat-scroll" ref={scroll} role="log" aria-label={chat.history}>
           {!messages.length && !sending && !loading && <div className="chat-welcome"><Sparkles size={28} aria-hidden="true" /><strong>{chat.welcome}</strong><p>{chat.suggestionHint}</p></div>}
           {loading && <div className="chat-welcome" role="status">{chat.loading}</div>}

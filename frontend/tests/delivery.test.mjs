@@ -28,3 +28,13 @@ test('originals are archived outside the published game', () => {
     assert.equal(readdirSync(archive).filter(name => name.endsWith('.png')).length, folder === 'art' ? 8 : 11)
   }
 })
+
+test('the web image copies shared dialogue and seasonal dates into the build stage', () => {
+  const docker = new URL('../../deploy/web.Dockerfile', import.meta.url)
+  const sources = readFileSync(new URL(docker.href + '.dockerignore'), 'utf8')
+  const recipe = readFileSync(docker, 'utf8')
+  for (const name of ['hutao_lines_2.json', 'season_calendar.json']) {
+    assert.ok(sources.includes('!backend/app/data/' + name))
+    assert.ok(recipe.includes('COPY backend/app/data/' + name + ' ../backend/app/data/'))
+  }
+})

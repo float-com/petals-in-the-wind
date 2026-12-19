@@ -1,3 +1,4 @@
+import { disconnected, temporaryFailure } from './connectivity'
 import { translations, type Copy, type Language } from './copy'
 
 export type Action = 'feed' | 'pet' | 'play' | 'rest'
@@ -25,6 +26,15 @@ export interface Atmosphere {
   anniversaries: string[]
   collected: number
   total: number
+  keepsakes?: {
+    unlocked: Atmosphere['season'][]
+    ornament: Atmosphere['season'] | ''
+    forecast: Atmosphere['weather'] | null
+    fortune: number | null
+    gift: number
+    claimed: boolean
+    scene: string | null
+  }
 }
 export interface Character {
   atmosphere: Atmosphere
@@ -138,25 +148,27 @@ export async function request<T>(path: string, options: RequestOptions & { respo
   if (session?.saveScope) headers.set('X-Hutao-Player', session.saveScope)
   else if (path !== '/auth/logout') headers.delete('X-Hutao-Player')
   const sessionSignal = session?.controller.signal
-  const signal = sessionSignal && options.signal && typeof AbortSignal.any === 'function'
-    ? AbortSignal.any([sessionSignal, options.signal])
+  const signals = [sessionSignal, options.signal].filter((s): s is AbortSignal => !!s)
+  const signal = typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.any([...signals, AbortSignal.timeout(30000)])
     : sessionSignal ?? options.signal
   options.signal?.throwIfAborted()
-  let response: Response
   try {
-    response = await fetch('/api' + path, { ...init, headers, signal })
+    const response = await fetch('/api' + path, { ...init, headers, signal })
+    options.signal?.throwIfAborted()
+    signal?.throwIfAborted()
+    if (response.status === 401) session?.onUnauthorized()
+    await ensureOk(response, language)
+    const result = responseType === 'blob' ? await response.blob() : await response.json()
+    options.signal?.throwIfAborted()
+    signal?.throwIfAborted()
+    return result
   } catch (error) {
-    if (signal?.aborted) throw error
+    if (sessionSignal?.aborted || options.signal?.aborted) throw error
+    if (error instanceof RequestError && !temporaryFailure(error.status)) throw error
+    if (!isAuth) window.dispatchEvent(new Event(disconnected))
     throw new RequestError('connection')
   }
-  options.signal?.throwIfAborted()
-  signal?.throwIfAborted()
-  if (response.status === 401) session?.onUnauthorized()
-  await ensureOk(response, language)
-  const result = responseType === 'blob' ? await response.blob() : await response.json()
-  options.signal?.throwIfAborted()
-  signal?.throwIfAborted()
-  return result
 }
 
 export function post<T>(path: string, payload?: unknown, language: Language = 'en'): Promise<T> {

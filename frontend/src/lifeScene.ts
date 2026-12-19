@@ -3,6 +3,7 @@ import type { Greeting, LifeStatus, Memory, Reply } from './companion'
 import type { FurnitureCode } from './expansion'
 import type { RoomAction } from './roomActions'
 import type { TeaBeat } from './firstTea'
+import type { PromiseKind } from './promiseCopy'
 
 import { approach } from './roomGeometry.ts'
 
@@ -20,6 +21,7 @@ export type Cue = {
   tea?: TeaBeat
   flipped?: boolean
   savedCake?: boolean
+  promiseScene?: PromiseKind
   furniture?: FurnitureCode
   line?: [string, string]
   title?: [string, string]
@@ -55,10 +57,53 @@ function memoryCue(status: LifeStatus, roll: number): Pick<Cue, 'group' | 'memor
   return { memory, group: 'memory_' + (memory.kind === 'letter' ? 'story' : memory.kind) }
 }
 
+function promiseScript(ctx: RoomContext, kind: PromiseKind): Cue[] {
+  const table = ctx.furniture.find(item => item.code === 'wooden_table')
+  const rainy = ctx.atmosphere.weather === 'rain'
+  switch (kind) {
+    case 'cake':
+      return [
+        { action: 'reach', wisp: 'peek', ms: 3600, furniture: table?.code,
+          point: table ? nearFurniture(table) : focus, savedCake: !!table,
+          promiseScene: table ? undefined : kind,
+          line: ['说好的梅花糕，连花瓣尖儿都没碰！', 'Your plum cake, as promised. Every petal intact!'] },
+        { action: 'sip', wisp: 'follow', point: focus, ms: 4100, promiseScene: kind,
+          line: ['咔嚓！有两朵花的那半块归你。', 'Snap! The half with two blossoms is yours.'] },
+      ]
+    case 'rain':
+      return [
+        { action: 'window', flipped: ctx.scene === 'greenhouse', point: { x: 58, y: 83 },
+          promiseScene: kind, ms: 4100, wisp: 'follow',
+          line: rainy ? ['来听雨啦。你听，檐角先响了一声。', 'Time for our rain duet. The eaves go first.'] :
+            ['没下雨？听我用杯盖敲一场！', 'No rain? I’ll tap some out on my teacup!'] },
+        { action: rainy ? 'sit' : 'sip', wisp: 'orbit', ms: 4100, promiseScene: kind,
+          line: ['滴答，滴答。咱俩听到同一滴了。', 'Pitter, patter. We both heard that drop!'] },
+      ]
+    case 'walk':
+      return [
+        { action: 'tiptoe', point: { x: 71, y: 83 }, wisp: 'follow', ms: 3800, promiseScene: kind,
+          line: ['走，拐过这盏灯，就是吃虎岩！', 'This way! Chihu Rock is just past that lantern.'] },
+        { action: 'glance', point: { x: 47, y: 91 }, flipped: true, wisp: 'peek',
+          ms: 4300, promiseScene: kind,
+          line: ['才走了半条街，你就闻到糖葫芦啦？', 'Half a block in and you’ve sniffed out the candied fruit!'] },
+      ]
+    case 'poem':
+      return [
+        { action: 'write', wisp: 'peek', point: { x: 59, y: 84 }, ms: 4100, promiseScene: kind,
+          line: ['你那句「风吹一树梅」，我记着呢。', 'I remember your line. “A gust shakes petals free.”'] },
+        { action: 'read', wisp: 'follow', ms: 4400, promiseScene: kind,
+          line: ['我对「花落故人归」。正好押韵！', '“And brings you home to me.” A perfect rhyme!'] },
+      ]
+  }
+}
+
 export function greetingScript(ctx: RoomContext, greeting: Greeting, random = Math.random): Cue[] {
-  const { kind, minutes_away, delta_minutes } = greeting
+  const { kind, minutes_away, delta_minutes, promise } = greeting
   const { period, weather } = ctx.atmosphere
-  if (kind === 'short') return [{ action: 'welcome', group: 'short', ms: 3600 }]
+  if (kind === 'short') return [
+    { action: 'welcome', group: 'short', ms: 3600 },
+    ...(promise ? promiseScript(ctx, promise) : []),
+  ]
   const late = period === 'late'
   const rainy = late && weather === 'rain' && minutes_away >= 180
   const full = ['scene', 'miss', 'reunion'].includes(kind) || rainy
@@ -74,18 +119,20 @@ export function greetingScript(ctx: RoomContext, greeting: Greeting, random = Ma
   cues.push({ action: 'welcome', point: focus, group: rainy ? 'rainWelcome' : kind, ms: 3550 })
   if (kind === 'first') return cues
   const recall = memoryCue(ctx.status, random())
-  if (delta_minutes != null && Math.abs(delta_minutes) >= 15 && full) {
+  if (promise) {
+    cues.push(...promiseScript(ctx, promise))
+  } else if (delta_minutes != null && Math.abs(delta_minutes) >= 15 && full) {
     cues.push({ group: 'time', delta: delta_minutes, ms: 3650 })
   } else if (rainy) {
     cues.push({ group: 'rainListen', ms: 3300 })
   } else if (recall) {
     cues.push({ ...recall, ms: 4050 })
   }
-  const cake = ctx.furniture.some(f => f.code === 'wooden_table') &&
+  const cake = !promise && ctx.furniture.some(f => f.code === 'wooden_table') &&
     ctx.status.memories.some(m => ['food','cook'].includes(m.kind) && m.key.endsWith('plum_cake'))
   const ask = full || random() < .35
   cues.push({
-    group: rainy ? cake ? 'rainCake' : 'rainChair' : 'stage' + ctx.status.stage,
+    group: rainy && !promise ? cake ? 'rainCake' : 'rainChair' : 'stage' + ctx.status.stage,
     action: ctx.status.stage >= 4 ? 'welcome' : undefined,
     ask, ms: ask ? 8000 : 3450,
   })

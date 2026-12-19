@@ -1,3 +1,4 @@
+import { useRetryRead } from './useConnection'
 import { useEffect, useRef, useState } from 'react'
 import { request, errorMessage } from './api'
 import { useLanguage } from './i18n'
@@ -16,6 +17,7 @@ export function useServerState<T>(path: string, date?: string, seed?: T) {
     setReceived(Date.now())
     setError('')
   }
+  useRetryRead(!!error, () => setReload(value => value + 1))
   useEffect(() => {
     if (initial.current.seed && initial.current.date === date && initial.current.language === language && !reload) return
     initial.current.seed = undefined

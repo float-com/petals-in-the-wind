@@ -1,7 +1,9 @@
 """Calendar, milestones and collections for the locked local player's transaction."""
 
+import json
 import re
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from random import choice
 
 from sqlalchemy import (
@@ -25,6 +27,7 @@ from .v2data import bundle, note_key
 
 SEASONS = ("spring", "summer", "autumn", "winter")
 WEATHER = ("sun", "cloud", "rain", "snow", "petals")
+SEASON_DATES = json.loads((Path(__file__).parent / "data/season_calendar.json").read_text("utf-8"))
 COLLECTION = {
     "outfit": tuple(OUTFITS),
     "food": (
@@ -51,6 +54,18 @@ class CalendarDay(Base):
     weather: Mapped[str] = mapped_column(String(12))
     morning_bonus: Mapped[bool] = mapped_column(default=False)
     anniversaries: Mapped[list] = mapped_column(JSON, default=list)
+
+
+class SeasonKeepsakes(Base):
+    __tablename__ = "season_keepsakes"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    unlocked: Mapped[int] = mapped_column(default=0, server_default="0")
+    ornament: Mapped[str] = mapped_column(String(12), default="", server_default="")
+    forecast_day: Mapped[date | None]
+    forecast: Mapped[str | None] = mapped_column(String(12))
+    draw_day: Mapped[date | None]
+    fortune: Mapped[int | None]
+    gift_day: Mapped[date | None]
 
 
 class Progress(Base):
@@ -90,11 +105,58 @@ def period_at(now):
     )
 
 
+def keepsakes(session, uid, today):
+    row = session.get(SeasonKeepsakes, uid)
+    season = season_at(today)
+    if row is None:
+        row = SeasonKeepsakes(user_id=uid, unlocked=0, ornament=season)
+        session.add(row)
+    # Each new season grants its keepsake without replacing a chosen item or
+    # overriding the player's decision to leave the table bare.
+    mask = 1 << SEASONS.index(season)
+    if not row.unlocked & mask:
+        row.unlocked |= mask
+        session.flush()
+    return row
+
+
+def day_gift(day):
+    key = day.strftime("%m-%d")
+    return 77 if key == "07-15" else 30 if key in SEASON_DATES else 0
+
+
+def seasonal_scene(character, weather, period):
+    if (character.outfit, character.background) == ("neon", "cyber") and period in ("evening", "late"):
+        return "neon_" + weather
+    return {
+        ("jade", "greenhouse", "rain"): "lotus",
+        ("bunny", "hall", "snow"): "rabbit",
+        ("sailor", "greenhouse", "sun"): "sail",
+        ("default", "hall", "petals"): "petals",
+    }.get((character.outfit, character.background, weather))
+
+
+def seasonal_view(session, c, day, period):
+    row = keepsakes(session, c.user_id, day.day)
+    return dict(
+        ornament=row.ornament,
+        unlocked=[key for i, key in enumerate(SEASONS) if row.unlocked & (1 << i)],
+        forecast=row.forecast if row.forecast_day == day.day + timedelta(days=1) else None,
+        fortune=row.fortune if row.draw_day == day.day else None,
+        gift=day_gift(day.day),
+        claimed=row.gift_day == day.day,
+        scene=seasonal_scene(c, day.weather, period),
+    )
+
+
 def calendar_day(session, c, now=None):
     day = as_local(now or clock()).date()
     row = session.get(CalendarDay, (c.user_id, day))
     if row is None:
-        weather = choice(WEATHER)
+        # Divination reserves a draw, never a CalendarDay. Mood changes only
+        # when that actual game date is first visited.
+        saved = session.get(SeasonKeepsakes, c.user_id)
+        weather = saved.forecast if saved and saved.forecast_day == day else choice(WEATHER)
         row = CalendarDay(user_id=c.user_id, day=day, weather=weather, anniversaries=[])
         session.add(row)
         change_stats(c, {"mood": {"sun": 2, "rain": -2}.get(weather, 0)})
@@ -263,6 +325,7 @@ def observe(session, c, locale):
     )
     return dict(
         period=period_at(now),
+        keepsakes=seasonal_view(session, c, day, period_at(now)),
         season=season,
         season_token=token,
         season_new=p.last_season != token,

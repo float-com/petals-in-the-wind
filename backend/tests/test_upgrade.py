@@ -1,0 +1,66 @@
+"""Optional PostgreSQL integration check. Uses an explicit test URL and a rollback-only schema."""
+
+import os
+import unittest
+from pathlib import Path
+from uuid import uuid4
+
+import sqlalchemy as sa
+from alembic import command
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+
+from app.db import Base
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class UpgradeTests(unittest.TestCase):
+    def setUp(self):
+        self.config = Config(str(ROOT / "alembic.ini"))
+        self.config.set_main_option("script_location", str(ROOT / "alembic"))
+
+    def test_no_gaps_or_branches(self):
+        scripts = ScriptDirectory.from_config(self.config)
+        head = int(scripts.get_current_head())
+        self.assertGreaterEqual(head, 11)
+        self.assertEqual(
+            [r.revision for r in scripts.walk_revisions()],
+            [f"{n:04}" for n in range(head, 0, -1)],
+        )
+
+    @unittest.skipUnless(os.getenv("TEST_UPGRADE_URL"), "Requires an isolated TEST_UPGRADE_URL")
+    def test_upgrade_from_0008(self):
+        engine = sa.create_engine(os.environ["TEST_UPGRADE_URL"])
+        self.addCleanup(engine.dispose)
+        self.assertEqual(engine.dialect.name, "postgresql")
+        schema = "qa_" + uuid4().hex
+        with engine.connect() as db:
+            # Alembic shares this transaction. The outer connection rolls back on close.
+            db.execute(sa.schema.CreateSchema(schema))
+            db.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+            self.config.attributes["connection"] = db
+            command.upgrade(self.config, "0008")
+            db.exec_driver_sql("INSERT INTO users (username) VALUES ('old-save')")
+            db.exec_driver_sql("""
+                INSERT INTO player_feedback (user_id, category, message, page, version, request_id)
+                VALUES (1, 'bug', '灯下旧档', '/', '3.2.2', '12345678901234567890123456789012')
+            """)
+            command.upgrade(self.config, "head")
+            self.assertTrue(db.in_transaction())
+            self.assertEqual(
+                db.exec_driver_sql("SELECT message, version FROM player_feedback").one(),
+                ("灯下旧档", "3.2.2"),
+            )
+            inspector = sa.inspect(db)
+            for name, table in Base.metadata.tables.items():
+                self.assertEqual({c["name"] for c in inspector.get_columns(name)}, set(table.c.keys()), name)
+            db.exec_driver_sql("INSERT INTO season_keepsakes (user_id) VALUES (1)")
+            db.exec_driver_sql("INSERT INTO poetry_books VALUES (1, '{}')")
+            promise = "INSERT INTO return_promises VALUES (1, '{}', 'cake', now(), NULL)"
+            db.exec_driver_sql(promise.format(uuid4()))
+            with self.assertRaises(sa.exc.IntegrityError), db.begin_nested():
+                db.exec_driver_sql(promise.format(uuid4()))
+            db.exec_driver_sql("DELETE FROM users WHERE id = 1")
+            for table in ("season_keepsakes", "return_promises", "poetry_books", "player_feedback"):
+                self.assertEqual(db.exec_driver_sql(f"SELECT count(*) FROM {table}").scalar(), 0)

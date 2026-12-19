@@ -22,6 +22,7 @@ from .life_records import (
 )
 from .life_text import memories_for
 from .models import Character
+from .promises import RETURN_AFTER, PromiseRequest, agree, keep_on_return, pending_for
 from .v2progress import ZONE, as_local, clock, period_at
 
 router = APIRouter(prefix="/api/life", tags=["daily life"])
@@ -69,6 +70,7 @@ def view(session, p, locale, greeting=None):
         "categories": p.categories,
         "stage": p.stage,
         "memories": memories_for(session, p.user_id, locale),
+        "promise": pending_for(session, p.user_id),
         "greeting": greeting,
     }
 
@@ -84,6 +86,14 @@ def finish_first_tea(locale: RequestLocale):
     with SessionLocal.begin() as session:
         p = player(session)
         p.first_tea_pending = False
+        return view(session, p, locale)
+
+
+@router.post("/promise")
+def make_promise(body: PromiseRequest, locale: RequestLocale):
+    with SessionLocal.begin() as session:
+        p = player(session)
+        agree(session, p, body, utc(clock()), locale)
         return view(session, p, locale)
 
 
@@ -107,9 +117,10 @@ def welcome(session, p, now):
         return None
     if p.last_seen is None:
         return {"kind": "first", "minutes_away": 0, "delta_minutes": None}
-    minutes = int((now - utc(p.last_seen)).total_seconds() // 60)
-    if minutes < 30:
+    away = now - utc(p.last_seen)
+    if away < RETURN_AFTER:
         return None
+    minutes = int(away.total_seconds() // 60)
     kind = next(
         name
         for threshold, name in (
@@ -117,7 +128,7 @@ def welcome(session, p, now):
             (1440, "miss"),
             (720, "scene"),
             (180, "warm"),
-            (30, "short"),
+            (0, "short"),
         )
         if minutes >= threshold
     )
@@ -161,6 +172,9 @@ def visit(body: VisitRequest, locale: RequestLocale):
         greeting = None
         if body.phase == "enter" and row is None:
             greeting = welcome(session, p, now)
+            kept = keep_on_return(session, p, now)
+            if kept and greeting:
+                greeting["promise"] = kept
             session.add(
                 LifeVisit(
                     user_id=uid,
@@ -170,7 +184,8 @@ def visit(body: VisitRequest, locale: RequestLocale):
                     greeting=greeting and greeting["kind"],
                 )
             )
-            p.last_seen = now
+            if p.last_seen is None or now > utc(p.last_seen):
+                p.last_seen = now
         else:
             if row is None or row.left_at is not None:
                 return {**view(session, p, locale), "visit_expired": True}
@@ -181,7 +196,8 @@ def visit(body: VisitRequest, locale: RequestLocale):
                 return {**view(session, p, locale), "visit_expired": True}
             if body.phase != "enter":
                 row.seen_at = now
-                p.last_seen = now
+                if p.last_seen is None or now > utc(p.last_seen):
+                    p.last_seen = now
                 midnight = datetime.combine(as_local(now).date(), time.min, ZONE)
                 arrived = utc(row.arrived_at)
                 # A valid heartbeat can straddle midnight. Evaluate the two days separately.

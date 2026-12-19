@@ -1,6 +1,7 @@
 **
 !deploy/Caddyfile
 !backend/app/data/hutao_lines_2.json
+!backend/app/data/season_calendar.json
 !frontend/package.json
 !frontend/package-lock.json
 !frontend/*.config.*

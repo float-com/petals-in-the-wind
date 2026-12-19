@@ -4,6 +4,7 @@ import { Camera, Footprints, Leaf, CookingPot, Lamp, BookMarked, Flower2, Snowfl
 import { useLanguage } from './i18n'
 import { useV2 } from './v2'
 import { post, type Atmosphere } from './api'
+import { SecretScene, SkyLabels } from './Seasons'
 import type { GameControls } from './App'
 import './life.css'
 
@@ -51,8 +52,11 @@ export function Almanac({game}: {game:GameControls}) {
   const Icon = ({sun:Sun,cloud:Cloud,rain:CloudRain,snow:Snowflake,petals:Flower2})[a.weather]
   const Hour = a.period === 'late' ? Moon : Sunrise
   return <div className="almanac">
-    <div className="almanac-labels"><span><Hour/>{c.periodNames[periods.indexOf(a.period)]}</span><span><Icon/>{c.weatherNames[weathers.indexOf(a.weather)]}</span><span>{c.seasonNames[seasons.indexOf(a.season)]}</span></div>
+    <SkyLabels key={a.day} game={game} a={a} weather={<><Icon/>{c.weatherNames[weathers.indexOf(a.weather)]}</>}>
+      <span><Hour/>{c.periodNames[periods.indexOf(a.period)]}</span>
+    </SkyLabels>
     <Link className="collection-meter" to="/collection"><BookMarked size={16}/>{c.collection[1]} <progress max={a.total} value={a.collected}/><strong>{Math.round(100*a.collected/a.total)}%</strong></Link>
+    {a.keepsakes?.scene && <SecretScene key={a.day+a.keepsakes.scene} scene={a.keepsakes.scene} day={a.day} scope={game.saveScope}/>}
     {notice === a.season_token && <aside className="season-card" role="status"><Flower2/><div><strong>{c.seasonCard[0]} · {c.seasonNames[seasons.indexOf(a.season)]}</strong><p>{pack.season[a.season][0]}</p></div><button type="button" aria-label={c.seasonCard[1]} title={c.seasonCard[1]} onClick={()=>setNotice(undefined)}><X size={17}/></button></aside>}
     {a.anniversaries.map(key=><p key={key} className="anniversary-card"><Sparkles size={16}/>{pack.anniversary[['meet','bond50','bond80'].indexOf(key)]} · +50 🪙</p>)}
   </div>

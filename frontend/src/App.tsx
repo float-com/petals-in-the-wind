@@ -4,6 +4,8 @@ import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { type Achievement, type Character, type DailyEvent, errorMessage, post, request } from './api'
 import { languageLabels, type Language } from './copy'
 import { LanguageProvider, useLanguage } from './i18n'
+import { networkWords, reconnected } from './connectivity'
+import { useConnection } from './useConnection'
 import { AccessGate } from './AccessGate'
 import { BetaFeedback } from './BetaFeedback'
 import Room, { type RoomBootstrap } from './Room'
@@ -76,6 +78,8 @@ export default function App() {
 
 function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 'isActive'> & { logout?: () => void }) {
   const { language, setLanguage, copy, number } = useLanguage()
+  const connection = useConnection()
+  const network = networkWords[language]
   const { mixer, play } = useSound()
   const location = useLocation()
   const { pathname } = location
@@ -183,6 +187,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
       }
     }
     const refreshTimer = window.setInterval(refreshWhenVisible, 60_000)
+    window.addEventListener(reconnected, refreshWhenVisible)
     window.addEventListener('focus', refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
@@ -190,6 +195,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
       loadRequest.current = null
       window.clearInterval(timer)
       window.clearInterval(refreshTimer)
+      window.removeEventListener(reconnected, refreshWhenVisible)
       window.removeEventListener('focus', refreshWhenVisible)
       document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
@@ -336,12 +342,19 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
       <LifeNav />
 
       <main className={pathname === '/' ? 'page-shell page-shell--room' : 'page-shell'}>
-        {loadError && (
+        {connection.lost ? (
+          <div className="connection-banner" role="status">
+            <span>{network.offline}</span>
+            <button type="button" disabled={connection.checking} onClick={connection.check}>
+              {connection.checking ? network.checking : network.check}
+            </button>
+          </div>
+        ) : loadError ? (
           <div className="connection-banner" role="status">
             <span>{errorMessage(loadError.error, language)}</span>
             <button type="button" disabled={loading} onClick={() => void reload()}>{copy.common.retry}</button>
           </div>
-        )}
+        ) : connection.restored && <p role="status" className="connection-banner">{network.saved}</p>}
         <Suspense fallback={<p className="empty-state" role="status">{language === 'zh' ? '稍等一下，马上就好…' : 'Just a moment…'}</p>}>
           <Routes>
             <Route path="/" element={!character || !bootstrap ? <p className="empty-state" role="status">{language === 'zh' ? '正在沏茶…' : 'Steeping tea…'}</p> : <Room bootstrap={bootstrap} game={game} event={dailyEvent?.language === language ? dailyEvent.event : null} eventError={eventError?.language === language ? errorMessage(eventError.error, language) : ''} reloadEvent={loadEvent} />} />

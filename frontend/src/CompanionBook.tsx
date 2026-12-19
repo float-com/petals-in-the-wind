@@ -60,6 +60,7 @@ function bookCopy(language: Language) {
       outfit: t('换上新衣', 'Dressing up'), outing: t('一起去过', 'A walk together'), encounter: t('散步奇遇', 'A chance encounter'),
       story: t('主线故事', 'A chapter together'), letter: t('信里的故事', 'Inside the letter'),
       photo: t('镜头里的她', 'A snapshot'), reply: t('回家时的话', 'A homecoming'), milestone: t('纪念日', 'A special date'),
+      promise: t('兑现的约定', 'A promise kept'),
     } as Record<string, string>,
     empty: t('等下一次散步、送礼或拍照，这里就会多一段回忆。', 'Our next walk, gift or photo will leave a memory here.'),
     more: t('翻看更多', 'Show more'),

@@ -3,6 +3,8 @@ import { Apple, Armchair, BookOpen, CalendarHeart, ChevronRight, Coffee, Coins, 
 import { roomLetter } from './letterBook'
 import { Link, useLocation } from 'react-router-dom'
 import { CloudRain } from 'lucide-react'
+import { PromisePanel, PromiseScenery } from './PromisePanel'
+import { SeasonOrnament, drawLantern } from './Seasons'
 import { BondEntry } from './CompanionBook'
 import { useCompanion, type LifeStatus } from './companion'
 import { sceneCopy, useRoomLife } from './useRoomLife'
@@ -320,8 +322,11 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
               if (!item) return
               setPerformance(undefined)
               setReaction(prev => ({ ...prev, pose: 'idle' }))
+              if (code === 'red_lantern' && (a?.period === 'evening' || a?.period === 'late')) drawLantern()
               life.interactWith(item)
             }} />
+          <PromiseScenery scene={cue?.promiseScene} />
+          <SeasonOrnament game={game} furniture={layout.placed}/>
           <WeatherLayer a={a} scene={scene} cottage />
           <GhostCorner seed={bootstrap?.ghost} game={game} onName={setGhostName} flight={flight}/>
           <CameraButton game={game}/>
@@ -452,6 +457,8 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
               <div className="meter" role="progressbar" aria-label={room.stats.exp} aria-valuemin={0} aria-valuemax={100} aria-valuenow={character?.exp}><div style={{ width: (character?.exp || 0) + '%' }} /></div>
             </div>
           </section>
+          {companion.status && !havingTea && !decorating &&
+            <PromisePanel status={companion.status} makePromise={companion.makePromise} />}
           {companion.error ? <button type="button" className="secondary-button" onClick={companion.retry}>
             {companion.error} · {room.eventRetry}
           </button> : companion.status && <BondEntry status={companion.status} />}

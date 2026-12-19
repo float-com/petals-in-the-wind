@@ -4,7 +4,7 @@
 .life-nav a {padding:4px 9px;border-radius:20px;color:#75504f;font-weight:650;font-size:.86rem}
 .life-nav a.active,.life-nav a:hover {color:#893a51;background:#f5dfd7}
 .almanac {display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:-4px 0 14px}
-.almanac-labels {display:flex;gap:10px;color:#6b5158;font-size:.86rem}
+.almanac-labels {display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:#6b5158;font-size:.86rem}
 .almanac-labels svg {width:15px;height:15px}
 .collection-meter {font-size:.82rem;margin-left:auto;color:#785046}
 .collection-meter progress {width:70px;height:7px;accent-color:#a95362}

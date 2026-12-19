@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { Armchair, Check, FlipHorizontal2, PackageOpen, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { errorMessage, post } from './api'
+import { networkWords } from './connectivity'
+import { errorMessage, post, RequestError } from './api'
 import { furnitureImage, useLocalizedData, type Furniture, type FurnitureCode, type RoomLayout } from './expansion'
 import { approach, furnitureOverlaps, obstacle } from './roomGeometry'
 import { expansionCopy } from './expansionCopy'
@@ -54,6 +55,7 @@ export function useRoomFurniture(seed?: RoomLayout) {
   const layout = useLocalizedData<RoomLayout>('/room/layout', undefined, seed)
   const [pending, setPending] = useState<FurnitureCode>()
   const [failure, setFailure] = useState<unknown>()
+  const [draft, setDraft] = useState<{ item: Furniture; changes: Changes }>()
   const [selected, select] = useState<FurnitureCode>()
   // Translated names can arrive later. Removing the geometry in the meantime
   // cancels the current walking route and unseats the actor.
@@ -67,6 +69,7 @@ export function useRoomFurniture(seed?: RoomLayout) {
     if (pending) return
     setPending(item.code)
     setFailure(undefined)
+    setDraft(undefined)
     try {
       const updated = await post<RoomLayout>('/room/layout', { code: item.code, placed: item.placed, ...changes }, language)
       if (language === currentLanguage.current) layout.replace(updated)
@@ -74,7 +77,8 @@ export function useRoomFurniture(seed?: RoomLayout) {
       select(item.code)
     } catch (error) {
       setFailure(error)
-      layout.refresh()
+      if (error instanceof RequestError && error.key === 'connection') setDraft({ item, changes })
+      else layout.refresh()
     } finally {
       setPending(undefined)
     }
@@ -82,6 +86,12 @@ export function useRoomFurniture(seed?: RoomLayout) {
 
   return {
     furniture, placed, pending, save, select, active, loading: !layout.lastData && !layout.error,
+    retry: draft ? () => save(draft.item, draft.changes) : undefined,
+    discard() {
+      setDraft(undefined)
+      setFailure(undefined)
+      layout.refresh()
+    },
     error: failure ? errorMessage(failure, language) : layout.error,
   }
 }
@@ -263,6 +273,10 @@ export function DecorationPanel({ layout }: { layout: ReturnType<typeof useRoomF
         <span className="decoration-count">{room.placed(number(layout.placed.length), number(roomLimit))}</span>
       </div>
       {layout.error && <p className="inline-error" role="alert">{layout.error}</p>}
+      {layout.retry && <div className="furniture-tools">
+        <button type="button" className="secondary-button retry-placement" onClick={layout.retry}>{networkWords[language].retry}</button>
+        <button type="button" className="secondary-button" onClick={layout.discard}>{networkWords[language].discard}</button>
+      </div>}
       {layout.loading && <p role="status">{text.loading}</p>}
       {!layout.loading && !layout.error && !layout.furniture.length &&
         <p>{room.noFurniture} <Link to="/shop">{room.visitShop}</Link></p>}

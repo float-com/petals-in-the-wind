@@ -31,6 +31,12 @@ MILESTONES = {
     "bond50": ("亲密度初达 50", "Our first 50 bond"),
     "bond80": ("亲密度初达 80", "Our first 80 bond"),
 }
+PROMISES = {
+    "cake": ("一人一半的梅花糕", "A plum cake shared in two"),
+    "rain": ("并肩听雨", "Listening to the rain together"),
+    "walk": ("在吃虎岩散步", "A stroll through Chihu Rock"),
+    "poem": ("窗前对了一首诗", "Trading verses by the window"),
+}
 
 
 def label(kind, key, locale):
@@ -61,6 +67,8 @@ def label(kind, key, locale):
         )
     if kind == "milestone" and key in MILESTONES:
         return say(locale, *MILESTONES[key])
+    if kind == "promise" and key in PROMISES:
+        return say(locale, *PROMISES[key])
     return key
 
 

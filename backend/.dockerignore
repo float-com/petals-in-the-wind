@@ -4,4 +4,6 @@
 .env
 .env.*
 tests
-var/photos
+var
+tmp*
+*.zip

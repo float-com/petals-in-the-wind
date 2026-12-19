@@ -223,7 +223,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
             <Route path="/story" element={<Story game={game} />} />
             <Route path="/shop" element={<Shop game={game} offline={connection.lost} />} />
             <Route path="/wardrobe" element={<Wardrobe game={game} />} />
-            <Route path="/diary" element={<Diary today={character?.game_date} />} />
+            <Route path="/diary" element={<Diary game={game} />} />
             <Route path="/outing" element={<OutingPage game={game}/>} />
             <Route path="/garden" element={<GardenPage game={game}/>} />
             <Route path="/kitchen" element={<KitchenPage game={game}/>} />

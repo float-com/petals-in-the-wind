@@ -180,7 +180,7 @@ export async function request<T>(path: string, options: RequestOptions & { respo
   const sessionSignal = session?.controller.signal
   const signals = [sessionSignal, options.signal].filter((s): s is AbortSignal => !!s)
   const signal = typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
-    ? AbortSignal.any([...signals, AbortSignal.timeout(30000)])
+    ? AbortSignal.any([...signals, AbortSignal.timeout(path.startsWith('/save/') ? 180000 : 30000)])
     : sessionSignal ?? options.signal
   options.signal?.throwIfAborted()
   try {

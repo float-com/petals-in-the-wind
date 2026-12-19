@@ -12,6 +12,18 @@ You stop at the door of Wangsheng Hall to look at a plum blossom. By the time yo
 
 **Petals in the Wind** is a single-player 2D browser game about keeping Little Hu Tao company. Tap the floor and she’ll walk over. Tap the tea table and she’ll tell you which cup she saved for you. Play in English or Simplified Chinese on your phone or computer.
 
+## 5.5.0 · Take the cottage with you
+
+**On Windows**, start Docker Desktop in Linux container mode. Double-click [Start-Companion.cmd](Start-Companion.cmd) to build the app and open the [small window](http://127.0.0.1:5173/#mini). The first build needs an internet connection for images and packages. The local game needs no provider account or host installation of Node.js or PostgreSQL. See [Quick start](#quick-start) for options.
+
+1. On the old computer, open [Diary → Save archive](http://127.0.0.1:5173/diary#save). If you used another browser or address, open the album there first to sync any browser-only photos. A card without an original keeps its metadata. Check the original count before moving.
+2. Choose **Download save archive**. Store the ZIP privately on a different device. It includes chat and photos in plain form. Keep the original ZIP intact. A digest detects damage and does not prove the sender is trustworthy.
+3. On a second installation of **5.5.0**, close other game tabs, select the file and check the date, level, counts and SHA-256. Confirm within ten minutes to replace the local game. A new preview supersedes the last one. To undo, download the latest pre-restore snapshot here and select it like any other archive.
+
+The local archive covers 35 game tables, including the diary, shared memories, story choices, furniture, curios, progress in games, receipts, favorites, both frames and available WebP originals. Account access, feedback, shared wishes, service quotas, keys, generated audio, unsent taps and device-only preferences stay outside it. AI and speech opt-ins reset in the restoring tab. Invite games use the [server backup procedure](deploy/README.md).
+
+Only the local game accepts these files on a loopback address. The format is `petals-local-1` at migration `0021`. Limits are 146 MiB per ZIP, 16 MiB and 100,000 rows of game data, and 4,096 still images up to 128 MiB total. Each image is at most 1 MiB and 2048 px per side. Files are stored without compression. The manifest records SHA-256 for each payload. The server checks names, sizes, data types and references and decodes originals before accepting a restore. It keeps the latest three backups in the local `snapshots` volume. Keep a separate copy in case the device fails.
+
 ## 5.4.0 · Eight places to wander
 
 Preview all eight landscapes on the [Outings](http://localhost:5173/outing) page. A preview uses no energy or walk. Four new walks lead to Wangshu Inn Terrace, the Qingce Terraces, the Guyun Sea Cliffs and moonlit Luhua Pool. Watch for a mended wind chime, a guiding heron, a shell collector and a moonlit lotus. The collection grows to 36, retaining old stamps and their thresholds. Four different destinations still earn Four Postmarks.
@@ -93,7 +105,23 @@ Once the game is running, open [Home in the Rain](http://localhost:5173/#rainy-n
 
 ## Quick start
 
-Install **Docker Compose v2** and **Node.js 22+**. From the repository root, start PostgreSQL and FastAPI, then launch the frontend.
+**Windows companion** · The [launcher](scripts/Start-Companion.ps1) checks the local Docker engine and Compose, starts PostgreSQL 16, waits for the backend to run `alembic upgrade head`, then verifies the database, migration and game mode. It uses the standard `hutao` project and the same saves as the default Compose setup. Back up existing data before upgrading. If your old save uses a custom project, back it up, upgrade that project to 5.5.0 and export the ZIP from there before switching. Stop Vite if it occupies port 5173.
+
+```powershell
+.\Start-Companion.cmd -CheckOnly
+.\Start-Companion.cmd -Full
+.\Start-Companion.cmd -Offline -NoOpen
+.\Start-Companion.cmd -Port 5174 -ApiPort 8001
+docker compose --profile desktop down
+```
+
+Run one line at a time. The options check prerequisites, open the full game, reuse existing images without opening a window, or change the two loopback ports. Edge or Chrome opens an app window when installed. Other browsers open a normal tab. Closing a window leaves the containers running. The last command stops the default project and keeps the volumes. To run this profile without the Windows script, use `docker compose --profile desktop up -d --build --wait` in local mode.
+
+The launcher leaves the host's PostgreSQL port 5432 free. For a separate local game, run `.\Start-Companion.cmd -ProjectName hutao-local-demo -Port 5174 -ApiPort 8001` and use `docker compose -p hutao-local-demo --profile desktop down` to stop it. Changing the project changes the volumes. Reuse the same name to return to that game. After updating the source, launch once without `-Offline` to rebuild.
+
+**Private settings** · Leave providers unset for local chat and chimes. For optional services, set `DEEPSEEK_API_KEY` or the set `TTS_ENDPOINT`, `TTS_API_KEY`, `TTS_VOICE` privately in the server environment or in the ignored root `.env` and relaunch. Use a trusted provider. Provider fees and data transfer may apply. Keep credentials out of the frontend, example files, terminal history and screenshots. Validate with `docker compose config --quiet`. The chat and voice sections above describe consent, limits and protocol details.
+
+**Developer setup** · Install **Docker Compose v2** and **Node.js 22+**. From the repository root, start PostgreSQL and FastAPI, then launch the frontend.
 
 ```sh
 docker compose up --build -d
@@ -281,6 +309,8 @@ The defaults are ready to use. Copy `.env.example` to `.env` in the project root
 | --- | --- | --- |
 | `APP_TIMEZONE` | `Asia/Shanghai` | Shared game calendar, greetings, midnight resets and displayed times. |
 | `HUTAO_API_PORT` | `8000` | The host port exposed by Compose for the backend. |
+| `HUTAO_DESKTOP_PORT` | `5173` | Loopback web port in the optional desktop profile. |
+| `HUTAO_ARCHIVE_DIR` | `var/snapshots` | Private pre-restore files when running FastAPI directly. Local Compose uses `/data/snapshots`. |
 | `VITE_API_TARGET` | `http://127.0.0.1:8000` | The API proxy target. If you change the backend port, set the matching URL in `frontend/.env.local` and restart Vite. |
 | `DATABASE_URL` | `postgresql+psycopg://hutao:hutao@localhost:5432/hutao` | PostgreSQL connection URL when running FastAPI directly. Compose supplies the container URL. |
 
@@ -313,6 +343,11 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Check the backend's database connection. |
+| GET | `/api/save/status` | Local archive version, limits, counts and snapshot availability. All five save routes require a loopback host, same-origin browser access and `X-Hutao-Archive: local`. |
+| GET | `/api/save/export` | Download the current local save as a ZIP. |
+| GET | `/api/save/snapshot` | Download the latest pre-restore ZIP if available. |
+| POST | `/api/save/preview` | Send raw `application/zip` to check the archive and receive counts, a digest and a one-use confirmation. |
+| POST | `/api/save/restore` | Send the same bytes with the confirmation in `X-Hutao-Confirm`. Back up the destination first and remap photo references. |
 | POST | `/api/feedback` | Invite session required. Send `category` (`bug`, `idea` or `other`), `message` (1–1000 characters), `page` (game path), `version` and `request_id` (32 lowercase hex digits). Reuse the same ID on retry to receive the same `{id}`. Limit of five new reports per player in ten minutes. |
 | GET | `/api/character` | Read stats, coins, outfit, background, and remaining cooldowns. |
 | POST | `/api/character/feed` | Spend 10 coins to raise fullness and mood. |
@@ -404,6 +439,8 @@ For the optional migration test set `TEST_UPGRADE_URL` to a dedicated PostgreSQL
 
 **Browser regression suite.** Run `npm ci` and `npm run build` in `frontend`. Create an empty database named `petals_e2e` on an isolated PostgreSQL instance. Set `TEST_E2E_URL` to its `postgresql+psycopg` URL with a loopback IP. Set `E2E_CHROME` to an installed Chrome or Chromium executable if needed. From `backend` run `python tests/browser_check.py` with the backend dependencies installed. The suite starts two loopback servers, uses a disposable schema and album, and removes them on exit. Screenshots are off by default. To review them, set `E2E_SCREENSHOTS=1` and clean up `.venv/tmp/check-*.png` afterwards. The default run also opens both local API references while signed in, plays all three room invitations and finishes full songs using the keyboard and emulated touch.
 
+**Portable archive check.** Use `E2E_SCENARIOS=archive` with the disposable browser database and run `python tests/browser_check.py`. This local-only journey downloads, cancels, restores, checks the original bytes and reopens the safety copy in both languages on desktop and mobile. Unset the variable before the full invite run.
+
 **Player journeys.** With the same disposable database, set `E2E_SCENARIOS=all` and run `python tests/browser_check.py` again. You can also select `arrival`, `collector` or `mobile`. Leave the variable unset for the full 14-page suite. [Save fixtures](backend/tests/player_profiles.py) and [browser actions](frontend/tests/players.mjs) cover ten independent saves. Beginners start from scratch. Collectors start one outfit and two achievements short, with 200 chat entries. The two mobile runs emulate touch and a 370 ms delay in Chrome, discard selected responses after the server commits, go offline and reconnect. Each player signs out, returns and checks the saved state. These are simulations, with no physical handset or external service required.
 
 **Coverage.** Use Node.js 24 and the development requirements above. Start again in the repository root with the virtual environment in `.venv`. Point `DATABASE_URL` and `TEST_UPGRADE_URL` at disposable local PostgreSQL databases for the concurrency and migration tests. Never point the tests at a live save. Node measures the TypeScript modules loaded by the unit tests. To measure page code too, run the [browser suite](backend/tests/browser_check.py) with `E2E_COVERAGE=1`. It builds a temporary preview with hidden source maps and reports the TS/TSX lines reached in Chromium separately. An original line counts once if any mapped segment ran.
@@ -432,6 +469,18 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 《风中落梅》是一款中英双语的单人 2D 网页养成游戏。点一下地面，小胡桃就会走过去。点亮窗边的灯笼，她会告诉你，这盏灯是给谁留的。至于那把椅子，第一次见面的故事里有答案。
 
 [看 15 秒实机演示](#a-light-for-wisp) · 从茶桌走到灯下，小胡桃还抽空换了条缀满星星的裙子。
+
+### 5.5.0 · 把小屋带到新电脑
+
+**Windows 用户**打开 Docker Desktop，选用 Linux 容器。双击 [Start-Companion.cmd](Start-Companion.cmd) 即可启动[桌面小窗](http://127.0.0.1:5173/#mini)。首次构建需联网下载镜像和依赖，单机游玩无需服务商账号，也不用在宿主机安装 Node.js 或 PostgreSQL。可选参数见[本地启动](#本地启动)。
+
+1. 在旧电脑打开[成长日记 → 单机存档](http://127.0.0.1:5173/diary#save)。曾换过浏览器或访问地址的玩家，先用原浏览器和原地址打开相册，同步只存在浏览器里的照片。缺图的照片卡会保留记录，换机前请核对原图数。
+2. 点「下载完整存档包」，把 ZIP 另存到安全的设备上。聊天和照片都没有加密，请勿公开分享。请保持原包完整，摘要能发现文件损坏，无法鉴别文件来源。
+3. 新电脑安装同一版 **5.5.0**，关闭其他游戏窗口，选择存档包。核对时间、等级、条数和 SHA-256，十分钟内勾选确认后替换本机进度。重新选包会使上次确认失效。要撤销恢复，请下载最近一次恢复前快照，再按相同步骤导入。
+
+存档包含 35 张游戏表，覆盖养成、日记、共同回忆、聊天、剧情分支、家具、奇物、小游戏、消费回执、相册星标、左右相框和可用 WebP 原图。账号与会话、反馈、公共祈愿、服务额度、密钥、语音缓存、尚未提交的点击和浏览器偏好均留在原处。恢复后本标签页需要重新开启 AI 或语音。好友模式请用[服务器备份与恢复流程](deploy/README.md)。
+
+仅限回环地址上的单机模式。格式为 `petals-local-1`，迁移版本 `0021`。每包最多 146 MiB，进度数据最多 16 MiB、10 万行，相册最多 4,096 张、合计 128 MiB，单张静态图最多 1 MiB、单边最多 2048 像素。ZIP 使用存储模式，每份数据都有 SHA-256 摘要。导入时检查文件名、尺寸、数据类型和引用，并解码原图。单机 `snapshots` 卷保留最近三份恢复前快照，建议再留一份异机副本。
 
 ### 5.4.0 · 三间小屋，八处风景
 
@@ -514,7 +563,23 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 
 ## 本地启动
 
-准备好 **Docker Compose v2** 和 **Node.js 22 或更高版本**，在项目根目录运行下面的命令。
+**Windows 桌面伴侣**　[启动脚本](scripts/Start-Companion.ps1)检查本机 Docker 引擎和 Compose，启动 PostgreSQL 16，等待后端执行 `alembic upgrade head`，再检查数据库、迁移版本与单机模式。沿用默认 `hutao` 项目和原 Compose 存档。升级前请备份存档。若以前自定义过项目名，请先备份，再在原项目升级到 5.5.0 并导出 ZIP，之后再切换。5173 已被 Vite 占用时，可先停止 Vite。
+
+```powershell
+.\Start-Companion.cmd -CheckOnly
+.\Start-Companion.cmd -Full
+.\Start-Companion.cmd -Offline -NoOpen
+.\Start-Companion.cmd -Port 5174 -ApiPort 8001
+docker compose --profile desktop down
+```
+
+以上命令按需单独执行，前四行分别用于仅检查、打开完整房间、使用已有镜像离线启动且不弹窗，以及另选本机网页和接口端口。有 Edge 或 Chrome 时会打开独立应用窗口，否则使用普通浏览器标签页。关闭小窗后容器仍在运行，最后一行可停止默认项目并保留数据卷。其他系统可在单机模式下运行 `docker compose --profile desktop up -d --build --wait`。
+
+桌面伴侣不会占用宿主机 PostgreSQL 的 5432 端口。如需独立试玩，可运行 `.\Start-Companion.cmd -ProjectName hutao-local-demo -Port 5174 -ApiPort 8001`。停止试玩用 `docker compose -p hutao-local-demo --profile desktop down`。不同项目使用独立数据卷，重新进入请用相同项目名。更新源码后先去掉 `-Offline` 启动一次，重新构建镜像。
+
+**私有配置**　不配置服务商即可使用本地聊天和轻音拟声。按需在服务端环境或仓库根目录已忽略的 `.env` 中私下设置 `DEEPSEEK_API_KEY`，语音则同时设置 `TTS_ENDPOINT`、`TTS_API_KEY` 和 `TTS_VOICE`，然后重新启动。只选可信服务，启用后可能产生费用并传输内容。密钥请勿放进前端、示例文件、命令行历史或截图。用 `docker compose config --quiet` 校验配置。上方聊天和语音小节列出授权方式、额度和协议。
+
+**开发环境启动**　准备好 **Docker Compose v2** 和 **Node.js 22 或更高版本**，在项目根目录运行下面的命令。
 
 ```sh
 docker compose up --build -d
@@ -698,6 +763,8 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 | --- | --- | --- |
 | `APP_TIMEZONE` | `Asia/Shanghai` | 游戏日历、迎接、每日刷新和界面时间共用的时区。 |
 | `HUTAO_API_PORT` | `8000` | Compose 映射到宿主机的后端端口。 |
+| `HUTAO_DESKTOP_PORT` | `5173` | 可选桌面模式仅绑定本机的网页端口。 |
+| `HUTAO_ARCHIVE_DIR` | `var/snapshots` | 单独运行后端时存放私有快照的目录。单机 Compose 使用 `/data/snapshots`。 |
 | `VITE_API_TARGET` | `http://127.0.0.1:8000` | Vite 的 API 代理地址。修改后端端口时，把对应地址写入 `frontend/.env.local` 并重启 Vite。 |
 | `DATABASE_URL` | `postgresql+psycopg://hutao:hutao@localhost:5432/hutao` | 直接运行后端时的 PostgreSQL 连接地址。Compose 自动提供容器内地址。 |
 
@@ -730,6 +797,11 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | 方法 | 路径 | 行为 |
 | --- | --- | --- |
 | GET | `/api/health` | 检查后端与数据库。 |
+| GET | `/api/save/status` | 单机存档版本、上限、记录数和快照状态。五个存档接口都要求回环主机、浏览器同源访问和请求头 `X-Hutao-Archive: local`。 |
+| GET | `/api/save/export` | 下载当前单机 ZIP 存档包。 |
+| GET | `/api/save/snapshot` | 下载最近一次恢复前的快照。 |
+| POST | `/api/save/preview` | 发送原始 `application/zip` 文件，核对版本、数据和摘要，返回预览与一次性确认值。 |
+| POST | `/api/save/restore` | 重传同一文件，在 `X-Hutao-Confirm` 传入确认值。自动备份后替换进度并映射照片编号。 |
 | POST | `/api/feedback` | 仅限已登录的好友。传入 `category`（`bug`、`idea` 或 `other`）、`message`（1–1000 字符）、`page`（游戏路径）、`version` 和 `request_id`（32 位小写十六进制）。重试时复用同一个请求编号，返回同一份 `{id}`。每位玩家 10 分钟内最多新增 5 条。 |
 | GET | `/api/character` | 读取养成状态、金币、服装、背景和剩余冷却秒数。 |
 | POST | `/api/character/feed` | 花费 10 枚金币，增加饱食度和心情。 |
@@ -820,6 +892,8 @@ python -m unittest discover -s tests -v
 可选迁移测试在后端测试前将 `TEST_UPGRADE_URL` 指向独立 PostgreSQL 测试库。测试会在事务内创建临时模式，结束时回滚。
 
 **浏览器回归。** 在 `frontend` 运行 `npm ci` 和 `npm run build`。在隔离的 PostgreSQL 实例建空库 `petals_e2e`，把 `TEST_E2E_URL` 设为带本机回环 IP 的 `postgresql+psycopg` 连接串。必要时用 `E2E_CHROME` 指定已安装的 Chrome 或 Chromium。装好后端依赖后在 `backend` 运行 `python tests/browser_check.py`。测试启动两个本机服务，结束时清理临时数据库模式和相册。默认不写截图。需要目检时设置 `E2E_SCREENSHOTS=1`，检查后清理 `.venv/tmp/check-*.png`。默认流程还会在已登录的临时存档中打开两套本地接口文档、操作三种小屋邀约，并用键盘和模拟触屏各完成整首曲子。
+
+**单机存档回归**　沿用浏览器隔离库，设置 `E2E_SCENARIOS=archive` 后运行 `python tests/browser_check.py`。在中英文桌面和手机测试下载、取消与确认、原图逐字节核对和快照回读。运行好友全站回归前请移除这个变量。
 
 **玩家剧本。** 沿用上述隔离库，设置 `E2E_SCENARIOS=all` 后再次运行 `python tests/browser_check.py`。也可以单选 `arrival`、`collector` 或 `mobile`。取消设置后恢复 14 页全站回归。[测试存档](backend/tests/player_profiles.py)和[浏览器操作](frontend/tests/players.mjs)覆盖十份独立存档。新手从零开始，收集玩家已有 200 条聊天记录，距离集齐还差一套衣服和两枚成就。两次手机测试由 Chrome 模拟触控与 370 毫秒网络延迟，在服务端提交后丢弃指定回执，再验证断网重连。每位玩家都会退出、重新登录并核对存档。无需实体手机或外部服务。
 

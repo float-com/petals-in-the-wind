@@ -6,6 +6,8 @@ import type { LifeStatus } from './companion'
 import { useLocalizedData } from './expansion'
 import { useLanguage } from './i18n'
 import WeeklyDigest from './WeeklyDigest'
+import SaveArchive from './SaveArchive'
+import type { GameControls } from './App'
 import AchievementWall from './AchievementWall'
 import { bookCopy } from './bookCopy'
 import CompanionBook, { categories } from './CompanionBook'
@@ -13,20 +15,23 @@ import { filterDays, timeline } from './diaryTimeline'
 import KeepsakeEditor from './KeepsakeEditor'
 import './diary.css'
 
-export default function Diary({ today }: { today?: string }) {
+export default function Diary({ game }: { game: GameControls }) {
   const { copy: { diary }, language } = useLanguage()
   const { hash } = useLocation()
   const weekly = hash === '#weekly'
+  const local = game.saveScope === null
+  const archive = local && hash === '#save'
   return <>
     <div className="room-heading">
       <div><h1>{diary.title}</h1><p>{diary.subtitle}</p></div>
       <Link className="secondary-button" to="/diary#achievements"><Award size={17} aria-hidden="true"/>{diary.achievements}</Link>
     </div>
     <nav className="journal-tabs" aria-label={diary.title}>
-      <Link to="/diary" aria-current={!weekly ? 'page' : undefined}>{language === 'zh' ? '回忆手账' : 'Journal'}</Link>
+      <Link to="/diary" aria-current={!weekly && !archive ? 'page' : undefined}>{language === 'zh' ? '回忆手账' : 'Journal'}</Link>
       <Link to="/diary#weekly" aria-current={weekly ? 'page' : undefined}>{language === 'zh' ? '陪伴周报' : 'Weekly digest'}</Link>
+      {local && <Link to="/diary#save" aria-current={archive ? 'page' : undefined}>{language === 'zh' ? '单机存档' : 'Save archive'}</Link>}
     </nav>
-    {weekly ? <WeeklyDigest today={today}/> : <DiaryPages/>}
+    {archive ? <SaveArchive game={game}/> : weekly ? <WeeklyDigest today={game.character?.game_date}/> : <DiaryPages/>}
   </>
 }
 

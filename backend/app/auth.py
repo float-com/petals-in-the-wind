@@ -144,7 +144,7 @@ async def authenticate(request: Request, call_next):
         response = await call_next(request)
     finally:
         request_identity.reset(context)
-    if required or request.url.path.startswith("/api/auth/"):
+    if required or request.url.path.startswith(("/api/auth/", "/api/save/")):
         response.headers["Cache-Control"] = "no-store"
     return response
 

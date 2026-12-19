@@ -32,7 +32,7 @@ function worker() {
 
 test('worker never intercepts private reads, queries, game scripts or writes', () => {
   const handles = worker()
-  for (const path of ['/api', '/api/auth/session', '/api/photos/12/image', '/api/diary/weekly',
+  for (const path of ['/api', '/api/save/export', '/api/save/snapshot', '/api/save/status', '/api/auth/session', '/api/photos/12/image', '/api/diary/weekly',
                       '/games?invite=private', '/offline.html?private=1', '/assets/app.js', 'https://elsewhere.test/']) {
     assert.equal(handles(path), false)
   }

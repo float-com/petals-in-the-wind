@@ -30,6 +30,8 @@ openssl rand -hex 32
 
 Caddy 提供静态页面并将同域 `/api/*` 转给后端。公网证书申请和续期由 [Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https) 处理。本机 `localhost` 使用本地证书。生产配置固定启用个人访问码及 Secure 会话 Cookie。只有 Web 服务发布端口。后端信任私有网络内的代理头，请保持数据库和后端端口仅在容器网络中可用，不要把不受信任的容器接入。参见 [Caddy 反向代理](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) 和 [Uvicorn 代理设置](https://uvicorn.dev/settings/)。
 
+单机存档包仅供本机搬家。生产配置固定使用好友模式，已登录的用户也不能访问单机存档接口。请继续按下方步骤联合备份 PostgreSQL 和相册原图，完整归档包含用户和服务额度。不要将单机 ZIP 当成服务器备份。
+
 可选语音默认关闭。只给后端设置语音环境变量。两个 Compose 项目的独立 `voice` 卷只挂载到各自后端的 `/data/voice`，可能包含私人回复。缓存可重新生成，不随数据库和相册归档。仅在停服时按需清理该缓存，保留相册和数据库卷。
 
 两个 Compose 配置都将各自的 `photos` 卷挂到后端的 `HUTAO_PHOTO_DIR=/data/photos`。生产备份服务只读挂载该卷。Web 服务不挂载原图，读取必须经过存档鉴权。Caddy 允许两个照片 PUT 接口最多接收 2 MiB，后端单图限制 1 MiB，其余 API 请求体上限仍为 256 KB。

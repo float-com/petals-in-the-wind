@@ -16,8 +16,9 @@ const { version } = require('../package.json')
 const origin = process.env.E2E_ORIGIN
 const codes = process.env.E2E_CODES?.split(',')
 assert.match(origin || '', /^http:\/\/127\.0\.0\.1:\d+$/)
-const players = process.env.E2E_SCENARIOS ? JSON.parse(process.env.E2E_PLAYERS) : null
-assert.equal(new Set(codes).size, players?.length ?? 4)
+const archive = process.env.E2E_SCENARIOS === 'archive'
+const players = process.env.E2E_SCENARIOS && !archive ? JSON.parse(process.env.E2E_PLAYERS) : null
+if (!archive) assert.equal(new Set(codes).size, players?.length ?? 4)
 const executablePath = process.env.E2E_CHROME || [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/chromium', '/usr/bin/google-chrome',
@@ -447,12 +448,20 @@ async function offlineNotice(page) {
     return paths.sort()
   })
   assert.deepEqual(names, ['/offline.css', '/offline.html', '/plum-app.svg'])
+  // Let the last scene finish loading before disconnecting every tab. Wake
+  // the worker with a real cached asset so Chromium applies offline mode to
+  // the same running worker even after a long, instrumented play session.
+  await page.waitForLoadState('networkidle')
   const tab = await context.newPage()
   if (phone(page)) await tab.emulateMedia({ colorScheme: 'dark' })
   try {
+    const icon = await tab.goto('/plum-app.svg')
+    assert.equal(icon.fromServiceWorker(), true)
     await context.setOffline(true)
+    await tab.waitForFunction(() => !navigator.onLine)
     const response = await tab.goto('/diary')
     assert.equal(response.fromServiceWorker(), true)
+    assert.match(await response.text(), /Cottage offline/, 'Expected the cached offline document')
     assert.match(await tab.locator('h1').innerText(), /小屋暂时离线/)
     assert.match(await tab.locator('h1').innerText(), /Cottage offline/)
     assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
@@ -620,10 +629,62 @@ async function chatViewport(page) {
   }
 }
 
+async function companionOptions(page) {
+  await page.locator('.engine-badge:enabled').click()
+  const engine = page.locator('.engine-picker[open]')
+  await engine.waitFor()
+  assert.ok(await engine.locator('[data-select=deepseek]').isDisabled())
+  assert.equal(await engine.locator('[data-select=local]').getAttribute('aria-pressed'), 'true')
+  await capture(page, 'local-chat')
+  await engine.locator('[data-select=local]').click()
+
+  const trigger = page.locator('.voice-trigger')
+  assert.equal(await trigger.getAttribute('data-mode'), 'off')
+  const [availability] = await Promise.all([
+    page.waitForResponse(r => r.url().endsWith('/api/voice')), trigger.click(),
+  ])
+  assert.equal((await availability.json()).available, false)
+  const voice = page.locator('.voice-device[open]')
+  assert.ok(await voice.locator('[data-choice=server]').isDisabled())
+  await voice.locator('[data-choice=chime]').click()
+  await voice.locator('[data-choice=chime][aria-pressed=true]').waitFor()
+  await voice.locator('.sound-toggle[aria-checked=true]').waitFor()
+  await capture(page, 'chimes')
+  await voice.locator('header button').click()
+  await page.locator('.voice-trigger[data-mode=chime][data-speaking=idle]').waitFor()
+}
+
+async function curioAlbum(page) {
+  await page.locator('.curio-link[href="/collection#curios"]').click()
+  await page.locator('.curio-stage svg.curio-illustration').waitFor()
+  assert.equal(await page.locator('.curio-list svg.curio-illustration').count(), 7)
+  await page.locator('.curio-stage').click()
+  await page.locator('.effect-homa').waitFor({ state: 'attached' })
+  await capture(page, 'curios')
+  await page.locator('.curio-list [data-piece=bell]').click()
+  const current = async () => (await page.request.get('/api/character')).json()
+  const before = await current()
+  const bought = await submit(page, '[data-cabinet=buy]', 'curios')
+  const replay = await page.request.post('/api/curios', { data: bought.request().postDataJSON() })
+  assert.equal(replay.status(), 200)
+  for (const mode of ['display', 'carry']) {
+    await submit(page, '[data-cabinet=' + mode + ']', 'curios')
+    await page.locator('[data-cabinet=' + mode + '][aria-pressed=true]').waitFor()
+  }
+  const updated = await current()
+  assert.equal(updated.coins, before.coins - before.curios.prices.bell)
+  assert.equal(updated.curios.revision, before.curios.revision + 3)
+  assert.equal(updated.curios.carry, 'bell')
+  assert.equal(updated.curios.display, 'bell')
+  await capture(page, 'curio-bell')
+}
+
 async function conversation(page, lang) {
   await page.locator('.chat-composer textarea').fill(lang === 'en' ? 'Tell me about Fontaine' : '去过枫丹吗？')
   const reply = await submit(page, '.chat-panel .send-button', 'chat/send')
-  const { id, cue } = await reply.json()
+  const { id, cue, engine, emotion } = await reply.json()
+  assert.equal(engine, 'local')
+  await page.locator('.chat-header [data-emotion=' + emotion + ']').waitFor()
   assert.equal(cue, 'follow')
   await page.locator('[data-message="' + id + '"]').waitFor()
   await page.locator('.chat-prompts [data-follow]').click()
@@ -819,7 +880,7 @@ async function wallRoom(page) {
     const bounds = node => node.getBoundingClientRect()
     const intersect = (a,b) => Math.min(a.right,b.right) > Math.max(a.left,b.left) &&
       Math.min(a.bottom,b.bottom) > Math.max(a.top,b.top)
-    const pieces = [...document.querySelectorAll('.furniture-piece, .scene-label, .scene-decorate')]
+    const pieces = [...document.querySelectorAll('.furniture-piece, .scene-label, .scene-decorate, .curio-shelf')]
     return [...document.querySelectorAll('.wall-photo')].flatMap(node =>
       pieces.filter(other => intersect(bounds(node), bounds(other))).map(el => el.className))
   })
@@ -957,6 +1018,7 @@ async function check(browser, viewport, lang, code) {
     if (route === '/shop') await receiptRetry(page)
     if (route === '/chat') {
       await chatViewport(page)
+      await companionOptions(page)
       await poetry(page)
       await conversation(page, lang)
     }
@@ -970,6 +1032,7 @@ async function check(browser, viewport, lang, code) {
       await capture(page, 'stamps')
       const retry = await page.request.post('/api/collection/claim', { data: receipt.request().postDataJSON() })
       assert.equal((await retry.json()).granted, 0)
+      await curioAlbum(page)
     }
     if (route === '/garden') await florist(page)
     if (route === '/album') {
@@ -983,6 +1046,7 @@ async function check(browser, viewport, lang, code) {
       await page.keyboard.press('Escape')
     }
     if (route === '/diary') {
+      assert.equal(await page.locator('a[href="/diary#save"]').count(), 0)
       await journal(page, lang)
       await submit(page, '[data-title=first_feed]', 'titles')
       await page.locator('[data-title=first_feed][aria-pressed=true]').waitFor()
@@ -997,6 +1061,7 @@ async function check(browser, viewport, lang, code) {
   await openPage(page, '/')
   await page.locator('.player-title[data-equipped=first_feed]').waitFor()
   await layout(page, lang, '/')
+  await page.locator('.curio-shelf[data-piece=bell]').click()
   await capture(page, 'equipped')
   await wallRoom(page)
   // Deterministic lighting preview, without changing the save or the server clock.
@@ -1036,7 +1101,10 @@ const coverage = process.env.E2E_COVERAGE_DIR
   : null
 const browser = await chromium.launch({ headless: true, executablePath })
 try {
-  if (players) {
+  if (archive) {
+    const { localArchive } = await import('./localArchive.mjs')
+    await localArchive(browser, { origin, capture, monitor, issues })
+  } else if (players) {
     const { journeys } = await import('./players.mjs')
     await journeys(browser, players, codes, { origin, capture, coverage, openPage, layout, monitor, issues })
     coverage?.report()

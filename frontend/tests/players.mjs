@@ -259,7 +259,9 @@ async function collector({ page, first, followQuest, element, write, get, press,
   assert.deepEqual(writes.filter(path => path !== '/api/life/visit'), [])
   await balance(first.character.coins)
   await go('/diary')
-  assert.equal(await page.locator('.medal-card.earned').count(), 23)
+  // The two puzzle medals are still locked. The complete cabinet already has its seal.
+  assert.equal(await page.locator('.medal-card.earned').count(), 26 - 2)
+  assert.ok(await element('[data-badge=seven_curios]').isVisible())
   await go('/collection')
   await element('.collection-count progress[value="35"]').waitFor()
   await press(page.locator('.stamp-selection button').last())

@@ -16,3 +16,6 @@ __pycache__/
 *.log
 /backend/var/photos/
 /var/photos/
+/backend/var/snapshots/
+/var/snapshots/
+petals-*.zip

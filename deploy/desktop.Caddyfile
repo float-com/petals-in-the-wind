@@ -1,0 +1,29 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	@untrusted not host localhost 127.0.0.1
+	respond @untrusted 403
+	root * /srv
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		X-Frame-Options SAMEORIGIN
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
+	}
+	handle /api/* {
+		request_body {
+			max_size 147MiB
+		}
+		reverse_proxy backend:8000
+	}
+	handle {
+		encode zstd gzip
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}

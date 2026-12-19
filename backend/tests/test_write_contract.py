@@ -1,6 +1,7 @@
 """Exercise game writes in process only, using one disposable PostgreSQL schema."""
 
 import asyncio
+from io import BytesIO
 import os
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
@@ -9,7 +10,7 @@ from uuid import uuid4
 import httpx2
 from sqlalchemy import func, select
 
-from app import auth, game, gardenwork, merge_game, minigames, quest_rules, shop, trips, v2progress
+from app import save_archive, auth, game, gardenwork, merge_game, minigames, quest_rules, shop, trips, v2progress
 from app.focus import Study
 from app.main import app
 from app.models import (
@@ -79,6 +80,15 @@ class WriteContract(IsolatedPostgres):
             self.assertEqual(self.balance(), initial - 18)
             await self.concurrent("curios", req | {"action": "display", "revision": 1, "request_id": token()})
             self.assertEqual((await self.client.get("/api/character")).json()["curios"]["revision"], 2)
+            for endpoint in ("save/preview", "save/restore"):
+                path = "/api/" + endpoint
+                self.paths.add(("POST", path))
+                results = await asyncio.gather(*(self.client.post(path, content=b"bad") for _ in range(8)))
+                self.assertEqual([r.status_code for r in results], [403] * 8)
+            # Run the serializer on the busy fixture, bypassing HTTP only here.
+            # The real invite routes above must never export or replace saves.
+            with self.sessions.begin() as db, BytesIO() as stream:
+                save_archive.pack(db, self.uid, stream, "en")
             await self.concurrent("auth/logout", allowed=(200, 401))
             self.assertEqual((await self.client.get("/api/character")).status_code, 401)
 

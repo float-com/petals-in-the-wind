@@ -66,19 +66,21 @@ def run():
         admin.execute(CreateSchema(schema))
         stack.callback(admin.execute, DropSchema(schema, cascade=True))
         private = url.update_query_dict({"options": "-csearch_path=" + schema})
-        photos = stack.enter_context(tempfile.TemporaryDirectory(dir=BACKEND))
+        photos = stack.enter_context(tempfile.TemporaryDirectory())
         # Exercise the real lantern flow at a local evening hour, in any time zone.
         offset = (20 - datetime.now(UTC).hour + 12) % 24 - 12
+        archive = os.environ.get("E2E_SCENARIOS") == "archive"
         os.environ.update(
             DATABASE_URL=private.render_as_string(hide_password=False),
-            HUTAO_MODE="invite", HUTAO_COOKIE_SECURE="false", HUTAO_PHOTO_DIR=photos,
+            HUTAO_MODE="local" if archive else "invite", HUTAO_COOKIE_SECURE="false",
+            HUTAO_PHOTO_DIR=photos, HUTAO_ARCHIVE_DIR=str(Path(photos) / "snapshots"),
             APP_TIMEZONE=f"Etc/GMT{-offset:+d}",
         )
         sys.path.insert(0, str(BACKEND))
         from app.auth import manage_invite
         from app.db import SessionLocal, engine as game_engine
         from app.inventory import ShopItem
-        from app.models import FlowerBox, PlayerFeedback, User
+        from app.models import Character, FlowerBox, PlayerFeedback, User
         from app.v2progress import Collection
         from app.trips import GhostPet
 
@@ -89,7 +91,22 @@ def run():
         command.upgrade(Config(str(BACKEND / "alembic.ini")), "head")
         scenarios = os.environ.get("E2E_SCENARIOS")
         codes = []
-        if scenarios:
+        if archive:
+            from app import albumstory, game
+            from app.life_records import LifeProfile
+            from app.models import Chat
+            from tests.test_photo_storage import webp
+            with SessionLocal.begin() as db:
+                player = game.load_game(db)
+                player.level, player.coins, player.intimacy = 14, 3333, 12
+                life = db.get(LifeProfile, player.user_id)
+                life.first_tea_pending = life.autonomy = False
+                for index in range(8):
+                    db.add(Chat(user_id=player.user_id, role="assistant" if index % 2 else "user",
+                                content=f"梅下手记 · Page {index + 1}"))
+            for colour in ("blue", "orange"):
+                albumstory._save_photo("en", uuid4(), webp(colour, (370, 210)))
+        elif scenarios:
             from tests import player_profiles
             profiles = player_profiles.prepare(scenarios)
             codes = [row[-1] for row in profiles]
@@ -132,6 +149,22 @@ def run():
             [node, "tests/browser.mjs"], cwd=FRONTEND, check=True, timeout=1200,
             env={**os.environ, "E2E_ORIGIN": origin, "E2E_CODES": ",".join(codes)},
         )
+        if archive:
+            from app.save_archive import KEEP, snapshots
+            if len(snapshots(player.user_id)) != KEEP:
+                raise AssertionError("Unexpected snapshot retention")
+            return
+        # Validate exported data shapes against real journeys, including drafts
+        # and long-running saves. The invited players here are synthetic. The
+        # HTTP archive endpoints remain unavailable to invited players.
+        from app.save_archive import pack
+        with SessionLocal() as db:
+            players = db.scalars(select(Character.user_id).order_by(Character.user_id)).all()
+            assert len(players) == len(codes)
+            for uid in players:
+                with tempfile.TemporaryFile() as stream:
+                    pack(db, uid, stream, "en")
+        print(f"Verified portable game data for {len(players)} simulated players")
         if scenarios:
             player_profiles.verify(profiles)
             return

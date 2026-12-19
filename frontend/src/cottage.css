@@ -1,5 +1,63 @@
+/* Keep every hook and floor position available. The nook uses a flex column. */
+.cottage-view { grid-area: scene; width: 100%; min-width: 0; align-self: start; position: relative; }
+.cottage-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 9px 4px 0;
+  container: tools / inline-size;
+}
+.cottage-summary { display: grid; gap: 3px; margin-right: auto; min-width: 0; }
+.cottage-tools :is(.scene-label, .scene-hint, .scene-wardrobe, .scene-decorate) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .82rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.cottage-tools svg { flex: none; }
+.cottage-tools .scene-label { color: var(--heading); overflow-wrap: anywhere; }
+.cottage-tools .scene-label svg { color: var(--rose); }
+.cottage-tools .scene-hint { color: var(--muted); font-size: .75rem; font-weight: 550; }
+.cottage-tools .short-label { display: none; }
+.cottage-tools :is(.scene-wardrobe, .scene-decorate) {
+  justify-content: center;
+  flex: none;
+  color: var(--berry);
+  background: var(--wash);
+  border: 1px solid var(--control-line);
+  padding: 4px 14px;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 24px;
+}
+.cottage-tools :is(.scene-wardrobe, .scene-decorate):hover { background: var(--rose-wash); }
+.cottage-tools .scene-decorate[aria-expanded="true"] { background: var(--gold-wash); color: var(--title); }
+@container tools (max-width: 550px) {
+  .cottage-tools :is(.scene-wardrobe, .scene-decorate) {
+    flex-direction: column;
+    gap: 2px;
+    min-width: 55px;
+    font-size: 11px;
+    padding-inline: 7px;
+    border-radius: 14px;
+  }
+  .cottage-tools :is(.scene-wardrobe, .scene-decorate) .wide-label { display: none; }
+  .cottage-tools :is(.scene-wardrobe, .scene-decorate) .short-label { display: inline; }
+}
+@container tools (max-width: 380px) {
+  .cottage-tools .scene-label .wide-label { display: none; }
+  .cottage-tools .scene-label .short-label { display: inline; }
+}
+
+@container tools (max-width: 350px) {
+  .cottage-tools .scene-hint .wide-label { display: none; }
+  .cottage-tools .scene-hint .short-label { display: inline; }
+}
+
 /* All coordinates are measured from the inside of the visible stage. */
-.room-page .room-grid > .room-scene.cottage {
+.room-page .cottage-view > .room-scene.cottage {
   min-height: 0;
   aspect-ratio: 1.75;
   width: 100%;
@@ -9,8 +67,7 @@
   container-type: inline-size;
 }
 .room-page .room-scene.cottage::after { z-index: 1090; }
-.room-scene.cottage :is(.scene-chrome, .life-answers) { z-index: 1100; }
-.room-scene.cottage :is(.camera-shutter, .camera-error) { z-index: 1110; }
+.room-scene.cottage .life-answers { z-index: 1100; }
 .cottage .actor-plane {
   --edge: 6cqw;
   transition: z-index var(--walk-time) linear;
@@ -89,8 +146,8 @@
 .cottage[data-using="red_lantern"] .is-playing svg { transform-origin: 50% 8%; animation: nudge-lamp 1.7s ease-in-out infinite alternate; }
 @keyframes nudge-lamp { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
 @media (max-width: 780px) {
-  .room-page .room-grid > .room-scene.cottage { aspect-ratio: 1.68; }
-  .room-page .room-grid > .room-scene.cottage.stage-cyber { aspect-ratio: 770 / 433; }
+  .room-page .cottage-view > .room-scene.cottage { aspect-ratio: 1.68; }
+  .room-page .cottage-view > .room-scene.cottage.stage-cyber { aspect-ratio: 770 / 433; }
 }
 @media (max-width: 960px) {
   .room-page .cottage .actor-plane .character-dialogue {
@@ -101,20 +158,7 @@
     line-height: 1.23;
     bottom: min(62%, calc(100% - var(--walk-y) + 34cqh));
   }
-  .room-page .cottage .scene-chrome { inset: 7px 8px auto; }
-  .room-page .cottage .scene-chrome-bottom { inset: auto 8px 7px; }
-  .room-page .cottage .scene-chrome > * { padding: 4px 6px; font-size: 10px; }
-  .room-page .cottage .camera-shutter { right: 7px; bottom: 6px; height: 32px; width: 32px; }
-  .room-page .cottage .scene-wardrobe { margin-right: 45px; width: 32px; height: 32px; justify-content: center; }
-  .room-page .cottage .scene-decorate { min-height: 32px; }
-  /* Leave the scene visible while expanding these three touch targets to 44px. */
-  .cottage :is(.scene-wardrobe, .scene-decorate, .camera-shutter)::before {
-    content: "";
-    position: absolute;
-    inset: -7px;
-  }
-  .room-page .cottage .scene-wardrobe span, .room-page .cottage .tale-caption svg { display: none; }
-  .cottage[data-tale] .scene-label { visibility: hidden; }
+  .room-page .cottage .tale-caption svg { display: none; }
   .cottage .tale-caption { top: 3%; }
   .cottage .wisp-corner { max-width: 9cqw; }
 }
@@ -125,10 +169,6 @@
   }
 }
 
-.room-page .cottage[data-period="late"] :is(.scene-hint, .scene-wardrobe, .scene-decorate:not([aria-expanded="true"])) {
-  background: #301d36ed;
-  color: #fff9e8;
-}
 .room-page .cottage[data-period="late"] .actor-plane .character-dialogue {
   color: var(--heading);
   background: var(--gold-wash);

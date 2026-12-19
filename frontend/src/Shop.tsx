@@ -47,7 +47,11 @@ export default function Shop({ game, offline }: { game: GameControls; offline: b
   if (hash === '#curios') return <CabinetPage game={game} offline={offline}/>
   return (
     <>
-      <div className="room-heading"><div><h1>{shop.title}</h1><p>{shop.subtitle}</p></div><CurioLink/></div>
+      <div className="room-heading has-looking-glass"><div><h1>{shop.title}</h1><p>{shop.subtitle}</p></div>
+        <div className="catalog-links"><CurioLink/>
+          <Link className="secondary-button" to="/shop#accessories">{language === 'zh' ? '配饰与光效' : 'Accessories & auras'}</Link>
+        </div>
+      </div>
       {error && <p className="inline-error" role="alert">{error} <button type="button" onClick={refresh}>{copy.common.retry}</button></p>}
       {!data && !error && <p role="status">{text.loading}</p>}
       {data && categories.map(({ id, Icon }) => {

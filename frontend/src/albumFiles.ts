@@ -1,6 +1,10 @@
+import type { Styling } from './adornments'
+import type { OutfitId, BackgroundId } from './api'
 import { saveStorageKey } from './saveStorage.ts'
 
-export interface Photo {
+export interface Photo extends Styling {
+  outfit?: OutfitId
+  background?: BackgroundId
   id: number
   token: string
   created_at: string

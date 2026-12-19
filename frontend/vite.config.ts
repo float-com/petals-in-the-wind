@@ -35,6 +35,7 @@ export default defineConfig(({ mode }) => {
           manualChunks: {
             react: ['react', 'react-dom', 'react-router-dom'],
             curios: ['./src/art/CurioArt.tsx', './src/curios.ts'],
+            adornments: ['./src/art/TrinketArt.tsx', './src/art/landmarks.ts', './src/adornments.ts'],
             workshop: ['./src/art/WorkshopArt.tsx', './src/furnitureLines.ts'],
           },
         },

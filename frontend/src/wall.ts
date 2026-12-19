@@ -1,3 +1,4 @@
+import { widestRoom } from './roomGeometry.ts'
 import type { Photo } from './albumFiles'
 
 export const sides = ['left', 'right'] as const
@@ -6,9 +7,8 @@ export type Rail = 'sides' | 'beam'
 export type Wall = Record<Side, Photo | null> & { rail: Rail; revision: number }
 export const frameWidth = 13.2
 
-// At the widest cottage ratio (770 / 433) the bookcase reaches 33.75%.
-// Both hooks end above it. Only the lantern crosses that line, and the
-// two hooks on each side are farther apart than two collision radii.
+// Both rails end above the tall furniture. If a lantern crosses one hook,
+// switch to the other. Compute both heights at the widest supported ratio.
 export function hook(side: Side, rail: Rail, lantern?: { x: number; y: number }) {
   const place = (row: Rail) => {
     const [x, y] = row === 'beam' ? [34, 1.35] : [7, 18.45]
@@ -16,7 +16,7 @@ export function hook(side: Side, rail: Rail, lantern?: { x: number; y: number })
   }
   const first = place(rail)
   const overlap = lantern && Math.abs(first.x - lantern.x) < 13.3 &&
-    lantern.y - 24.1 < first.y + 14.4
+    lantern.y - 12 * 1.12 * widestRoom < first.y + frameWidth * .58 * widestRoom + .3
   return overlap ? place(rail === 'beam' ? 'sides' : 'beam') : first
 }
 

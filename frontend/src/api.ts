@@ -39,6 +39,7 @@ export interface Atmosphere {
 }
 export interface Character {
   curios?: import('./curios').Cabinet
+  style?: import('./adornments').Style
   atmosphere: Atmosphere
   name: string
   level: number
@@ -155,7 +156,7 @@ export function openGameSession(saveScope: string | null, onUnauthorized: () => 
 // Only retry a lost acknowledgement if the server can recognize this exact write.
 function mayReplay(path: string, init: RequestInit) {
   if (init.method !== 'POST' || typeof init.body !== 'string') return false
-  if (!['/curios', '/shop/buy', '/shop/use', '/ghost/feed', '/games/merge'].includes(path)) return false
+  if (!['/curios', '/outfits/adorn', '/shop/buy', '/shop/use', '/ghost/feed', '/games/merge'].includes(path)) return false
   try {
     const body = JSON.parse(init.body)
     if (path === '/games/merge') return !!body?.round_id && Number.isSafeInteger(body.revision) && body.revision >= 0

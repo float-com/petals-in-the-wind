@@ -53,23 +53,6 @@
 .shop-card-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .shop-card .primary-button:disabled { background: var(--rose-deep); border-color: var(--line); color: var(--muted); opacity: 1; }
 
-.scene-decorate {
-  position: absolute;
-  z-index: 2;
-  right: 17px;
-  top: 16px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 1px solid #ffe7d96b;
-  border-radius: 10px;
-  background: #43283ae6;
-  color: #fff5e7;
-  padding: 6px 9px;
-  font-size: 12px;
-  font-weight: 750;
-}
-.scene-decorate:hover { background: #6e3c54; }
 .room-furniture { position: absolute; inset: 0; pointer-events: none; }
 .furniture-piece { position: absolute; width: 18%; filter: drop-shadow(0 4px 4px #3c232663); }
 .furniture-piece svg { width: 100%; height: auto; }
@@ -94,7 +77,6 @@
 @media (max-width: 490px) {
   .feature-card { padding: 12px; }
   .feature-card h2, .feature-card h3 { font-size: 16px; }
-  .scene-decorate { top: 10px; right: 10px; }
 }
 @media (max-width: 350px) {
   .feature-grid { grid-template-columns: 1fr; }

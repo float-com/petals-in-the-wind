@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from app import albumstory, bootstrap, chat, save_archive as saves, save_format as fmt, save_schema
+from app import albumstory, bootstrap, chat, game, save_archive as saves, save_format as fmt, save_schema
 from app.db import Base
 from app.game_clock import local_date
 from app.main import app
@@ -60,7 +60,7 @@ class FormatTests(unittest.TestCase):
             "users", "player_invites", "player_sessions", "plum_blessings",
             "player_feedback", "voice_budgets", "chat_budgets",
         })
-        self.assertEqual(len(save_schema.NAMES), 36)
+        self.assertEqual(len(save_schema.NAMES), 37)
         self.assertEqual(fmt.VERSION, app.version)
         for table in save_schema.tables():
             self.assertNotIn("user_id", [col.name for col in save_schema.fields(table)])
@@ -214,13 +214,101 @@ class SaveArchive(IsolatedPostgres):
         self.assertEqual(sum(f["placed"] and f["flipped"] for f in restored["furniture"]), 12)
         self.assertEqual(restored["presets"][0]["name"], "入画")
 
+    def post(self, path, **data):
+        response = self.client.post("/api/" + path, json=data)
+        self.assertEqual(response.status_code, 200, path)
+        return response.json()
+
+    def test_six_looks_photo_styling_and_malformed_combinations(self):
+        with self.sessions.begin() as db:
+            player = game.load_game(db)
+            player.coins = 1800
+        for i, (slot, code) in enumerate((("accessory", "monocle"), ("aura", "cranes"))):
+            for j, action in enumerate(("buy", "equip")):
+                self.post("outfits/adorn", action=action, slot=slot, code=code, revision=2*i+j, request_id=str(uuid4()))
+        for i, action in enumerate(("buy", "carry")):
+            self.post("curios", code="spyglass", action=action, revision=i, request_id=str(uuid4()))
+        dressed = self.post("outfits/equip", background="harbor")
+        for index in range(1, 7):
+            self.post("outfits/plans", action="save", slot=index, revision=0, name=f"海风 {index}")
+        photo = albumstory._save_photo("zh", uuid4(), webp())["photo"]
+        self.assertEqual((photo["accessory"], photo["aura"]), ("monocle", "cranes"))
+        blob = self.export()
+        self.assertEqual(json.loads(contents(blob)["manifest.json"])["format"], "petals-local-2")
+        for key, val in (("slot", 7), ("carry", "bell"), ("name", " "), ("outfit", "bunny"),
+                         ("aura", "monocle"), ("accessory", "crown"), ("background", "unknown")):
+            self.assertEqual(self.send(alter(blob, lambda s: s["look_presets"][0].update({key: val}))).status_code, 422)
+        self.assertEqual(self.send(alter(blob, lambda s: s["photos"][0].update(aura="moon"))).status_code, 422)
+        self.assertEqual(self.send(alter(blob, lambda s: s["character"][0].update(accessory="tassel"))).status_code, 422)
+        self.post("outfits/adorn", action="equip", slot="accessory", code=None, revision=dressed["style"]["revision"])
+        self.post("outfits/equip", background="hall")
+        self.assertEqual(self.send(blob, self.review(blob)).status_code, 200)
+        current = self.post("outfits/plans", action="apply", slot=6, revision=1)
+        self.assertEqual((len(current["style"]["plans"]), current["background"], current["curios"]["carry"]),
+                         (6, "harbor", "spyglass"))
+        self.assertEqual((current["style"]["accessory"], current["style"]["aura"]), ("monocle", "cranes"))
+        state = json.loads(contents(self.export())["save.json"])
+        self.assertEqual(state["photos"][0]["aura"], "cranes")
+        self.assertEqual(len(state["look_presets"]), 6)
+
+    def test_all_six_distinct_looks_and_both_gifts_survive_a_clean_restore(self):
+        from app import styling
+        from app.catalog import BACKGROUNDS
+
+        bootstrap.bootstrap("en")
+        clean = self.export()
+        with self.sessions.begin() as db:
+            player = game.load_game(db)
+            player.coins, player.level = 4000, 8
+        outfits = ["default", "sailor", "jade", "detective", "witch", "reindeer"]
+        curios = ["dragon", "crimson", "jade", "bamboo", "frost", "watch"]
+        for outfit in outfits[1:]:
+            self.post("outfits/unlock", outfit=outfit)
+        for i, code in enumerate(curios):
+            self.post("curios", action="buy", code=code, revision=i, request_id=str(uuid4()))
+
+        # Earn both gifts via gameplay. The shutter allows five photos per game day.
+        now = datetime.now(UTC)
+        with patch.object(albumstory, "datetime", wraps=datetime) as clock:
+            for day in (now - timedelta(days=1), now):
+                clock.now.return_value = day
+                for _ in range(5):
+                    albumstory._save_photo("zh", uuid4(), webp())
+        state = self.client.get("/api/character").json()
+        self.assertCountEqual(state["style"]["owned"], styling.GIFTS)
+        for code in styling.PRICES:
+            slot = "accessory" if code in styling.ACCESSORIES else "aura"
+            state = self.post("outfits/adorn", action="buy", slot=slot, code=code,
+                              revision=state["style"]["revision"], request_id=str(uuid4()))
+
+        choices = list(zip(outfits, BACKGROUNDS, styling.ACCESSORIES, styling.AURAS, curios, strict=True))
+        for i, choice in enumerate(choices, 1):
+            self.post("outfits/plans", action="save", slot=i, name=f"Look {i}", revision=0,
+                      selection=dict(zip(styling.LOOK_KEYS, choice, strict=True)))
+        complete = self.export()
+        self.assertEqual(self.send(clean, self.review(clean)).status_code, 200)
+        self.assertEqual(self.client.get("/api/character").json()["style"]["owned"], [])
+        self.assertEqual(self.send(complete, self.review(complete)).status_code, 200)
+
+        for i, choice in enumerate(choices, 1):
+            actual = self.post("outfits/plans", action="apply", slot=i, revision=1)
+            style = actual["style"]
+            self.assertEqual((actual["outfit"], actual["background"], style["accessory"],
+                              style["aura"], actual["curios"]["carry"]), choice)
+            self.assertEqual(len(style["owned"]), 12)
+            self.assertEqual(actual["coins"], state["coins"])
+        self.assertEqual(len(self.client.get("/api/photos/list").json()["photos"]), 10)
+
     def test_original_archive_without_presets(self):
         bootstrap.bootstrap("zh")
         files = contents(self.export())
         manifest = json.loads(files["manifest.json"])
-        manifest.update(version="5.5.0", schema="0021")
+        manifest.update(version="5.5.0", schema="0021", format="petals-local-1")
         data = json.loads(files["save.json"])
         data.pop("room_presets")
+        data.pop("look_presets")
+        for key in ("accessory", "aura", "style_revision"):
+            data["character"][0].pop(key)
         files["save.json"] = fmt.encode(data)
         manifest["files"]["save.json"] = fmt.digest(files["save.json"])
         files["manifest.json"] = fmt.encode(manifest)

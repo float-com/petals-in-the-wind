@@ -24,7 +24,6 @@
   --scene-dust: #ffe0b6;
   --scene-shadow: #4b2739;
   --art-anchor: 50% 55%;
-  grid-area: scene;
   width: 100%;
   min-width: 0;
   min-height: 432px;
@@ -105,46 +104,6 @@
   to { opacity: .8; transform: translate(var(--float-x), var(--float-y)) rotate(36deg); }
 }
 
-.scene-chrome {
-  position: absolute;
-  z-index: 4;
-  inset: 19px 20px auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  pointer-events: none;
-}
-.scene-chrome-bottom { inset: auto 20px 19px; }
-.room-page .scene-chrome > * {
-  inset: auto;
-  position: relative;
-  display: inline-flex;
-  width: auto;
-  height: auto;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 11px;
-  border-radius: 9px;
-  border: 1px solid #fff0d37a;
-  font-size: 12px;
-  font-weight: 725;
-  line-height: 1.25;
-}
-.room-page .scene-label {
-  color: var(--heading);
-  background: color-mix(in srgb, var(--wash) 93%, transparent);
-  border-color: var(--control-line);
-  box-shadow: 0 2px 14px #381e3b36;
-}
-.room-page .scene-hint, .room-page .scene-wardrobe, .room-page .scene-decorate {
-  color: #fff6e7;
-  background: #3a243bc8;
-  backdrop-filter: blur(8px);
-}
-.room-page .scene-wardrobe, .room-page .scene-decorate { pointer-events: auto; }
-.room-page .scene-wardrobe:hover, .room-page .scene-decorate:hover { background: #6a3449; }
-.room-page .scene-decorate[aria-expanded="true"] { background: var(--wash); color: var(--title); }
 .room-page .character-button {
   z-index: 2;
   bottom: 9%;
@@ -301,10 +260,6 @@
   .room-heading-tools { gap: 5px 12px; }
   .room-page .room-scene { min-height: 316px; aspect-ratio: 1.04; border-radius: 19px; }
   .room-page .room-scene::after { inset: 4px; border-radius: 15px; }
-  .scene-chrome { inset: 12px 12px auto; }
-  .scene-chrome-bottom { inset: auto 12px 12px; }
-  .room-page .scene-chrome > * { padding: 6px 8px; font-size: 11px; }
-  .room-page .scene-wardrobe span { display: none; }
   .room-page .character-button { width: min(61%, 234px); }
   .room-page .character-dialogue { top: 17%; padding: 7px 9px; }
   .room-page .avatar-small { width: 43px; height: 43px; }

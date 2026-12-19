@@ -1,6 +1,7 @@
 import { cottageImage } from './panoramas'
 import { useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import type { Styling } from './adornments'
+import { Link, useLocation } from 'react-router-dom'
 import { Check, Coins, Image, LockKeyhole, Play, Shirt, X } from 'lucide-react'
 import { type Background, type Outfit } from './api'
 import type { GameControls } from './App'
@@ -18,9 +19,9 @@ interface Catalog {
   backgrounds: Background[]
 }
 
-function PreviewArt({ outfit, action }: { outfit: Outfit; action?: RoomAction }) {
+function PreviewArt({ outfit, action, styling }: { outfit: Outfit; action?: RoomAction; styling?: Styling }) {
   const pose = usePresentedPose(outfit.id, 'idle', action, false)
-  return <CharacterArt {...pose} />
+  return <CharacterArt {...pose} accessory={styling?.accessory} aura={styling?.aura}/>
 }
 
 function OutfitPortrait({ outfit }: { outfit: Outfit }) {
@@ -56,7 +57,11 @@ export default function Wardrobe({ game }: { game: GameControls }) {
 
   return (
     <>
-      <div className="room-heading"><div><h1>{wardrobe.title}</h1><p>{wardrobe.subtitle}</p></div></div>
+      <div className="room-heading has-looking-glass"><div><h1>{wardrobe.title}</h1><p>{wardrobe.subtitle}</p></div>
+        <div className="catalog-links"><Link className="primary-button" to="/wardrobe#looks">
+          <Shirt size={16}/>{language === 'zh' ? '配饰与穿搭方案' : 'Accessories & saved looks'}
+        </Link></div>
+      </div>
       {error && <p className="inline-error" role="alert">{error} <button type="button" onClick={refresh}>{copy.common.retry}</button></p>}
       {!catalog && !error && <p role="status">{wardrobe.loading}</p>}
       {catalog && <>
@@ -132,7 +137,7 @@ export default function Wardrobe({ game }: { game: GameControls }) {
             <button type="button" className="preview-close" aria-label={wardrobe.closePreview} onClick={() => dialog.current?.close()}>
               <X size={20} aria-hidden="true" />
             </button>
-            <PreviewArt outfit={preview} action={action} />
+            <PreviewArt outfit={preview} action={action} styling={character?.style}/>
           </div>
           <PoseRibbon outfit={preview.id} active={action} perform={id => setAction(current => current === id ? undefined : id)} />
         </div>}

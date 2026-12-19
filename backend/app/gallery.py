@@ -29,6 +29,8 @@ def photo_view(row):
             "token",
             "date",
             "outfit",
+            "accessory",
+            "aura",
             "background",
             "weather",
             "line_id",

@@ -459,6 +459,8 @@ async function offlineNotice(page) {
     assert.equal(icon.fromServiceWorker(), true)
     await context.setOffline(true)
     await tab.waitForFunction(() => !navigator.onLine)
+    await page.locator('.rain-next:disabled').waitFor()
+    await page.locator('.rain-preview footer [role=status]').filter({ hasText: /网络暂时断开|Offline/ }).waitFor()
     const response = await tab.goto('/diary')
     assert.equal(response.fromServiceWorker(), true)
     assert.match(await response.text(), /Cottage offline/, 'Expected the cached offline document')
@@ -470,6 +472,8 @@ async function offlineNotice(page) {
     assert.equal(read, 'offline')
     await capture(tab, 'offline')
     await context.setOffline(false)
+    await page.locator('.rain-next:enabled').waitFor()
+    assert.deepEqual(issues, [])
     await tab.locator('a').click()
     await tab.locator('.room-date').waitFor()
   } finally {
@@ -508,6 +512,15 @@ async function quickPaths(page, lang) {
   await page.locator('.camera-shutter[data-aim]:focus').waitFor()
   const hint = await page.locator('.camera-shutter[data-aim] span').boundingBox()
   const scenery = await page.locator('.scene-wardrobe').boundingBox()
+  const stage = await page.locator('.room-scene').boundingBox()
+  const camera = await page.locator('.camera-shutter').boundingBox()
+  const decorate = await page.locator('.scene-decorate').boundingBox()
+  const label = await page.locator('.scene-label').boundingBox()
+  assert.ok([label, scenery, decorate, camera].every(box => stage.y + stage.height <= box.y),
+    'All room controls must leave the wall and floor clear')
+  assert.ok(label.x + label.width <= scenery.x && scenery.x + scenery.width <= decorate.x &&
+    decorate.x + decorate.width <= camera.x, 'The room controls should not overlap')
+  assert.ok([scenery, decorate, camera].every(box => box.width >= 44 && box.height >= 44))
   assert.ok(hint.y + hint.height < scenery.y, 'Camera hint must leave the scene switch clear')
   await page.keyboard.press('Escape')
   await page.locator('.camera-shutter[data-aim]').waitFor({ state: 'hidden' })
@@ -654,6 +667,62 @@ async function companionOptions(page) {
   await page.locator('.voice-trigger[data-mode=chime][data-speaking=idle]').waitFor()
 }
 
+async function dressingTable(page) {
+  await page.locator('a[href="/wardrobe#looks"]').click()
+  const get = () => page.request.get('/api/character').then(r => r.json())
+  const before = await get()
+  const trinkets = page.locator('[data-trinket]')
+  await trinkets.first().waitFor()
+  assert.equal(await trinkets.count(), 6)
+  await page.locator('[data-trinket=scarf]').click()
+  await page.locator('[data-kind=aura]').click()
+  assert.equal(await trinkets.count(), 6)
+  await page.locator('[data-trinket=petals]').click()
+  await page.locator('[data-look=background]').selectOption('snow_lodge')
+  await page.locator('[data-try=walk]').click()
+  const walking = page.locator('.look-stage .stride')
+  await walking.waitFor()
+  const samples = await walking.evaluate(node => {
+    const frames = [...node.querySelectorAll('.stride-frame')]
+    const animations = frames.flatMap(f => f.getAnimations())
+    const sample = ms => {
+      for (const a of animations) { a.pause(); a.currentTime = ms }
+      return frames.map((frame,i) => getComputedStyle(frame).opacity === '1'
+        && frame.querySelector('image') && frame.querySelector('[data-accessory=scarf]') ? i : -1).filter(i => i >= 0)
+    }
+    return Array.from({length: 12}, (_,i) => sample(i * 55))
+  })
+  // Sample the six boundaries as well as the middle of each step.
+  assert.deepEqual(samples, Array.from({length: 12}, (_,i) => [phone(page) ? 0 : Math.floor(i/2)]))
+  await page.locator('[data-try=sip]').click()
+  await page.locator('.look-stage [data-pose=sip] [data-accessory=scarf]').waitFor()
+  await page.locator('.look-stage [data-aura=petals]').waitFor()
+  assert.deepEqual((await get()).style, before.style)
+  assert.ok(await page.locator('[data-plan=save]').first().isDisabled())
+  await submit(page, '[data-look=buy]', 'outfits/adorn')
+  await page.locator('[data-kind=accessory]').click()
+  await submit(page, '[data-look=buy]', 'outfits/adorn')
+  const purchased = await get()
+  assert.equal(purchased.coins, before.coins - before.style.prices.scarf - before.style.prices.petals)
+  await page.locator('[data-slot="6"] [data-plan=save]').click()
+  await page.locator('.preset-edit input').fill('Snow')
+  const saved = await submit(page, '.preset-edit [type=submit]', 'outfits/plans').then(r => r.json())
+  assert.equal(saved.style.plans[0].name, 'Snow')
+  assert.equal(saved.background, before.background)
+  assert.equal(saved.style.accessory, null)
+  await capture(page, 'snow-look')
+  await page.locator('[data-look=reset]').click()
+  const dressed = await submit(page, '[data-plan=apply]', 'outfits/plans').then(r => r.json())
+  assert.equal(dressed.style.aura, 'petals')
+  assert.equal(dressed.style.accessory, 'scarf')
+  assert.equal(dressed.background, 'snow_lodge')
+  await page.locator('[data-look=remove]').click()
+  const cleared = await submit(page, '[data-look=wear]', 'outfits/wear').then(r => r.json())
+  assert.equal(cleared.style.aura, 'petals')
+  assert.equal(cleared.style.accessory, null)
+  assert.equal(cleared.coins, purchased.coins)
+}
+
 async function curioAlbum(page) {
   await page.locator('.curio-link[href="/collection#curios"]').click()
   await page.locator('.curio-stage svg.curio-illustration').waitFor()
@@ -763,6 +832,12 @@ async function checkLighting(page) {
   await page.keyboard.press('Escape')
   await page.locator('.mini-link:visible').click()
   await page.locator('.nook-controls').waitFor()
+  const nook = await page.locator('.page-shell--nook .room-scene').boundingBox()
+  const controls = await page.locator('.nook-controls').boundingBox()
+  assert.ok(nook && nook.width >= 250 && nook.height >= 130 && Math.abs(nook.width - controls.width) < 1,
+    'The compact room should fill its column above the controls')
+  assert.ok(nook.y + nook.height <= controls.y, 'Nook controls must stay outside the scene')
+  await page.locator('.page-shell--nook .room-character').waitFor({ state: 'visible' })
   await capture(page, 'mini')
   await page.locator('.nook-expand').click()
   await page.locator('.tea-replay').waitFor()
@@ -936,7 +1011,9 @@ async function wallRoom(page) {
   await page.locator('.decorate-album').waitFor()
   const right = await page.locator('.wall-photo[data-side=right]').boundingBox()
   const toggle = await page.locator('.scene-decorate').boundingBox()
-  assert.ok(right.x + right.width < toggle.x || right.y > toggle.y + toggle.height)
+  const decorated = await stage.boundingBox()
+  assert.ok(right.y + right.height < toggle.y && decorated.y + decorated.height <= toggle.y,
+    'The expanded decoration button must stay below both wall photos and the floor')
   await capture(page, 'decorating')
   await page.locator('.scene-decorate').click()
   await page.locator('.wall-photo[data-side=right]').click()
@@ -1045,6 +1122,7 @@ async function check(browser, viewport, lang, code) {
       await page.locator('.pose-preview[open] .preview-stage').waitFor()
       await capture(page, 'pose')
       await page.keyboard.press('Escape')
+      await dressingTable(page)
     }
     if (route === '/diary') {
       assert.equal(await page.locator('a[href="/diary#save"]').count(), 0)

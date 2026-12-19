@@ -207,10 +207,9 @@
     grid-template-columns: minmax(0, 1.35fr) minmax(275px, 1fr);
     align-items: center;
   }
-  .room-page[data-tea] .room-grid > .room-scene.cottage { align-self: center; }
+  .room-page[data-tea] .room-grid > .cottage-view { align-self: center; }
   .room-page[data-tea] .tea-panel { display: flex; flex-direction: column; justify-content: center; align-self: stretch; }
   .room-page[data-tea] .tea-line { margin-block: auto; padding-block: 8px; }
-  .room-page[data-tea] .scene-label { visibility: hidden; }
 }
 @media (max-height: 500px) and (min-width: 620px) and (max-width: 960px) {
   .page-shell.page-shell--room { padding: 9px 14px 20px; }
@@ -238,7 +237,6 @@
 @media (min-width: 781px) {
   .room-page .room-date { margin-bottom: 9px; }
   .room-page .room-side { grid-template-rows: 1fr auto auto; }
-  .room-page .room-grid > .room-scene { height: 100%; }
   .room-page .room-side .status-panel { padding-block: 15px; }
   .room-page .room-side .status-name { margin-bottom: 13px; }
   .room-page .room-side .stats { gap: 9px; }

@@ -37,7 +37,8 @@ def collector(db, uid):
                      level=18, coins=2500, intimacy=100, created_at=now - timedelta(days=45)))
     db.add(GhostPet(user_id=uid, level=5))
     db.add(Cabinet(user_id=uid, owned={k: yesterday.isoformat() for k in PRICES},
-                   display="bell", carry="fan", edited_on=local_date(yesterday), edits=9, revision=9))
+                   display="bell", secondary="bamboo", carry="fan", care_days=7, polished_on=local_date(yesterday),
+                   edited_on=local_date(yesterday), edits=9, revision=29))
     for code in ("stamp_today", "background_once", "one_ghost_round"):
         db.add(DailyQuest(user_id=uid, date=local_date(now), quest_code=code))
     for group, keys in COLLECTION.items():

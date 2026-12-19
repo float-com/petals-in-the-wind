@@ -2,9 +2,9 @@ import type { OutfitId } from './api'
 import type { Language } from './copy'
 
 export const movementCopy = {
-  en: { move: 'Tap the floor to walk', keys: 'Arrow keys or WASD', poses: 'Outfit poses', daily: 'Everyday moments',
+  en: { move: 'Tap the floor to walk', shortMove: 'Tap floor', keys: 'Arrow keys or WASD', poses: 'Outfit poses', daily: 'Everyday moments',
     labels: ['Nap', 'Wake up', 'Read', 'Write a poem', 'Look outside', 'Welcome'] },
-  zh: { move: '点地面走动', keys: '方向键或 WASD', poses: '服装动作', daily: '生活动作',
+  zh: { move: '点地面走动', shortMove: '点地面走动', keys: '方向键或 WASD', poses: '服装动作', daily: '生活动作',
     labels: ['抱着打盹', '揉揉眼睛', '翻一本书', '提笔写诗', '望向窗外', '迎你回家'] },
 }
 

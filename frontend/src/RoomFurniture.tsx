@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom'
 import { networkWords } from './connectivity'
 import { errorMessage, post, RequestError } from './api'
 import { furnitureImage, useLocalizedData, type Furniture, type FurnitureCode, type RoomLayout } from './expansion'
-import { furnitureOverlaps, obstacle } from './roomGeometry'
+import { furnitureOverlaps, obstacle, tallPieces, tallWidth } from './roomGeometry'
 import { expansionCopy } from './expansionCopy'
 import { duetText, duetTypes, pairFor, type Duet } from './furnitureDuets'
 import { useLanguage } from './i18n'
@@ -22,7 +22,7 @@ import './room-furniture-art.css'
 import './furnitureDuets.css'
 
 const furnitureHeight: Partial<Record<FurnitureCode, number>> = {
-  wooden_table: 70, red_lantern: 112, plum_bonsai: 103, bookshelf: 107, rug: 43, bed: 42, chair: 111, tea_table: 50,
+  wooden_table: 70, red_lantern: 112, plum_bonsai: 103, bookshelf: tallPieces.bookshelf.height, rug: 43, bed: 42, chair: 111, tea_table: 50,
 }
 
 function DeskLamp() {
@@ -319,7 +319,8 @@ export function RoomFurniture({ petals, display, secondary, outfit, night, onCur
       const overlap = decorating && preview && drag.current?.code === item.code &&
         layout.placed.some(other => other.code !== item.code && furnitureOverlaps({ ...item, ...point }, other))
       const layer = active && drag.current?.code === item.code ? 1051 : item.code === 'rug' ? 2 : Math.round(point.y * 10)
-      const style = { left: point.x + '%', top: point.y + '%', zIndex: layer }
+      const width = tallWidth(item.code, point.y)
+      const style = { left: point.x + '%', top: point.y + '%', zIndex: layer, width: width && width + '%' }
       return <div key={item.code} className="furniture-layer">
       <button type="button"
         data-paired={pair?.includes(item) || undefined}

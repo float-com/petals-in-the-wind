@@ -12,6 +12,14 @@ You stop at the door of Wangsheng Hall to look at a plum blossom. By the time yo
 
 **Petals in the Wind** is a single-player 2D browser game about keeping Little Hu Tao company. Tap the floor and she’ll walk over. Tap the tea table and she’ll tell you which cup she saved for you. Play in English or Simplified Chinese on your phone or computer.
 
+## 5.9.0 · Mix and match
+
+Open the [dressing table](http://localhost:5173/wardrobe#looks) or [accessories shop](http://localhost:5173/shop#accessories). Preview one accessory and one aura on any outfit in five poses. Four outfits unlock the tiara and ten photos unlock Moon and Stars. The other ten pieces total 420 coins. Save up to six named combinations of outfit, accessory, aura, travel curio and backdrop. Saving leaves your current look in place. Applying a look changes all five together. A change of travel curio counts toward the cabinet's daily limit.
+
+Choose **Change room** (or **Backdrop** on small screens) below the scene to browse all six backdrops. The shutter captures the room with your current look, including accessories and light effects. See the [four-release test report in Chinese](开发进度.md#v560---v590-大素材扩容验收报告).
+
+Version 5.9.0 exports `petals-local-2` and also restores `petals-local-1` from 5.5.0 through 5.8.0. See the [static pack guide](docs/outfit-packs.md) to add preview-only outfits locally.
+
 ## 5.8.0 · Six cottages
 
 Visit the [wardrobe](http://localhost:5173/wardrobe#backgrounds) and switch to the Moonlit Bamboo Pavilion, Lantern Harbor Loft or Hearthside Tea Lodge for free. Try the sailor outfit by the harbor or the reindeer cloak by the fire. Six new four-line scenes bring the total to 30. The sky, reflections, furnishings and wall displays appear in photos. Vite builds the paintings locally. Saves from 5.5.0 through 5.8.0 can be restored.
@@ -30,17 +38,17 @@ Open [Decorate](http://localhost:5173/#decorate) to place 12 of 16 furnishings a
 
 1. On the old computer, open [Diary → Save archive](http://127.0.0.1:5173/diary#save). If you used another browser or address, open the album there first to sync any browser-only photos. A card without an original keeps its metadata. Check the original count before moving.
 2. Choose **Download save archive**. Store the ZIP privately on a different device. It includes chat and photos in plain form. Keep the original ZIP intact. A digest detects damage and does not prove the sender is trustworthy.
-3. On a second installation of **5.8.0**, close other game tabs, select the file and check the date, level, counts and SHA-256. Confirm within ten minutes to replace the local game. A new preview supersedes the last one. To undo, download the latest pre-restore snapshot here and select it like any other archive.
+3. On a second installation of **5.9.0**, close other game tabs, select the file and check the date, level, counts and SHA-256. Confirm within ten minutes to replace the local game. A new preview supersedes the last one. To undo, download the latest pre-restore snapshot here and select it like any other archive.
 
-The local archive covers 36 game tables, including the diary, shared memories, story choices, furniture, curios, progress in games, receipts, favorites, both frames and available WebP originals. Account access, feedback, shared wishes, service quotas, keys, generated audio, unsent taps and device-only preferences stay outside it. AI and speech opt-ins reset in the restoring tab. Invite games use the [server backup procedure](deploy/README.md).
+The local archive covers 37 game tables, including the diary, shared memories, story choices, furniture, room plans, curios, looks, accessories, auras, backgrounds, progress in games, receipts, favorites, both frames and available WebP originals. Account access, feedback, shared wishes, service quotas, keys, generated audio, unsent taps and device-only preferences stay outside it. AI and speech opt-ins reset in the restoring tab. Invite games use the [server backup procedure](deploy/README.md).
 
-Only the local game accepts these files on a loopback address. The format is `petals-local-1` at migration `0023`. Limits are 146 MiB per ZIP, 16 MiB and 100,000 rows of game data, and 4,096 still images up to 128 MiB total. Each image is at most 1 MiB and 2048 px per side. Files are stored without compression. The manifest records SHA-256 for each payload. The server checks names, sizes, data types and references and decodes originals before accepting a restore. It keeps the latest three backups in the local `snapshots` volume. Keep a separate copy in case the device fails.
+Only the local game accepts these files on a loopback address. The current format is `petals-local-2` at migration `0024`. Limits are 146 MiB per ZIP, 16 MiB and 100,000 rows of game data, and 4,096 still images up to 128 MiB total. Each image is at most 1 MiB and 2048 px per side. Files are stored without compression. The manifest records SHA-256 for each payload. The server checks names, sizes, data types and references and decodes originals before accepting a restore. It keeps the latest three backups in the local `snapshots` volume. Keep a separate copy in case the device fails.
 
 ## 5.4.0 · Eight places to wander
 
 Preview all eight landscapes on the [Outings](http://localhost:5173/outing) page. A preview uses no energy or walk. Four new walks lead to Wangshu Inn Terrace, the Qingce Terraces, the Guyun Sea Cliffs and moonlit Luhua Pool. Watch for a mended wind chime, a guiding heron, a shell collector and a moonlit lotus. The collection grows to 36, retaining old stamps and their thresholds. Four different destinations still earn Four Postmarks.
 
-The room camera catches the lantern-lit train and reflections, swaying bamboo and incense, or butterflies in shafts of greenhouse light. Reduced motion and background tabs pause the moving layers. Cards, goods, all 26 medals, 12 stamps and seven curios have new highlights.
+The room camera catches the lantern-lit train and reflections, swaying bamboo and incense, or butterflies in shafts of greenhouse light. Reduced motion and background tabs pause the moving layers. Version 5.4.0 also updated the artwork for cards, goods, the original 26 medals, 12 stamps and seven curios.
 
 ## 5.3.0 · A voice at the window
 
@@ -117,7 +125,7 @@ Once the game is running, open [Home in the Rain](http://localhost:5173/#rainy-n
 
 ## Quick start
 
-**Windows companion** · The [launcher](scripts/Start-Companion.ps1) checks the local Docker engine and Compose, starts PostgreSQL 16, waits for the backend to run `alembic upgrade head`, then verifies the database, migration and game mode. It uses the standard `hutao` project and the same saves as the default Compose setup. Back up existing data before upgrading. If your old save uses a custom project, back it up, upgrade that project to 5.8.0 and export the ZIP from there before switching. Stop Vite if it occupies port 5173.
+**Windows companion** · The [launcher](scripts/Start-Companion.ps1) checks the local Docker engine and Compose, starts PostgreSQL 16, waits for the backend to run `alembic upgrade head`, then verifies the database, migration and game mode. It uses the standard `hutao` project and the same saves as the default Compose setup. Back up existing data before upgrading. If your old save uses a custom project, back it up, upgrade that project to 5.9.0 and export the ZIP from there before switching. Stop Vite if it occupies port 5173.
 
 ```powershell
 .\Start-Companion.cmd -CheckOnly
@@ -148,7 +156,7 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL and the matching album originals together. Keep the original Compose project and both volumes, then run the startup commands above. Avoid `docker compose down -v`, which deletes the volumes. Migrations through `0023` keep existing progress and add wall frames, flowers, invitations, story bookmarks, spending receipts, the 2048 board, the curio cabinet and per-save chat and voice allowances. Older saves can replay tea. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL and the matching album originals together. Keep the original Compose project and both volumes, then run the startup commands above. Avoid `docker compose down -v`, which deletes the volumes. Migrations through `0024` keep existing progress and add wall frames, flowers, invitations, story bookmarks, spending receipts, the 2048 board, the curio cabinet, per-save chat and voice allowances, three room plans, a second display, care history and six looks with accessories and auras. Older saves can replay tea. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
 
 ### 4.9.0 · Quest shortcuts and lost connections
 
@@ -195,7 +203,7 @@ Choose **Fireflies** on the [story shelf](http://localhost:5173/story). Follow t
 
 ### 4.0.0 · Framed photos, window skies and bouquets
 
-Pick up to two photos in the album. Hang them by the window or on the beam. Frames move clear of the lantern. Open a frame to enlarge or remove it. Removing a frame is free, with up to 24 other changes per game day. The shutter includes the flowers, pictures and the current sky across all six cottages.
+Pick up to two photos in the album. Hang them by the window or on the beam. Frames and display stands leave room for both the lantern and the wind chime. Open a frame to enlarge or remove it. Removing a frame is free, with up to 24 other changes per game day. The shutter includes the flowers, pictures and the current sky across all six cottages.
 
 Water during one, two or three growing stages for a 20%, 45% or 80% chance of an extra blossom at full bloom. Up to three rare blossoms a day, 75% snow and 25% gilt ink. Tie one blossom of each of two colors. Display one bouquet on a placed table or give it to Hu Tao once a day for +5 mood and +3 bond. The flower bench records the first gift date for each pair.
 
@@ -306,7 +314,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | *A Lantern Rite Promise* · `/story` | Follow the last ferry through four illustrated acts. Collect three keepsakes and follow the hints to unlock Lantern Zero, 60 coins and the Quayside Lamplighter title. |
 | *The 77th Letter* · `/story` | Start this fan-written side story anytime, or tap Hu Tao three times in the room for a shortcut. Each of the three episodes has two paths. Your latest answer in each shapes the epilogue. Find the three glints in the illustrations for a postscript. |
 | Collection · `/collection` | Tap the meter above the room for 36 entries across outfits (12), food (7), ghost forms (5) and encounters (12). Discoveries reveal artwork and acquisition dates. |
-| Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall has 26 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
+| Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall has 28 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
 
 </details>
 
@@ -398,6 +406,9 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/shop/buy` | Send `code` and a UUID `request_id` to buy one product. |
 | POST | `/api/shop/use` | Feed a purchased snack or give a gift with `code` and a UUID `request_id`. |
 | POST | `/api/room/presets` | Send `save`, `rename` or `apply` in `action`, `slot` (1–3) and `revision` (0 if empty). Include `name` up to 16 characters except on apply. |
+| POST | `/api/outfits/adorn` | Buy or equip one accessory or aura. Send `action`, `slot`, `code`, and the character’s `style.revision` as `revision`. Buying requires a fresh `request_id` UUID. Use a null code to remove the equipped item. |
+| POST | `/api/outfits/wear` | Wear a complete preview atomically. Send `outfit`, `background`, nullable `accessory`, `aura` and `carry`, plus `revision` and `rack_revision` from `style` and `curios`. A stale version returns 409. |
+| POST | `/api/outfits/plans` | Save, rename or apply slots 1–6 with `action`, `slot`, and slot `revision` (0 for empty). Save and rename need a `name` of 1–16 characters. Save accepts an optional five-field `selection` and otherwise records what is worn. |
 | GET | `/api/room/layout` | Read owned furniture and saved positions. On first use, grant any missing starter pieces and place them where space allows. |
 | POST | `/api/room/layout` | Place or store owned furniture with `code` and `placed`. Optionally send `x` and `y` together as integer percentages, or set `flipped`. GET reports the allowed bounds for each item. |
 | GET, POST | `/api/preferences` | Read or save the default language for the shared save. POST accepts `{"language":"en"}` or `{"language":"zh"}`. |
@@ -483,6 +494,14 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 
 [看 15 秒实机演示](#a-light-for-wisp) · 从茶桌走到灯下，小胡桃还抽空换了条缀满星星的裙子。
 
+### 5.9.0 · 自由混搭与穿搭方案
+
+在[衣柜的妆奁](http://localhost:5173/wardrobe#looks)或[商店的配饰页](http://localhost:5173/shop#accessories)任选一件配饰和一种光效，试穿十二套原版衣装并切换五种姿势。收集四套衣装获鎏金小皇冠，累计拍摄十张获金色星月光晕，另十件共 420 金币。衣装、配饰、光效、随行奇物和背景可一起存入六个命名槽位。保存不改变当前穿着，应用时五项一起切换。改变随行奇物会占用当天一次奇物操作。
+
+小屋画面下方的「换景」可直达六张背景卡。旁边的快门会拍下当时的穿搭、光效和小屋布置。详见[第四阶段验收报告](开发进度.md#v560---v590-大素材扩容验收报告)。
+
+5.9.0 导出 `petals-local-2`，兼容 5.5.0 至 5.8.0 的 `petals-local-1`。额外服装可按[本地服装包开发指南](docs/outfit-packs.md)加入试搭区，仅供预览。
+
 ### 5.8.0 · 六间全景小屋
 
 到[换装页](http://localhost:5173/wardrobe#backgrounds)免费切换望舒竹月阁、海灯港湾阁楼和雪夜暖阁茶寮。穿上海风来信去港口，或换上圣诞小鹿守着壁炉。新增六段四句小剧场，共 30 段。窗外天色、灯光、家具与陈列都会被拍进相册。Vite 在本地生成画稿，可恢复 5.5.0 至 5.8.0 的单机存档包。
@@ -501,17 +520,17 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 
 1. 在旧电脑打开[成长日记 → 单机存档](http://127.0.0.1:5173/diary#save)。曾换过浏览器或访问地址的玩家，先用原浏览器和原地址打开相册，同步只存在浏览器里的照片。缺图的照片卡会保留记录，换机前请核对原图数。
 2. 点「下载完整存档包」，把 ZIP 另存到安全的设备上。聊天和照片都没有加密，请勿公开分享。请保持原包完整，摘要能发现文件损坏，无法鉴别文件来源。
-3. 新电脑安装 **5.8.0**，关闭其他游戏窗口，选择存档包。核对时间、等级、条数和 SHA-256，十分钟内勾选确认后替换本机进度。重新选包会使上次确认失效。要撤销恢复，请下载最近一次恢复前快照，再按相同步骤导入。
+3. 新电脑安装 **5.9.0**，关闭其他游戏窗口，选择存档包。核对时间、等级、条数和 SHA-256，十分钟内勾选确认后替换本机进度。重新选包会使上次确认失效。要撤销恢复，请下载最近一次恢复前快照，再按相同步骤导入。
 
-存档包含 36 张游戏表，覆盖养成、日记、共同回忆、聊天、剧情分支、家具、奇物、小游戏、消费回执、相册星标、左右相框和可用 WebP 原图。账号与会话、反馈、公共祈愿、服务额度、密钥、语音缓存、尚未提交的点击和浏览器偏好均留在原处。恢复后本标签页需要重新开启 AI 或语音。好友模式请用[服务器备份与恢复流程](deploy/README.md)。
+存档包含 37 张游戏表，覆盖养成、日记、共同回忆、聊天、剧情分支、家具、装修方案、奇物、穿搭方案、配饰、光效、背景、小游戏、消费回执、相册星标、左右相框和可用 WebP 原图。账号与会话、反馈、公共祈愿、服务额度、密钥、语音缓存、尚未提交的点击和浏览器偏好均留在原处。恢复后本标签页需要重新开启 AI 或语音。好友模式请用[服务器备份与恢复流程](deploy/README.md)。
 
-仅限回环地址上的单机模式。格式为 `petals-local-1`，迁移版本 `0023`。每包最多 146 MiB，进度数据最多 16 MiB、10 万行，相册最多 4,096 张、合计 128 MiB，单张静态图最多 1 MiB、单边最多 2048 像素。ZIP 使用存储模式，每份数据都有 SHA-256 摘要。导入时检查文件名、尺寸、数据类型和引用，并解码原图。单机 `snapshots` 卷保留最近三份恢复前快照，建议再留一份异机副本。
+仅限回环地址上的单机模式。当前格式为 `petals-local-2`，迁移版本 `0024`。每包最多 146 MiB，进度数据最多 16 MiB、10 万行，相册最多 4,096 张、合计 128 MiB，单张静态图最多 1 MiB、单边最多 2048 像素。ZIP 使用存储模式，每份数据都有 SHA-256 摘要。导入时检查文件名、尺寸、数据类型和引用，并解码原图。单机 `snapshots` 卷保留最近三份恢复前快照，建议再留一份异机副本。
 
 ### 5.4.0 · 三间小屋，八处风景
 
 在[散步页](http://localhost:5173/outing)点开任一风景就能预览，不耗精力和次数。新增望舒客栈露台、轻策庄梯田、孤云阁海崖和渌华池夜月，分别能遇见风铃、白鹭、拾贝人和月下白莲。图鉴扩到 36 项，已有邮票和门槛不变，到过任意四地仍可获得「四方邮戳」。
 
-赛博夜景有轻轨、窗上雨痕和霓虹倒影，往生堂有竹影、炉烟和落梅，温室有随时间转向的光束、浮尘与蝴蝶。相机能拍下这些光影。减弱动态和后台标签页会停止动画。道具、26 枚勋章、12 枚邮票及七件奇物同步修饰。
+赛博夜景有轻轨、窗上雨痕和霓虹倒影，往生堂有竹影、炉烟和落梅，温室有随时间转向的光束、浮尘与蝴蝶。相机能拍下这些光影。减弱动态和后台标签页会停止动画。5.4.0 同步修饰了当时的道具、26 枚勋章、12 枚邮票和七件奇物。
 
 ### 5.3.0 · 听她接话
 
@@ -588,7 +607,7 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 
 ## 本地启动
 
-**Windows 桌面伴侣**　[启动脚本](scripts/Start-Companion.ps1)检查本机 Docker 引擎和 Compose，启动 PostgreSQL 16，等待后端执行 `alembic upgrade head`，再检查数据库、迁移版本与单机模式。沿用默认 `hutao` 项目和原 Compose 存档。升级前请备份存档。若以前自定义过项目名，请先备份，再在原项目升级到 5.8.0 并导出 ZIP，之后再切换。5173 已被 Vite 占用时，可先停止 Vite。
+**Windows 桌面伴侣**　[启动脚本](scripts/Start-Companion.ps1)检查本机 Docker 引擎和 Compose，启动 PostgreSQL 16，等待后端执行 `alembic upgrade head`，再检查数据库、迁移版本与单机模式。沿用默认 `hutao` 项目和原 Compose 存档。升级前请备份存档。若以前自定义过项目名，请先备份，再在原项目升级到 5.9.0 并导出 ZIP，之后再切换。5173 已被 Vite 占用时，可先停止 Vite。
 
 ```powershell
 .\Start-Companion.cmd -CheckOnly
@@ -619,7 +638,7 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先把 PostgreSQL 和对应的相册原图一起备份。沿用原来的 Compose 项目和两个数据卷，再运行上面的启动命令。请勿执行 `docker compose down -v`，它会删除数据卷。迁移至 `0023` 会保留既有进度，新增挂画、花艺、邀约、外传书签、消费回执、2048 棋盘、奇物架和每档聊天与语音额度。旧档可用「重看喝茶」。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先把 PostgreSQL 和对应的相册原图一起备份。沿用原来的 Compose 项目和两个数据卷，再运行上面的启动命令。请勿执行 `docker compose down -v`，它会删除数据卷。迁移至 `0024` 会保留既有进度，新增挂画、花艺、邀约、外传书签、消费回执、2048 棋盘、奇物架、每档聊天与语音额度、三套装修、第二展位、养护记录、配饰光效和六套穿搭。旧档可用「重看喝茶」。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
 
 ### 4.9.0 · 任务引导和断线核对
 
@@ -666,7 +685,7 @@ npm run dev
 
 ### 4.0.0 · 小屋相框、窗外天色与花艺台
 
-从相册选最多两张照片，挂到窗两侧或横梁下。相框自动避开灯笼，点击可放大或摘下。每天最多换挂 24 次，单独摘下不限次。六间小屋拍照都会收进花束、挂画与窗外当时的天色。
+从相册选最多两张照片，挂到窗两侧或横梁下。相框和展架会与灯笼、铜风铃错开，点击可放大或摘下。每天最多换挂 24 次，单独摘下不限次。六间小屋拍照都会收进花束、挂画与窗外当时的天色。
 
 在 1、2、3 个生长阶段浇水，盛开采收多得一朵稀有花的概率为 20%、45%、80%，每天最多 3 朵，其中雪白梅占 75%、金边墨梅占 25%。两种花色各用一朵扎成花束，一次保留一束。可摆在已放好的木桌或茶几上，每天可送一束给小胡桃，心情 +5、亲密度 +3。花艺台记录各配色首次赠送的日期。
 
@@ -865,6 +884,9 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/shop/buy` | 按 `code` 购买商品，必填 UUID 格式的 `request_id`。 |
 | POST | `/api/shop/use` | 按 `code` 投喂背包食物或送出礼物，必填 UUID 格式的 `request_id`。 |
 | POST | `/api/room/presets` | `action` 传 `save`、`rename` 或 `apply`，`slot` 为 1–3，`revision` 为空位传 0。保存和改名另传不超过 16 字的 `name`。 |
+| POST | `/api/outfits/adorn` | 购买或佩戴配饰、光效。传入 `action`、`slot`、`code`，并把角色 `style.revision` 作为 `revision`。购买需另传 UUID `request_id`。佩戴时传空值可取下。 |
+| POST | `/api/outfits/wear` | 整套穿上试搭。提交 `outfit`、`background` 和可为空的 `accessory`、`aura`、`carry`，另传 `style` 和 `curios` 的版本号 `revision`、`rack_revision`。版本过期返回 409。 |
+| POST | `/api/outfits/plans` | 传 `action`（`save`、`rename` 或 `apply`）、`slot`（1–6）和槽位 `revision`（空位为 0）。保存和改名需 1–16 字的 `name`。保存可附带五项试搭 `selection`，省略时记录当前穿着。 |
 | GET | `/api/room/layout` | 读取已拥有家具和保存的摆放状态。首次使用会发放缺少的起始家具，有空位时自动摆放。 |
 | POST | `/api/room/layout` | 传入 `code` 与 `placed` 摆放或收回家具。可选参数包括成对提交的整数百分比坐标 `x`、`y`，以及翻转开关 `flipped`。GET 返回每件家具可摆放的范围。 |
 | GET、POST | `/api/preferences` | 读取或保存存档语言，提交 `{"language":"zh"}` 或 `{"language":"en"}`。 |

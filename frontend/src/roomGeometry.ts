@@ -5,6 +5,19 @@ type FurniturePosition = Point & { code: FurnitureCode; flipped?: boolean }
 export type Obstacle = { left: number; right: number; top: number; bottom: number }
 
 export const floorBounds = { left: 6, right: 94, top: 63, bottom: 94 }
+// The short landscape nook is the widest stage. Reserve the upper wall
+// through 34% for the two rails and displays, even at the back of the floor.
+export const widestRoom = 1.85
+export const tallPieces = {
+  plum_screen: { width: 20, height: 137 },
+  bookshelf: { width: 18, height: 107 },
+}
+export function tallWidth(code: FurnitureCode, y: number) {
+  if (code !== 'plum_screen' && code !== 'bookshelf') return undefined
+  const { width, height } = tallPieces[code]
+  return Math.min(width, (y - 34) * 100 / (height * widestRoom))
+}
+
 const footprints: Partial<Record<FurnitureCode, readonly [number, number]>> = {
   wooden_table: [7, 4], plum_bonsai: [4, 3], bookshelf: [7, 3],
   bed: [11, 5], chair: [5, 4], tea_table: [6, 4],

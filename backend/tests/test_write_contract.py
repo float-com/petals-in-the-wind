@@ -80,6 +80,19 @@ class WriteContract(IsolatedPostgres):
             self.assertEqual(self.balance(), initial - 18)
             await self.concurrent("curios", req | {"action": "display", "revision": 1, "request_id": token()})
             self.assertEqual((await self.client.get("/api/character")).json()["curios"]["revision"], 2)
+            before = self.balance()
+            revision = (await self.client.get("/api/character")).json()["style"]["revision"]
+            deco = {"slot": "accessory", "code": "scarf", "action": "buy", "revision": revision, "request_id": token()}
+            await self.concurrent("outfits/adorn", deco)
+            self.assertEqual(self.balance(), before - 38)
+            await self.concurrent("outfits/adorn", dict(slot="accessory", code="scarf", action="equip", revision=revision + 1),
+                                  once=True, allowed=(200, 409))
+            await self.concurrent("outfits/wear", dict(
+                outfit="default", background="harbor", accessory="scarf", aura=None, carry="bell",
+                rack_revision=2, revision=revision + 2,
+            ), once=True, allowed=(200, 409))
+            await self.concurrent("outfits/plans", dict(action="save", slot=6, revision=0, name="冬"),
+                                  once=True, allowed=(200, 409))
             for endpoint in ("save/preview", "save/restore"):
                 path = "/api/" + endpoint
                 self.paths.add(("POST", path))

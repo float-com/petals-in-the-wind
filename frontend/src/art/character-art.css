@@ -68,6 +68,9 @@
 .hutao-art[data-pose="stretch"] .hutao-action-sprite { animation: pose-stretch 2.3s ease-in-out both; }
 .stride { transform-origin: 50% 93%; animation: stride-bob .33s ease-in-out infinite; }
 .stride-frame { opacity: 0; animation: stride-frames .66s step-end infinite; }
+/* Freeze on a real, fitted frame when motion is reduced or animations are cancelled. */
+.stride-frame:first-child { opacity: 1; }
+/* Round the cutoff down so a 110 ms boundary never shows two adjacent drawings. */
 @keyframes stride-frames { 0% { opacity: 1; } 16.6666%,100% { opacity: 0; } }
 @keyframes stride-bob { 50% { transform: translateY(-5px); } }
 .swing-legs { transform-origin: 160px 261px; animation: feet-swing .65s ease-in-out alternate infinite; }
@@ -83,7 +86,6 @@
 @keyframes sprinkle { to { transform: translate(44px,63px); opacity: 0; } }
 @keyframes steam { to { transform: translate(4px,-25px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .stride-frame:first-child { opacity: 1; }
   .stride-frame, .stride, .water-drops, .cup-steam { animation: none; }
 }
 .pose-drift { animation: pose-petals 1.75s ease-out infinite; }

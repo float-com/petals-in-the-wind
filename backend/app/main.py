@@ -27,7 +27,7 @@ if auth.invite_required():
 app = FastAPIOffline(
     title="Little Hu Tao / 小胡桃养成所",
     description="A cozy single-player virtual pet game. / 单人陪伴养成游戏。",
-    version="5.8.0",
+    version="5.9.0",
     redoc_url=None,
     swagger_ui_parameters={"validatorUrl": None, "queryConfigEnabled": False},
 )

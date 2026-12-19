@@ -38,6 +38,7 @@ const AlbumPage = loadPage(async () => ({ default: (await import('./Album')).Alb
 const OutingPage = loadPage(async () => ({ default: (await import('./Trips')).OutingPage }))
 const CollectionPage = loadPage(async () => ({ default: (await import('./Collection')).CollectionPage }))
 const Chat = loadPage(() => import('./Chat'))
+const LooksPage = loadPage(() => import('./LooksPage'))
 const Wardrobe = loadPage(() => import('./Wardrobe'))
 const Diary = loadPage(() => import('./Diary'))
 const Games = loadPage(() => import('./Games'))
@@ -221,8 +222,12 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
             <Route path="/games" element={<Games game={game} />} />
             <Route path="/quests" element={<Quests game={game} />} />
             <Route path="/story" element={<Story game={game} />} />
-            <Route path="/shop" element={<Shop game={game} offline={connection.lost} />} />
-            <Route path="/wardrobe" element={<Wardrobe game={game} />} />
+            <Route path="/shop" element={location.hash === '#accessories'
+              ? <LooksPage game={game} offline={connection.lost} shop/>
+              : <Shop game={game} offline={connection.lost} />} />
+            <Route path="/wardrobe" element={location.hash === '#looks'
+              ? <LooksPage game={game} offline={connection.lost}/>
+              : <Wardrobe game={game} />} />
             <Route path="/diary" element={<Diary game={game} />} />
             <Route path="/outing" element={<OutingPage game={game}/>} />
             <Route path="/garden" element={<GardenPage game={game}/>} />

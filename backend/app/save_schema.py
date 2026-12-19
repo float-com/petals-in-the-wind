@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import JSON, Boolean, Date, DateTime, Integer, String, UniqueConstraint
 
 from . import (
-    catalog, curios, focus, gallery, gardenwork, memory_game, merge_game, poetry, rhythm, v2progress,
+    catalog, curios, styling, focus, gallery, gardenwork, memory_game, merge_game, poetry, rhythm, v2progress,
 )
 from .db import Base
 from .game_text import localized_diary
@@ -28,7 +28,7 @@ COLLECTIBLES = {**v2progress.COLLECTION, "bouquet": BOUQUETS}
 NAMES = """
 achievements almanac bond_days calendar_days character chats collections curio_cabinets
 daily_quests diary events flower_boxes game_records garden_plots ghost_pet items
-kitchen_recipes life_memories life_profiles life_visits outings photos poetry_books
+kitchen_recipes life_memories life_profiles life_visits look_presets outings photos poetry_books
 return_promises room_layout room_presets season_keepsakes shop_items spend_receipts story_endings
 story_progress story_trails study_sessions work_orders player_titles wall_galleries
 """.split()
@@ -244,6 +244,16 @@ def validate_progress(state):
     furniture = {r["item_code"] for r in state["shop_items"] if r["item_type"] == "furniture" and r["owned"]}
     originals = {row["token"] for row in state["photos"] if not row["deleted"]}
     curios_owned = state["curio_cabinets"][0]["owned"] if state["curio_cabinets"] else {}
+    outfits = {r["name"] for r in state["items"] if r["item_type"] == "outfit" and r["owned"]}
+    purchases = [r for r in state["items"] if r["item_type"] == "adornment"]
+    require(all(r["name"] in styling.PRICES and r["owned"] for r in purchases))
+    available = styling.unlocked((r["name"] for r in purchases), {r["code"] for r in state["achievements"]})
+    require(0 <= player["style_revision"] < 2**31 - 1)
+    require(styling.wearable(player["accessory"], player["aura"], available))
+    for plan in state["look_presets"]:
+        require(1 <= plan["slot"] <= 6 and 0 < plan["revision"] < 2**31 - 1)
+        require(plan["name"].isprintable() and plan["name"].strip())
+        require(styling.valid_look(plan, outfits, available, curios_owned))
     for plan in state["room_presets"]:
         require(1 <= plan["slot"] <= 3 and 0 < plan["revision"] < 2**31 - 1)
         require(plan["name"].isprintable() and plan["name"].strip())
@@ -273,6 +283,7 @@ def validate_progress(state):
         # Older photo cards can carry a short, non-UUID browser storage key.
         require(row["id"] > 0 and re.fullmatch("[A-Za-z0-9_-]{1,64}", row["token"]))
         require(row["outfit"] in catalog.OUTFITS and row["background"] in catalog.BACKGROUNDS)
+        require(styling.wearable(row["accessory"], row["aura"], available))
         require(row["weather"] in v2progress.WEATHER and row["line_id"] in (0, 1, 2))
     active = {row["id"] for row in state["photos"] if not row["deleted"]}
     for row in state["wall_galleries"]:

@@ -12,6 +12,8 @@ import { offlineAlbum } from './offlineAlbum'
 import { FrameArt } from './WallPhotos'
 import { arrange, sides, type Wall } from './wall'
 import './album.css'
+import { trinkets } from './adornments'
+import { CharacterArt } from './art/CharacterArt'
 
 async function photoData(photo: Photo, scope: string | null, language: 'en' | 'zh') {
   if (!photo.has_image) return imageFor(photo, scope)
@@ -132,13 +134,20 @@ export function AlbumPage({ game }: { game: GameControls }) {
         const caption = ui.moods[photo.line_id]
         return <article key={photo.id} className="surface album-print">
           <button className="album-image" disabled={!src} onClick={() => { setActive(photo); dialog.current?.showModal() }}>
-            {src ? <img src={src} alt={caption} loading="lazy"/> : <span>{ui.local}</span>}
+            {src ? <img src={src} alt={caption} loading="lazy"/> : <span className="missing-print">
+              {photo.outfit && (photo.accessory || photo.aura) &&
+                <CharacterArt outfit={photo.outfit} accessory={photo.accessory} aura={photo.aura}/>}
+              {ui.local}
+            </span>}
           </button>
           <div><time>{date(photo.created_at)} · {time(photo.created_at)}</time>
             <button disabled={blocked} title={photo.favorite ? ui.unstar : ui.favorite} aria-pressed={photo.favorite} onClick={() => void change(photo, false)}><Star size={19} fill={photo.favorite ? '#f9b955' : 'none'}/></button>
             <button disabled={blocked} title={ui.remove} onClick={() => void change(photo, true)}><Trash2 size={17}/></button>
           </div>
           <p>{caption}</p>
+          {(photo.accessory || photo.aura) && <p className="photo-style">
+            {[photo.accessory, photo.aura].map(code => code && trinkets[code]?.[language === 'zh' ? 0 : 1]).filter(Boolean).join(' · ')}
+          </p>}
           {wall && <footer className="wall-actions">{sides.map(side => {
             const here = wall[side]?.id === photo.id
             const swap = !here && wall[side] && (wall.left?.id === photo.id || wall.right?.id === photo.id)

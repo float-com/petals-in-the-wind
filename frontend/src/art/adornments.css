@@ -1,0 +1,68 @@
+.spark-sway, .spark-drift {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.spark-sway { animation: spark-swing 3.6s ease-in-out infinite alternate; }
+.spark-drift { animation: spark-lumen 2.8s ease-in-out infinite alternate; }
+@keyframes spark-swing {
+  from { transform: translate(-1px, 1px) rotate(-7deg); }
+  to { transform: translate(1px, -2px) rotate(9deg); }
+}
+@keyframes spark-lumen {
+  from { opacity: .47; transform: scale(.75); }
+  to { opacity: 1; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spark-drift, .spark-sway { animation: none; }
+}
+
+
+/* Rotate the orbit and counter-rotate each traveller at its own local origin.
+   The paper birds stay upright, and still photos can copy each current matrix. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-aura=butterflies] { --orbit-period: 24s; }
+  [data-aura=cranes] { --orbit-period: 42s; }
+  [data-aura=moon] { --orbit-period: 90s; }
+  [data-aura]:is([data-aura=butterflies],[data-aura=cranes],[data-aura=moon]) .spark-orbit {
+    transform-origin: 100px 100px;
+    animation: spark-revolve var(--orbit-period) linear infinite;
+  }
+  [data-aura]:is([data-aura=butterflies],[data-aura=cranes],[data-aura=moon]) .spark-level {
+    transform-origin: 0 0;
+    animation: spark-revolve var(--orbit-period) linear reverse infinite;
+  }
+  [data-aura=butterflies] .spark-motif {
+    transform-origin: 0 0;
+    animation: spark-wings 1.8s ease-in-out infinite;
+  }
+  [data-aura=petals] .spark-sway { animation: spark-fall 5.8s ease-in-out infinite; }
+  [data-aura=fireflies] .spark-sway { animation: spark-fireflies 4.4s ease-in-out infinite alternate; }
+  [data-aura=pixel] .spark-sway { animation: spark-hop 2.2s steps(4) infinite; }
+  [data-accessory=tassel] .adornment-pin {
+    transform-origin: 99px 40px;
+    animation: tassel-pendulum 2.6s ease-in-out infinite alternate;
+  }
+  [data-accessory=scarf] .adornment-pin {
+    transform-origin: 98px 69px;
+    animation: scarf-breeze 3.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes spark-revolve { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@keyframes spark-wings {
+  0%,36%,68%,100% { transform: scaleX(1); }
+  20%,52% { transform: scaleX(.63); }
+}
+@keyframes spark-fall {
+  0% { transform: translate(1px,-19px) rotate(-54deg); opacity: 0; }
+  18%,82% { opacity: 1; }
+  48% { transform: translate(-6px,0) rotate(9deg); }
+  100% { transform: translate(4px,19px) rotate(117deg); opacity: 0; }
+}
+@keyframes spark-fireflies {
+  from { transform: translate(-4px,7px) scale(.83); opacity: .62; }
+  55% { transform: translate(5px,-3px); opacity: 1; }
+  to { transform: translate(1px,-9px) scale(1.03); opacity: .8; }
+}
+@keyframes spark-hop { 0%,40%,100% { transform: translateY(0); } 20% { transform: translateY(-6px); } }
+@keyframes tassel-pendulum { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes scarf-breeze { from { transform: skewX(-1.5deg); } to { transform: skewX(2.5deg); } }

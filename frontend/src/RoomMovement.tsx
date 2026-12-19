@@ -147,7 +147,12 @@ export function useRoomWalk(disabled: boolean, onStart: () => void, keyboard = t
 
 export function WalkHint() {
   const text = movementCopy[useLanguage().language]
-  return <span className="scene-hint"><Footprints size={15} aria-hidden="true"/>{text.move}<span className="walk-keys"> · {text.keys}</span></span>
+  return <span className="scene-hint">
+    <Footprints size={15} aria-hidden="true"/>
+    <span className="wide-label">{text.move}</span>
+    <span className="short-label">{text.shortMove}</span>
+    <span className="walk-keys"> · {text.keys}</span>
+  </span>
 }
 
 export function WalkFloor({ walk, disabled }: { walk: ReturnType<typeof useRoomWalk>; disabled: boolean }) {

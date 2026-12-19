@@ -76,7 +76,7 @@ export async function journeys(browser, players, codes, tools) {
       if (destination.hash === '#checkin') await shot('checkin')
       if (destination.hash === '#backgrounds') {
         const previews = page.locator('#backgrounds .background-card img')
-        assert.equal(await previews.count(), 3)
+        assert.equal(await previews.count(), 6)
         await previews.evaluateAll(images => Promise.all(images.map(img => img.decode())))
         await shot('backgrounds')
       }
@@ -262,6 +262,8 @@ async function collector({ page, first, followQuest, element, write, get, press,
   // The two puzzle medals are still locked. The complete cabinet already has its seal.
   assert.equal(await page.locator('.medal-card.earned').count(), 28 - 2)
   assert.ok(await element('[data-badge=seven_curios]').isVisible())
+  assert.ok(await element('[data-badge=fourteen_curios]').isVisible())
+  assert.ok(await element('[data-badge=armory_master]').isVisible())
   await go('/collection')
   await element('.collection-count progress[value="35"]').waitFor()
   await press(page.locator('.stamp-selection button').last())

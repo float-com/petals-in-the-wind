@@ -1,8 +1,9 @@
 import { useLacquer, type Paint } from './Lacquer'
+import { tallPieces } from '../roomGeometry'
 import './workshop.css'
 
 const heights = {
-  plum_screen: 137,
+  plum_screen: tallPieces.plum_screen.height,
   goldfish_bowl: 117,
   music_box: 120,
   incense_burner: 130,

@@ -167,6 +167,10 @@ class UpgradeTests(unittest.TestCase):
                 "JOIN chats USING (user_id) JOIN voice_budgets USING (user_id)"
             ).one(), ("bell", "bell", 7, "local", "warm", 5))
             self.assertEqual(db.exec_driver_sql("SELECT count(*) FROM room_presets").scalar(), 0)
+            self.assertEqual(db.exec_driver_sql("SELECT count(*) FROM look_presets").scalar(), 0)
+            self.assertTrue({"accessory", "aura", "style_revision"} <= {
+                c["name"] for c in sa.inspect(db).get_columns("character", schema=schema)
+            })
             self.assertEqual(db.exec_driver_sql("SELECT secondary, polished_on, care_days FROM curio_cabinets").one(),
                              (None, None, 0))
             self.assertEqual(db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar(),

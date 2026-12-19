@@ -8,7 +8,7 @@ test('Cabinet clears every reachable lantern position and both rails at all cott
     const lantern = { x, y }
     const shelf = shelfHook(lantern)
     assert.ok(Math.abs(x - shelf.x) > 8 + 6)
-    assert.ok(shelf.y + 8 * 770 / 433 < 33.75)
+    assert.ok(shelf.y + 8 * 1.85 < 33.75)
     for (const side of ['left', 'right']) for (const rail of ['beam', 'sides']) {
       const photo = hook(side, rail, lantern)
       assert.ok(Math.abs(shelf.x - photo.x) > 8 + frameWidth/2 || photo.y + 14.4 < shelf.y)
@@ -38,7 +38,7 @@ test('two exhibition stands avoid both frame rails and every allowed hanging pai
     assert.ok(left && right && right.x - left.x > left.width)
     for (const stand of [left, right]) {
       const r = stand.width / 2
-      assert.ok(stand.y + r * 770 / 433 < 33.75)
+      assert.ok(stand.y + r * 1.85 < 33.75)
       assert.ok(Math.abs(stand.x - x) > 6 + r)
       assert.ok(Math.abs(stand.x - bell) > 3.8 + r)
       for (const side of ['left', 'right']) for (const rail of ['sides', 'beam']) {

@@ -16,7 +16,7 @@ const messageLimit = 1000
 
 const wording = {
   zh: {
-    title: '内测反馈', version: '好友内测', changes: '六间全景小屋与三十段小剧场',
+    title: '内测反馈', version: '好友内测', changes: '十二件配饰与环绕光效可以自由试搭。保存六套穿搭，连同背景和随行奇物一起切换。',
     category: '反馈类型', options: { bug: '问题', idea: '建议', other: '其他' }, message: '反馈内容',
     placeholder: '例如发生了什么、在哪一步遇到问题，或希望增加什么。',
     privacy: '请勿填写访问码、联系方式或其他个人信息。',
@@ -25,7 +25,7 @@ const wording = {
     error: '未能提交反馈，内容已保留，可以重试。', success: '谢谢你的反馈！', receipt: '反馈编号',
   },
   en: {
-    title: 'Beta feedback', version: 'Friends beta', changes: 'Six panoramas and thirty cottage stories',
+    title: 'Beta feedback', version: 'Friends beta', changes: 'Try twelve accessories and auras for free. Save six looks and recall each outfit, backdrop and travel curio together.',
     category: 'Feedback type', options: { bug: 'Bug', idea: 'Suggestion', other: 'Other' }, message: 'Your feedback',
     placeholder: 'Tell us what happened, how to reproduce it, or what you would like to see.',
     privacy: 'Please leave out access codes, contact details, and other personal information.',

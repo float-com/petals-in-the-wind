@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import { Camera, X } from 'lucide-react'
 import type { GameControls } from './App'
 import { errorMessage, request, type Character } from './api'
@@ -30,6 +30,17 @@ async function inlineLayer(svg: SVGSVGElement) {
       parts[index].setAttribute('transform', `matrix(${a} ${b} ${c} ${d} ${e} ${f})`)
     }
   })
+  // At a step boundary the compositor can report two visible drawings (or
+  // none). Keep one complete drawing together with its own fitted accessory.
+  const steps = Array.from(clone.querySelectorAll<SVGGElement>('.stride-frame'))
+  if (steps.length) {
+    const active = steps.reduce((best, step) =>
+      Number(step.getAttribute('opacity')) > Number(best.getAttribute('opacity')) ? step : best)
+    active.style.animation = 'none'
+    active.style.opacity = '1'
+    active.setAttribute('opacity', '1')
+    for (const step of steps) if (step !== active) step.remove()
+  }
   for (const image of clone.querySelectorAll('image')) {
     if (image.getAttribute('opacity') === '0') { image.remove(); continue }
     if (image.href.baseVal.startsWith('data:image/webp;base64,')) continue
@@ -128,7 +139,7 @@ async function photograph(scene: HTMLElement) {
 
 interface Shot { token: string; image: Blob }
 
-export function CameraButton({ game, onSynced }: { game: GameControls; onSynced: () => void }) {
+export function CameraButton({ game, stage, onSynced }: { game: GameControls; stage: RefObject<HTMLElement | null>; onSynced: () => void }) {
   const { play } = useSound()
   const ui = useV2().albumUI
   const { language, copy } = useLanguage()
@@ -143,7 +154,7 @@ export function CameraButton({ game, onSynced }: { game: GameControls; onSynced:
     if (shortcut?.id === 'camera' && button && !button.disabled && shortcut.take()) {
       setAim(true)
       button.focus({ preventScroll: true })
-      button.closest('.room-scene')?.scrollIntoView({ block: 'center', behavior: 'instant' })
+      button.closest('.cottage-view')?.scrollIntoView({ block: 'center', behavior: 'instant' })
     }
   }, [game.shortcut, game.pending, game.character, busy])
 
@@ -174,7 +185,7 @@ export function CameraButton({ game, onSynced }: { game: GameControls; onSynced:
   return <>
     <button ref={shutter} data-aim={aim || undefined} onBlur={() => setAim(false)}
       onKeyDown={e => { if (e.key === 'Escape') setAim(false) }} className="camera-shutter" aria-label={ui.camera} title={ui.camera} disabled={busy || !!game.pending || !game.character}
-      onClick={e => { setAim(false); void capture(e.currentTarget.closest<HTMLElement>('.room-scene')) }}>
+      onClick={() => { setAim(false); void capture(stage.current) }}>
       {aim && <span>{language === 'zh' ? '按快门拍照' : 'Press to capture'}</span>}
       <Camera size={18}/>
     </button>

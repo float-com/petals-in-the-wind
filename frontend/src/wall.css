@@ -20,14 +20,6 @@
   left: clamp(12px, calc(-1 * var(--bubble-shift) - 5px), 100% - 22px);
 }
 .room-page .cottage[data-framed] .tale-caption { top: 16%; }
-.scene-chrome .short-label { display: none; }
-@container (max-width: 540px) {
-  .room-page .cottage[data-framed] .scene-chrome:not(.scene-chrome-bottom) { top: 3px; }
-  .room-page .cottage[data-framed] .scene-chrome .wide-label,
-  .room-page .cottage[data-framed] .scene-label svg { display: none; }
-  .room-page .cottage[data-framed] .scene-chrome .short-label { display: inline; }
-  .room-page .cottage[data-framed] .scene-decorate { gap: 3px; padding-inline: 5px; }
-}
 .decorate-album {
   display: inline-flex; align-items: center; min-height: 42px; font-weight: 750;
   font-size: 14px; color: var(--berry); text-decoration: underline; text-underline-offset: 4px;

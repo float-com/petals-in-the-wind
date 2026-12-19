@@ -96,6 +96,9 @@ class Character(Base):
     intimacy: Mapped[int] = mapped_column(default=20)
     outfit: Mapped[str] = mapped_column(String(32), default="default")
     background: Mapped[str] = mapped_column(String(32), default="hall")
+    accessory: Mapped[str | None] = mapped_column(String(16))
+    aura: Mapped[str | None] = mapped_column(String(16))
+    style_revision: Mapped[int] = mapped_column(default=0, server_default="0")
     last_sign_in: Mapped[date | None] = mapped_column(Date)
     streak: Mapped[int] = mapped_column(default=0)
     cooldown_until: Mapped[dict[str, str]] = mapped_column(JSON, default=dict)
@@ -203,11 +206,28 @@ class Photo(Base):
     date: Mapped[date]
     outfit: Mapped[str]
     background: Mapped[str]
+    accessory: Mapped[str | None] = mapped_column(String(16))
+    aura: Mapped[str | None] = mapped_column(String(16))
     weather: Mapped[str]
     line_id: Mapped[int]
     favorite: Mapped[bool] = mapped_column(default=False)
     deleted: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class LookPreset(Base):
+    __tablename__ = "look_presets"
+    __table_args__ = (CheckConstraint("slot BETWEEN 1 AND 6 AND revision > 0", name="look_preset_slot"),)
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    slot: Mapped[int] = mapped_column(primary_key=True)
+    revision: Mapped[int]
+    name: Mapped[str] = mapped_column(String(16))
+    outfit: Mapped[str] = mapped_column(String(32))
+    background: Mapped[str] = mapped_column(String(32))
+    accessory: Mapped[str | None] = mapped_column(String(16))
+    aura: Mapped[str | None] = mapped_column(String(16))
+    carry: Mapped[str | None] = mapped_column(String(16))
 
 
 class RoomPreset(Base):

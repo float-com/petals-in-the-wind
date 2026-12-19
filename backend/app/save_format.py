@@ -11,10 +11,10 @@ from zipfile import ZIP_STORED, ZipFile
 
 from .photo_store import IMAGE_LIMIT, PLAYER_LIMIT, validate_webp
 
-VERSION = "5.8.0"
-SCHEMA = "0023"
-SUPPORTED = {"5.5.0": "0021", "5.6.0": "0022", "5.7.0": "0023", VERSION: SCHEMA}
-FORMAT = "petals-local-1"
+VERSION = "5.9.0"
+SCHEMA = "0024"
+SUPPORTED = {"5.5.0": "0021", "5.6.0": "0022", "5.7.0": "0023", "5.8.0": "0023", VERSION: SCHEMA}
+FORMAT = "petals-local-2"
 MAX_IMAGES = 4096
 STATE_LIMIT = 16 * IMAGE_LIMIT
 MANIFEST_LIMIT = 512 * 1024
@@ -137,7 +137,8 @@ def read_package(stream, locale, validate):
         manifest = decode(package.read("manifest.json"))
         require(manifest.keys() == {"format", "version", "schema", "created_at", "files"})
         version = manifest["version"]
-        require(manifest["format"] == FORMAT and version in SUPPORTED and SUPPORTED[version] == manifest["schema"])
+        require(isinstance(version, str) and version in SUPPORTED and SUPPORTED[version] == manifest["schema"])
+        require(manifest["format"] == (FORMAT if version == VERSION else "petals-local-1"))
         require(datetime.fromisoformat(manifest["created_at"]).tzinfo is not None)
         hashes = manifest["files"]
         require(isinstance(hashes, dict) and hashes.keys() == names - {"manifest.json"})
@@ -152,6 +153,16 @@ def read_package(stream, locale, validate):
             for row in state["curio_cabinets"]:
                 require(not (row.keys() & {"secondary", "care_days", "polished_on"}))
                 row.update(secondary=None, care_days=0, polished_on=None)
+        if version != VERSION:
+            require("look_presets" not in state)
+            state["look_presets"] = []
+            for table in ("character", "photos"):
+                for row in state[table]:
+                    require(not (row.keys() & {"accessory", "aura", "style_revision"}))
+                    row.update(accessory=None, aura=None)
+                    if table == "character":
+                        row["style_revision"] = 0
+            require(all(row["item_type"] != "adornment" for row in state["items"]))
         validate(state)
         cards = {row["id"] for row in state["photos"] if not row["deleted"]}
         require(photos.keys() <= cards)

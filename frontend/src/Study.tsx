@@ -94,7 +94,7 @@ export function Study({ game, close, ghostLevel = 1 }: { game: GameControls; clo
       <h2 id="study-title"><BookOpen size={20}/>{text.title}</h2>
       <div className="study-window">
         <img src={cottageImage(game.character?.background ?? 'hall')} alt="" />
-        <CharacterArt className="study-actor" outfit={game.character?.outfit} action={done ? 'welcome' : writing ? 'write' : 'read'}/>
+        <CharacterArt accessory={game.character?.style?.accessory} aura={game.character?.style?.aura} className="study-actor" outfit={game.character?.outfit} action={done ? 'welcome' : writing ? 'write' : 'read'}/>
         <Wisp level={ghostLevel} act={act} />
       </div>
       <div className="study-clock" role="timer">{displayClock(remaining)}</div>

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { tallPieces, tallWidth, widestRoom } from '../src/roomGeometry.ts'
 import { arrange, frameWidth, hook } from '../src/wall.ts'
 
 test('every permitted lantern drag clears both frames and all floor furniture in all cottage ratios', () => {
@@ -9,13 +10,29 @@ test('every permitted lantern drag clears both frames and all floor furniture in
       const left = hook('left', rail, lantern)
       const right = hook('right', rail, lantern)
       assert.ok(left.x + frameWidth < right.x)
-      for (const point of [left, right]) for (const ratio of [1.68, 1.75, 770 / 433]) {
+      for (const point of [left, right]) for (const ratio of [1.5, 1.68, 1.75, 770 / 433, widestRoom]) {
         const bottom = point.y + frameWidth * 116 / 200 * ratio
-        assert.ok(bottom < 68 - 18 * 1.07 * ratio)
+        assert.ok(bottom < 34)
         assert.ok(Math.abs(point.x - x) > (frameWidth + 12) / 2 || bottom < y - 12 * 1.12 * ratio)
       }
     }
   }
+})
+
+test('the screen and bookcase keep both portrait rails and upper shelves clear, including the nook', () => {
+  assert.equal(widestRoom, 1.85)
+  const bottom = Math.max(18.45 + frameWidth * 116 / 200 * widestRoom, 17.6 + 8 * widestRoom)
+  for (const [code, box] of Object.entries(tallPieces)) {
+    let previous = 0
+    for (let y = 68; y <= 92; y++) {
+      const width = tallWidth(code, y)
+      assert.ok(width >= previous && width > 0 && width <= box.width)
+      assert.ok(y - width * box.height / 100 * widestRoom > bottom)
+      previous = width
+    }
+    assert.equal(previous, box.width)
+  }
+  assert.equal(tallWidth('goldfish_bowl', 68), undefined)
 })
 
 test('swapping, replacing, hanging and removing each submit one revision and never duplicate a photo', () => {

@@ -10,6 +10,8 @@ import { characterClip } from './portraitClip'
 import { reactionClips } from './reactionClips'
 import { decodePose } from './poseDecode'
 import './character-art.css'
+import type { Styling } from '../adornments'
+import { AuraLayer, AccessoryLayer } from './TrinketArt'
 
 export const backgrounds = {
   hall: '/art/rooms/hall.webp',
@@ -28,7 +30,7 @@ const posePortraits = {
   sleep: { src: storyArt.sleep, clip: reactionClips.sleep },
 }
 
-interface CharacterArtProps {
+interface CharacterArtProps extends Styling {
   outfit?: OutfitId
   jumping?: boolean
   className?: string
@@ -73,16 +75,26 @@ export function usePresentedPose(outfit: OutfitId, pose: CharacterPose, action: 
     const sources = walking ? stride.map(frame => roomPoseImage(outfit, frame))
       : [target.action ? roomPoseImage(outfit, target.action)
         : outfit === 'default' ? posePortraits[pose].src : outfitArt[outfit]]
-    Promise.all(sources.map(src => decodePose(src))).then(() => {
-      if (current) present(target)
-    }).catch(() => { /* Leave the previous drawing visible on a network failure. */ })
-    return () => { current = false }
+    function load() {
+      if (!navigator.onLine) return
+      Promise.all(sources.map(src => decodePose(src))).then(() => {
+        if (current) present(target)
+      }).catch(() => { /* Keep the last complete drawing until reconnection. */ })
+    }
+    window.addEventListener('online', load)
+    load()
+    return () => {
+      current = false
+      window.removeEventListener('online', load)
+    }
   }, [outfit, pose, walking, target, presented])
   return presented
 }
 
 export const CharacterArt = memo(function CharacterArt({
   outfit = 'default',
+  accessory,
+  aura,
   jumping = false,
   className = '',
   pose = 'idle',
@@ -102,9 +114,12 @@ export const CharacterArt = memo(function CharacterArt({
     }
   }, [jumping, replay])
   if (walking) return <svg viewBox="0 0 320 350" role="img" aria-label={copy.characterName} className={classes} data-pose="walk">
+    <AuraLayer code={aura}/>
     <g className="stride">
-      {stride.map((name, i) => <image key={name} className="stride-frame" style={{ animationDelay: '-' + (6 - i) * 110 + 'ms' }}
-        href={roomPoseImage(outfit, name)} width="320" height="320" y="8" />)}
+      {stride.map((name, i) => <g key={name} className="stride-frame" style={{ animationDelay: '-' + (6 - i) * 110 + 'ms' }}>
+        <image href={roomPoseImage(outfit, name)} width="320" height="320" y="8" />
+        <AccessoryLayer code={accessory} outfit={outfit} pose={name}/>
+      </g>)}
       {carryingBook && <g transform="translate(222 190) rotate(12)" stroke="#543039" strokeWidth="3">
         <rect width="58" height="46" rx="5" fill="#f8ddb6"/><rect width="55" height="40" rx="4" y="-3" fill="#547379"/>
         <path d="M8 -2V36 M22 7H43" stroke="#ffe3ab"/><circle cx="0" cy="29" r="8" fill="#ffecdd"/>
@@ -115,6 +130,7 @@ export const CharacterArt = memo(function CharacterArt({
   if (illustratedPose) {
     const src = roomPoseImage(outfit, illustratedPose)
     return <svg viewBox="0 0 320 350" role="img" aria-label={copy.characterName} className={classes} data-pose={illustratedPose}>
+      <AuraLayer code={aura}/>
       <ellipse cx="160" cy="325" rx="51" ry="7" fill="#50303a" opacity=".18" />
       {illustratedPose === 'swing' ? <>
         <defs>
@@ -125,7 +141,11 @@ export const CharacterArt = memo(function CharacterArt({
         <g className="swing-legs">
           <image href={src} y="8" width="320" height="320" clipPath={'url(#' + id + '-shoes)'}/>
         </g>
-      </> : <image className="hutao-action-sprite" href={src} x="0" y="8" width="320" height="320" />}
+        <AccessoryLayer code={accessory} outfit={outfit} pose={illustratedPose}/>
+      </> : <g className="hutao-action-sprite">
+        <image href={src} x="0" y="8" width="320" height="320" />
+        <AccessoryLayer code={accessory} outfit={outfit} pose={illustratedPose}/>
+      </g>}
       {illustratedPose === 'water' && <g transform="translate(131 179) scale(-.93 .93) rotate(13)">
         <g stroke="#49343e" strokeWidth="4" strokeLinejoin="round">
           <path d="M10 4C-12-21-27 15 8 26" fill="none"/>
@@ -143,8 +163,12 @@ export const CharacterArt = memo(function CharacterArt({
   }
   if (outfit !== 'default') {
     return <svg viewBox="0 0 320 350" role="img" aria-label={copy.characterName} className={classes}>
+      <AuraLayer code={aura}/>
       <ellipse cx="158" cy="325" rx="57" ry="9" fill="#52303a" opacity=".22" />
-      <image href={outfitArt[outfit]} width={320} height={350} className={jumping ? 'hutao-art__jump' : undefined} />
+      <g ref={hop} className={jumping ? 'hutao-art__jump' : undefined}>
+        <image href={outfitArt[outfit]} width={320} height={350} />
+        <AccessoryLayer code={accessory} outfit={outfit} pose="idle"/>
+      </g>
     </svg>
   }
   const portrait = posePortraits[pose]
@@ -161,6 +185,7 @@ export const CharacterArt = memo(function CharacterArt({
           <stop offset="1" stopColor="#fff0df" />
         </linearGradient>}
       </defs>
+      <AuraLayer code={aura}/>
       <ellipse cx="158" cy="325" rx="57" ry="9" fill="#52303a" opacity=".22" />
       <g ref={hop} className={jumping ? 'hutao-art__jump' : undefined}>
         <g transform="translate(1 16) scale(.198)" clipPath={`url(#${id}-portrait)`}>
@@ -170,6 +195,7 @@ export const CharacterArt = memo(function CharacterArt({
             <path d="M599 654q52 44 108 10m154-28q51 33 96-8m-358 26-12-10m370-16 9-12" fill="none" stroke="#662e29" strokeWidth="10" strokeLinecap="round" />
           </g>}
         </g>
+        <AccessoryLayer code={accessory} outfit={outfit} pose={pose} portrait/>
       </g>
     </svg>
   )

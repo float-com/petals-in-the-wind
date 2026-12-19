@@ -1,7 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronRight, CloudRain, Flower2, RotateCcw, X } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { backgrounds, CharacterArt } from './art/CharacterArt'
+import { backgrounds, CharacterArt, usePresentedPose } from './art/CharacterArt'
 import { languageLabels } from './copy'
 import { LifeAnswers } from './LifeAnswers'
 import { FurnitureArt } from './RoomFurniture'
@@ -30,9 +30,21 @@ export function RainPreview() {
   const other = language === 'en' ? 'zh' : 'en'
   const navigate = useNavigate()
   const walk = useRoomWalk(false, () => {}, false)
-  const life = useRoomLife({ context, walk, preview: true, blocked: false })
+  const [offline, setOffline] = useState(() => !navigator.onLine)
+  useEffect(() => {
+    function sync() { setOffline(!navigator.onLine) }
+    window.addEventListener('offline', sync)
+    window.addEventListener('online', sync)
+    sync()
+    return () => {
+      window.removeEventListener('offline', sync)
+      window.removeEventListener('online', sync)
+    }
+  }, [])
+  const life = useRoomLife({ context, walk, preview: true, blocked: offline })
   const cue = life.frame?.cue
-  const hugging = cue?.action === 'doze'
+  const actor = usePresentedPose('bunny', 'idle', cue?.action, walk.walking)
+  const hugging = actor.action === 'doze'
   const caption = life.ended ? words.ended : cue?.action === 'window' ? words.rain :
     walk.walking ? words.hello : life.text(language, words.ghost) || (hugging ? words.away : words.hello)
   useEffect(() => {
@@ -64,7 +76,7 @@ export function RainPreview() {
             <span className="scene-contact-shadow" />
             <span className="actor-feet" ref={walk.feet}/>
             <span className="actor-facing">
-              <CharacterArt outfit={context.outfit} action={cue?.action} className="room-character" walking={walk.walking}/>
+              <CharacterArt {...actor} className="room-character"/>
             </span>
           </div>
         </div>
@@ -75,11 +87,13 @@ export function RainPreview() {
           <p key={caption}>{caption}</p>
         </div>
         {cue?.ask && <LifeAnswers answer={life.answer} />}
-        <button className="rain-next" disabled={walk.walking} onClick={life.ended ? life.replay : life.next}>
+        <button className="rain-next" disabled={walk.walking || offline} onClick={life.ended ? life.replay : life.next}>
           {life.ended ? <><RotateCcw size={15}/>{words.replay}</> : <>{words.skip}<ChevronRight size={16}/></>}
         </button>
       </div>
-      <footer><span>{words.hint}</span><Link to="/" replace>{words.close}<ChevronRight size={14}/></Link></footer>
+      <footer><span role="status">{offline
+        ? (language === 'zh' ? '网络暂时断开，连接后继续播放。' : 'Offline. The scene will resume when you reconnect.')
+        : words.hint}</span><Link to="/" replace>{words.close}<ChevronRight size={14}/></Link></footer>
     </article>
   </main>
 }

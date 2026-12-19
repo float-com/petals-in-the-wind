@@ -332,78 +332,91 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
 
       <div className="room-grid">
         {!compact && <Almanac game={game} />}
-        <section ref={sceneElement} className={'room-scene cottage stage-' + scene + (hugging ? ' is-hugging' : '')}
-          data-framed={!!(layout.wall?.left || layout.wall?.right) || undefined}
-          data-scene={scene} data-period={a?.period} data-portrait-wisp={portraitWisp || undefined}
-          data-tale={cue?.title?.[1]} data-using={station?.code}
-          data-life={life.frame ? cue?.action ?? 'listening' : undefined}
-          aria-label={room.sceneLabel(room.sceneNames[scene])}>
-          <CottageBackdrop scene={scene}/>
-          <div className="scene-shading" aria-hidden="true" />
-          <div className="scene-motes" aria-hidden="true">{motes}</div>
-          <WalkFloor walk={walk} disabled={decorating || !character} />
-          <RoomFurniture petals={scene === 'hall'} display={character?.curios?.display} secondary={character?.curios?.secondary} outfit={character?.outfit} night={a?.period === 'evening' || a?.period === 'late'}
-            onCurio={message => {
-              life.interrupt()
-              walk.stop()
-              showReaction({ message, language }, 'wave')
-            }}
-            scope={game.saveScope} duet={cue?.duet} lampLit={cue?.lampLit} layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
-            onReact={code => {
-              if (!compact && code === 'tea_table' && offerTea && !teaSave) {
-                if (!havingTea) startTea()
-                return
-              }
-              const item = layout.placed.find(f => f.code === code)
-              if (!item) return
-              setPerformance(undefined)
-              setReaction(prev => ({ ...prev, pose: 'idle' }))
-              if (code === 'red_lantern' && (a?.period === 'evening' || a?.period === 'late')) drawLantern()
-              if (code === 'wind_chime') play('bell')
-              if (code === 'music_box') play('music')
-              life.interactWith(item)
-            }} />
-          <PromiseScenery scene={cue?.promiseScene} />
-          <SeasonOrnament reserved={layout.bouquet?.table} game={game} furniture={layout.placed}/>
-          <WeatherLayer a={a} scene={scene} cottage />
-          <GhostCorner seed={bootstrap?.ghost} game={game} onName={setGhostName} flight={flight} onLevel={setGhostLevel} cue={cue}/>
-          {!compact && <><CameraButton game={game} onSynced={layout.refresh}/>
-          <div className="scene-chrome">
-            <div className="scene-label"><MapPin size={14} aria-hidden="true" /><span className="wide-label">{room.sceneNames[scene]}</span><span className="short-label">{room.shortScenes[scene]}</span></div>
-            <button type="button" className="scene-decorate" aria-label={decorating ? extra.done : extra.decorate} aria-expanded={decorating} aria-controls={decorating ? 'decorate' : undefined} onClick={() => setDecorating(value => !value)}>
+        <div className="cottage-view">
+          <section ref={sceneElement} className={'room-scene cottage stage-' + scene + (hugging ? ' is-hugging' : '')}
+            data-framed={!!(layout.wall?.left || layout.wall?.right) || undefined}
+            data-scene={scene} data-period={a?.period} data-portrait-wisp={portraitWisp || undefined}
+            data-tale={cue?.title?.[1]} data-using={station?.code}
+            data-life={life.frame ? cue?.action ?? 'listening' : undefined}
+            aria-label={room.sceneLabel(room.sceneNames[scene])}>
+            <CottageBackdrop scene={scene}/>
+            <div className="scene-shading" aria-hidden="true" />
+            <div className="scene-motes" aria-hidden="true">{motes}</div>
+            <WalkFloor walk={walk} disabled={decorating || !character} />
+            <RoomFurniture petals={scene === 'hall'} display={character?.curios?.display} secondary={character?.curios?.secondary} outfit={character?.outfit} night={a?.period === 'evening' || a?.period === 'late'}
+              onCurio={message => {
+                life.interrupt()
+                walk.stop()
+                showReaction({ message, language }, 'wave')
+              }}
+              scope={game.saveScope} duet={cue?.duet} lampLit={cue?.lampLit} layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
+              onReact={code => {
+                if (!compact && code === 'tea_table' && offerTea && !teaSave) {
+                  if (!havingTea) startTea()
+                  return
+                }
+                const item = layout.placed.find(f => f.code === code)
+                if (!item) return
+                setPerformance(undefined)
+                setReaction(prev => ({ ...prev, pose: 'idle' }))
+                if (code === 'red_lantern' && (a?.period === 'evening' || a?.period === 'late')) drawLantern()
+                if (code === 'wind_chime') play('bell')
+                if (code === 'music_box') play('music')
+                life.interactWith(item)
+              }} />
+            <PromiseScenery scene={cue?.promiseScene} />
+            <SeasonOrnament reserved={layout.bouquet?.table} game={game} furniture={layout.placed}/>
+            <WeatherLayer a={a} scene={scene} cottage />
+            <GhostCorner seed={bootstrap?.ghost} game={game} onName={setGhostName} flight={flight} onLevel={setGhostLevel} cue={cue}/>
+            {cue?.title && <div className="tale-caption"><Sparkles size={13}/>{cue.title[language === 'zh' ? 0 : 1]}</div>}
+            {cue?.invitation && !walk.walking && !offerTea && !decorating &&
+              <RoomInvite kind={cue.invitation} key={life.frame?.serial} finish={life.next}/>}
+            <div className="actor-plane" style={actorStyle}>
+              {walk.walking && <div className="walk-destination" aria-hidden="true" />}
+              {!havingTea && !walk.walking && !decorating && words && <div className="character-dialogue" key={words} aria-live="polite">{words}</div>}
+              <button type="button" className="character-button" data-facing={!walk.walking && (station && ['plum_bonsai','goldfish_bowl','snack_cabinet','music_box','incense_burner','plum_screen'].includes(station.code) ? station.x > anchor.x : cue?.flipped ?? station?.flipped) ? 'left' : walk.facing}
+                disabled={decorating || !character} onClick={tapCharacter} aria-label={room.tap}>
+                <span className="scene-contact-shadow" aria-hidden="true" />
+                <span className="actor-feet" aria-hidden="true" ref={walk.feet} />
+                <span className="actor-facing">
+                  <CharacterArt
+                    {...actor}
+                    accessory={character?.style?.accessory}
+                    aura={character?.style?.aura}
+                    replay={reaction.sequence}
+                    carryingBook={cue?.carry}
+                    jumping={!actor.action && actor.pose !== 'idle' && actor.pose !== 'sleep'}
+                    className="room-character"
+                  />
+                </span>
+              </button>
+            </div>
+            {!havingTea && question && <LifeAnswers answer={life.answer} state={life.answerState} />}
+          </section>
+          {!compact && <div className="cottage-tools">
+            <div className="cottage-summary">
+              <div className="scene-label" title={room.sceneNames[scene]}>
+                <MapPin size={14} aria-hidden="true" />
+                <span className="wide-label">{room.sceneNames[scene]}</span>
+                <span className="short-label">{room.shortScenes[scene]}</span>
+              </div>
+              {!havingTea && !question && !decorating && <WalkHint />}
+            </div>
+            {!havingTea && !question && <Link to="/wardrobe#backgrounds" className="scene-wardrobe" title={room.changeBackground} aria-label={room.changeBackground}>
+              <Image size={16} aria-hidden="true" />
+              <span className="wide-label">{language === 'zh' ? '换景' : 'Change room'}</span>
+              <span className="short-label">{language === 'zh' ? '换景' : 'Backdrop'}</span>
+            </Link>}
+            <button type="button" className="scene-decorate" aria-label={decorating ? extra.done : extra.decorate}
+              aria-expanded={decorating} aria-controls={decorating ? 'decorate' : undefined}
+              onClick={() => setDecorating(value => !value)}>
               <Armchair size={16} aria-hidden="true" />
               <span className="wide-label">{decorating ? extra.done : extra.decorate}</span>
               <span className="short-label">{decorating ? extra.doneShort : extra.decorate}</span>
             </button>
-          </div></>}
-          {cue?.title && <div className="tale-caption"><Sparkles size={13}/>{cue.title[language === 'zh' ? 0 : 1]}</div>}
-          {cue?.invitation && !walk.walking && !offerTea && !decorating &&
-            <RoomInvite kind={cue.invitation} key={life.frame?.serial} finish={life.next}/>}
-          <div className="actor-plane" style={actorStyle}>
-            {walk.walking && <div className="walk-destination" aria-hidden="true" />}
-            {!havingTea && !walk.walking && !decorating && words && <div className="character-dialogue" key={words} aria-live="polite">{words}</div>}
-            <button type="button" className="character-button" data-facing={!walk.walking && (station && ['plum_bonsai','goldfish_bowl','snack_cabinet','music_box','incense_burner','plum_screen'].includes(station.code) ? station.x > anchor.x : cue?.flipped ?? station?.flipped) ? 'left' : walk.facing}
-              disabled={decorating || !character} onClick={tapCharacter} aria-label={room.tap}>
-              <span className="scene-contact-shadow" aria-hidden="true" />
-              <span className="actor-feet" aria-hidden="true" ref={walk.feet} />
-              <span className="actor-facing">
-                <CharacterArt
-                  {...actor}
-                  replay={reaction.sequence}
-                  carryingBook={cue?.carry}
-                  jumping={!actor.action && actor.pose !== 'idle' && actor.pose !== 'sleep'}
-                  className="room-character"
-                />
-              </span>
-            </button>
-          </div>
-          {!havingTea && (question ? <LifeAnswers answer={life.answer} state={life.answerState} /> : !compact && <div className="scene-chrome scene-chrome-bottom">
-            {!decorating && layout.placed.length < 7 && <WalkHint />}
-            <Link to="/wardrobe" className="scene-wardrobe" title={room.changeBackground} aria-label={room.changeBackground}>
-              <Image size={16} aria-hidden="true" /><span>{room.changeBackground}</span>
-            </Link>
-          </div>)}
-        </section>
+            <CameraButton game={game} stage={sceneElement} onSynced={layout.refresh}/>
+          </div>}
+        </div>
 
         {!compact && offerTea && !havingTea && !decorating && <section className="surface first-tea-invite" aria-label={tea.title} data-life-control>
           <span className="first-tea-icon"><Coffee size={20} aria-hidden="true" /></span>

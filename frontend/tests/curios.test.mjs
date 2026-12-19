@@ -25,7 +25,7 @@ test('All curios have a name and three localized reactions, with costume pairing
       assert.equal(new Set(stories[lang][code]).size, 3)
       for (const i of [0, 1, 2]) assert.equal(remark(code, lang, i), stories[lang][code][i])
     }
-    for (const [code, outfit] of [['frost','reindeer'], ['spyglass','sailor'], ['watch','detective'], ['watch','bunny'], ['broom', 'witch'], ['paw', 'neon'], ['haw', 'patisserie']]) {
+    for (const [code, outfit] of [['frost','reindeer'], ['frost','techwear'], ['spyglass','sailor'], ['watch','detective'], ['watch','bunny'], ['broom', 'witch'], ['paw', 'neon'], ['haw', 'patisserie']]) {
       assert.notEqual(remark(code, lang, 0, outfit), remark(code, lang, 0))
     }
   }

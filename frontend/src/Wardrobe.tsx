@@ -1,3 +1,4 @@
+import { cottageImage } from './panoramas'
 import { useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Check, Coins, Image, LockKeyhole, Play, Shirt, X } from 'lucide-react'
@@ -96,7 +97,7 @@ export default function Wardrobe({ game }: { game: GameControls }) {
               const selected = character?.background === background.id
               return (
                 <article className="surface background-card" key={background.id}>
-                  <img src={'/art/cottage/' + background.id + '.webp'} alt=""
+                  <img src={cottageImage(background.id)} alt=""
                     loading={showBackgrounds ? 'eager' : 'lazy'} decoding="async" />
                   <div className="catalog-content">
                     <h3>{background.name}</h3>

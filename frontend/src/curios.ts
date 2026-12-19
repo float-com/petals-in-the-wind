@@ -121,6 +121,7 @@ export const stories = {
 }
 
 export function remark(code: Piece, language: 'zh' | 'en', moment: 0 | 1 | 2, outfit?: OutfitId) {
+  if (code === 'frost' && outfit === 'techwear') return language === 'zh' ? '你看，红披肩上多了一圈雪花滚边！' : 'Look! My red cape has a new trim of snowflakes!'
   if (code === 'frost' && outfit === 'reindeer') return language === 'zh' ? '小鹿铃一响，杖尖落下一场初雪！' : 'One sleigh bell and the first snow falls!'
   if (code === 'spyglass' && outfit === 'sailor') return language === 'zh' ? '这封海风来信，我从镜筒里读到了。' : 'I can read the sea breeze’s letter through this lens.'
   if (code === 'watch' && outfit === 'detective') return language === 'zh' ? '案发时间？兔脚印停在了三点一刻！' : 'Time of the crime? The tracks stop at a quarter past three!'

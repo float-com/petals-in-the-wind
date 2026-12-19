@@ -21,9 +21,9 @@ function soft(ctx: Brush, x: number, y: number, width: number, height: number, c
   ctx.restore()
 }
 
-function bamboo(ctx: Brush, time: number) {
+function bamboo(ctx: Brush, time: number, opacity = .62) {
   ctx.save()
-  ctx.globalAlpha = .62
+  ctx.globalAlpha = opacity
   ctx.lineCap = 'round'
   for (const [x, angle, size] of [[1278, -.29, 1.1], [1220, -.2, .92], [1245, .16, .74]]) {
     ctx.save()
@@ -141,7 +141,14 @@ export function paintDistance(ctx: Brush, scene: BackgroundId, sky: Sky, seconds
   ctx.save()
   ctx.scale(1536 / 1672, 1024 / 941)
   if (scene === 'hall') bamboo(ctx, seconds)
-  else nightRail(ctx, sky, seconds)
+  else if (scene === 'cyber') nightRail(ctx, sky, seconds)
+  else if (scene === 'harbor') harborLights(ctx, seconds, sky)
+  else if (scene === 'bamboo') {
+    bamboo(ctx, seconds, .56)
+    ctx.translate(1672, 0)
+    ctx.scale(-1, 1)
+    bamboo(ctx, seconds + 3.4, .39)
+  }
   ctx.restore()
 }
 
@@ -298,6 +305,96 @@ export function paintCottage(ctx: Brush, scene: BackgroundId, sky: Sky, seconds:
   ctx.clearRect(0, 0, 1672, 941)
   if (scene === 'hall') incense(ctx, seconds)
   if (scene === 'cyber') reflections(ctx, seconds)
+  if (scene === 'bamboo') reedShadows(ctx, seconds)
+  if (scene === 'snow_lodge') pineFire(ctx, seconds)
+  if (scene === 'harbor') soft(ctx, 825, 647, 529, 54, '#ffb13d42')
   if (scene === 'greenhouse') sunbeams(ctx, sky, seconds)
   ctx.restore()
+}
+
+function harborLights(ctx: Brush, time: number, sky: Sky) {
+  const bright = sky.period === 'late' || sky.period === 'evening'
+  ctx.save()
+  // Painted upper windows sit behind the changing sky. Relight them after dusk.
+  if (bright) {
+    for (const x of [560, 1174]) {
+      for (let j = 0; j < 4; j++) {
+        const y = 363 - j * 35
+        soft(ctx, x, y, 55 - j * 6, 19, '#ff9e331e')
+        ctx.fillStyle = '#ffcf7e88'
+        for (let i = -2; i <= 2; i++) {
+          ctx.fillRect(x + i * 18 * (1-j*.12) - 3, y - 6, 6, 13 - j)
+        }
+      }
+    }
+  }
+  for (let i = 0; i < 65; ++i) {
+    const size = 1.6 + seed(i + 334) ** 3 * 6
+    const x = 257 + seed(4*i) * 1150 + 18 * Math.cos(time * .57 + i)
+    const y = 360 - (seed(i + 120) * 267 + time * (.98 + size * .46)) % 266
+    ctx.globalAlpha = Math.min(1, (360 - y)/23) * (bright ? 1 : .72)
+    if (size > 4) soft(ctx, x, y, size * 3.6, size * 4, '#ff992085')
+    ctx.fillStyle = '#d95121'
+    ctx.beginPath()
+    ctx.moveTo(x - size, y - size)
+    ctx.lineTo(x + size, y - size)
+    ctx.lineTo(x + size * .71, y + size)
+    ctx.lineTo(x - size * .71, y + size)
+    ctx.fill()
+    ctx.fillStyle = '#ffdc6c'
+    ctx.fillRect(x-size*.57, y-size*.7, size*1.14, size*1.5)
+    ctx.fillStyle = '#fffed1'
+    ctx.fillRect(x-size*.3, y, size*.6, size)
+  }
+  for (let i = 0; i < 107; ++i) {
+    const x = 316 + seed(i+67)*1015
+    const y = 379 + seed(i+99)*124
+    const wave = Math.sin(time*2.2 + i)
+    ctx.globalAlpha = .48 + wave*.36
+    ctx.fillStyle = bright ? '#ffbc5b' : '#fff3b4'
+    ctx.fillRect(x+wave*4, y, 9+wave*7, 1+seed(i)*1.9)
+  }
+  ctx.restore()
+}
+
+function pineFire(ctx: Brush, time: number) {
+  const flicker = Math.sin(3.4*time) + Math.sin(8*time)*.42
+  soft(ctx, 1411, 491, 253 + 12 * flicker, 181 + 18 * flicker, '#ff863574')
+  soft(ctx, 1390, 655, 310, 49 + 5*flicker, '#ffad6073')
+  ctx.save()
+  for (let i = 0; i < 6; i++) {
+    const x = 1330 + i*31
+    const bend = 12 * Math.sin(2.6 * time + i)
+    const top = 489 - 23 * Math.sin(5*time + i*1.9) - (i === 3 ? 51 : 0)
+    ctx.fillStyle = i%2 ? '#ffbd46' : '#fff69d'
+    ctx.globalAlpha = .72
+    ctx.beginPath()
+    ctx.moveTo(x-13,541)
+    ctx.bezierCurveTo(x-18,512,x+4,517,x+bend,top)
+    ctx.quadraticCurveTo(x+19,510,x+12,537)
+    ctx.fill()
+  }
+  for (let i=0; i<27; i++) {
+    const phase = (seed(i*3) + time*(.26 + seed(i+43)*.29)) % 1
+    const x = 1341 + seed(i+11)*147 + Math.sin(i+time*5)*14*phase
+    const y = 547 - phase*(79 + seed(i+28)*74)
+    ctx.globalAlpha = 1-phase
+    ctx.fillStyle = '#fff7ac'
+    ctx.beginPath()
+    ctx.ellipse(x,y,1+seed(i+7)*1.8,3.7,.47*Math.sin(time+i),0,tau)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+function reedShadows(ctx: Brush, time: number) {
+  ctx.save()
+  ctx.translate(1520, 680)
+  ctx.transform(1.65, -.24, .75, .27, 0, 0)
+  ctx.translate(-1194,-373)
+  ctx.globalCompositeOperation = 'source-over'
+  bamboo(ctx,time,.2)
+  ctx.restore()
+  soft(ctx, 136,263,125,131,'#ffdf714d')
+  soft(ctx, 1536,263,125,131,'#ffdf714d')
 }

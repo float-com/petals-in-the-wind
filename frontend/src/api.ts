@@ -6,7 +6,7 @@ export type OutfitId =
   | 'default' | 'pajamas' | 'gothic' | 'techwear'
   | 'reindeer' | 'jade' | 'detective' | 'sailor'
   | 'patisserie' | 'witch' | 'neon' | 'bunny'
-export type BackgroundId = 'hall' | 'cyber' | 'greenhouse'
+export type BackgroundId = 'hall' | 'cyber' | 'greenhouse' | 'bamboo' | 'harbor' | 'snow_lodge'
 
 export interface Achievement {
   secret?: boolean

@@ -4,7 +4,7 @@ import type { BackgroundId } from './api'
 /** Placements follow the window ledge and panel in the 1672 × 941 paintings. */
 export function CottageOrnaments({ scene }: { scene: BackgroundId }) {
   const id = 'cottage' + useId().replace(/:/g, '')
-  if (scene === 'greenhouse') return null
+  if (scene !== 'hall' && scene !== 'cyber') return null
   if (scene === 'hall') {
     return <svg viewBox="0 0 106 88" className="cottage-detail censer" preserveAspectRatio="none"
       stroke="#552834" fill="none" strokeWidth="2.7" strokeLinejoin="round" strokeLinecap="round">

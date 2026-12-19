@@ -154,6 +154,18 @@ BACKGROUNDS = {
             "A perfect spot to soak up the sun while the leaves wave hello.",
         ),
     ),
+    "bamboo": (
+        LocalizedText("望舒竹月阁", "Moonlit Bamboo Pavilion"),
+        LocalizedText("竹影掠过纸灯，远山浮在云海上。", "Bamboo brushes the paper lanterns above a sea of clouds."),
+    ),
+    "harbor": (
+        LocalizedText("海灯港湾阁楼", "Lantern Harbor Loft"),
+        LocalizedText("倚着朱栏，看灯船驶过粼粼金波。", "Watch the boats slip across ripples of gold."),
+    ),
+    "snow_lodge": (
+        LocalizedText("雪夜暖阁茶寮", "Hearthside Tea Lodge"),
+        LocalizedText("松林落雪，炉火烧得正暖。", "Snow on the pines, a fire and a pot of tea."),
+    ),
 }
 
 

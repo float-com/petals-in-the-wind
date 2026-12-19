@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import type { Atmosphere, BackgroundId } from './api'
 import { CottageOrnaments } from './CottageOrnaments'
 import { paintCottage, paintDistance } from './cottageLight'
+import { cottageImage, isPanorama, panoramas } from './panoramas'
 import { windowPainter } from './windowSky'
 import './cottage-atmosphere.css'
 
@@ -31,18 +32,22 @@ const rooms = {
 }
 
 const cottageGlass = {
+  bamboo: panoramas.bamboo.glass, harbor: panoramas.harbor.glass, snow_lodge: panoramas.snow_lodge.glass,
   hall: 'M404 218 H448 V174 H1222 V218 H1267 V423 H1222 V461 H450 V423 H404 Z',
   cyber: 'M456 171H1213Q1235 293 1301 354V476H369V354Q419 289 456 171Z',
   greenhouse: 'M355 226H1317V505H355Z',
 }
 const cottageArt = {
+  bamboo: { w: 1672, h: 941, ...panoramas.bamboo },
+  harbor: { w: 1672, h: 941, ...panoramas.harbor },
+  snow_lodge: { w: 1672, h: 941, ...panoramas.snow_lodge },
   hall: { w: 1672, h: 941, split: 600, lamps: [[191, 178, 111], [1346, 178, 111]] },
   cyber: { w: 1672, h: 941, split: 586, lamps: [[112, 144, 72], [1424, 144, 72], [211, 370, 63], [1321, 370, 63]] },
   greenhouse: { w: 1672, h: 941, split: 611, lamps: [[192, 278, 85], [1344, 278, 85]] },
 }
 
 export function CottageBackdrop({ scene }: { scene: BackgroundId }) {
-  const src = '/art/cottage/' + scene + '.webp'
+  const src = cottageImage(scene)
   const room = cottageArt[scene]
   // Reuse one decoded texture. Independent masks let window reflections and
   // floor lighting follow their surfaces without affecting the woodwork.
@@ -56,18 +61,19 @@ export function CottageBackdrop({ scene }: { scene: BackgroundId }) {
 }
 
 function clipGlass(ctx: Paint, scene: BackgroundId, inCottage = false) {
-  if (inCottage) {
+  if (inCottage || isPanorama(scene)) {
     const { w, h } = cottageArt[scene]
     const area = new Path2D()
     area.addPath(new Path2D(cottageGlass[scene]), new DOMMatrix().scale(width / w, height / h))
     ctx.clip(area)
     if (scene !== 'hall') {
       const lattice = new Path2D()
-      const cols = scene === 'cyber' ? [521, 675, 835, 998, 1148] :
+      const plan = isPanorama(scene) ? panoramas[scene] : null
+      const cols = plan ? plan.columns : scene === 'cyber' ? [521, 675, 835, 998, 1148] :
         [422, 495, 577, 666, 751, 835, 919, 1002, 1088, 1173, 1250]
-      const rows = scene === 'cyber' ? [261, 355] : [303, 388]
-      const edge = scene === 'cyber' ? 7 : 4
-      const rail = scene === 'cyber' ? 5 : 4
+      const rows = plan ? plan.rows : scene === 'cyber' ? [261, 355] : [303, 388]
+      const edge = plan ? plan.edge : scene === 'cyber' ? 7 : 4
+      const rail = plan ? plan.rail : scene === 'cyber' ? 5 : 4
       let lastX = 0
       for (const x of [...cols, w]) {
         let lastY = 0
@@ -143,7 +149,10 @@ function paintLight(ctx: Paint, scene: BackgroundId, { period, weather }: Sky, c
   ctx.fillStyle = edges
   ctx.fillRect(0, 0, width, height)
   if (night || sunset) {
-    const room = cottage ? { lamps: cottageArt[scene].lamps, floor: [340, 700] } : rooms[scene]
+    const room = isPanorama(scene) ? {
+      lamps: panoramas[scene].lamps.map(([x,y,r]) => [x * width / 1672, y * height / 941, r]),
+      floor: [scene === 'snow_lodge' ? 1280 : 775, 703],
+    } : cottage ? { lamps: cottageArt[scene].lamps, floor: [340, 700] } : rooms[scene]
     // Cut through the dusk tint to let each painted lamp glow from within.
     for (const [i, [x, y, radius]] of room.lamps.entries()) {
       if (night && wet && scene === 'hall' && i > 0) {
@@ -274,7 +283,7 @@ export function WeatherLayer({ a, scene = 'hall', cottage = false }: {
     const paintSky = cottage ? windowPainter(glass, scene, sky) : undefined
     const start = performance.now()
     const paint = (now: number) => {
-      glass.clearRect(0, 0, width, 560)
+      glass.clearRect(0, 0, width, height)
       glass.save()
       const elapsed = (now - start) / 1000
       paintSky?.(elapsed)

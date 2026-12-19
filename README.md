@@ -12,6 +12,10 @@ You stop at the door of Wangsheng Hall to look at a plum blossom. By the time yo
 
 **Petals in the Wind** is a single-player 2D browser game about keeping Little Hu Tao company. Tap the floor and she’ll walk over. Tap the tea table and she’ll tell you which cup she saved for you. Play in English or Simplified Chinese on your phone or computer.
 
+## 5.8.0 · Six cottages
+
+Visit the [wardrobe](http://localhost:5173/wardrobe#backgrounds) and switch to the Moonlit Bamboo Pavilion, Lantern Harbor Loft or Hearthside Tea Lodge for free. Try the sailor outfit by the harbor or the reindeer cloak by the fire. Six new four-line scenes bring the total to 30. The sky, reflections, furnishings and wall displays appear in photos. Vite builds the paintings locally. Saves from 5.5.0 through 5.8.0 can be restored.
+
 ## 5.7.0 · Fourteen treasures
 
 Collect fourteen curios in the [cabinet](http://localhost:5173/shop#curios). Display two different items and take one on trips. Polish one exhibited item per game day for 3 mood and 4 XP. Both stands and care history travel with your save. Local restore accepts 5.5.0 through 5.7.0.
@@ -26,7 +30,7 @@ Open [Decorate](http://localhost:5173/#decorate) to place 12 of 16 furnishings a
 
 1. On the old computer, open [Diary → Save archive](http://127.0.0.1:5173/diary#save). If you used another browser or address, open the album there first to sync any browser-only photos. A card without an original keeps its metadata. Check the original count before moving.
 2. Choose **Download save archive**. Store the ZIP privately on a different device. It includes chat and photos in plain form. Keep the original ZIP intact. A digest detects damage and does not prove the sender is trustworthy.
-3. On a second installation of **5.7.0**, close other game tabs, select the file and check the date, level, counts and SHA-256. Confirm within ten minutes to replace the local game. A new preview supersedes the last one. To undo, download the latest pre-restore snapshot here and select it like any other archive.
+3. On a second installation of **5.8.0**, close other game tabs, select the file and check the date, level, counts and SHA-256. Confirm within ten minutes to replace the local game. A new preview supersedes the last one. To undo, download the latest pre-restore snapshot here and select it like any other archive.
 
 The local archive covers 36 game tables, including the diary, shared memories, story choices, furniture, curios, progress in games, receipts, favorites, both frames and available WebP originals. Account access, feedback, shared wishes, service quotas, keys, generated audio, unsent taps and device-only preferences stay outside it. AI and speech opt-ins reset in the restoring tab. Invite games use the [server backup procedure](deploy/README.md).
 
@@ -56,7 +60,7 @@ Open [Chat](http://localhost:5173/chat) and tap **Local only** to see the option
 
 ## 5.1.0 · Keeper of Curios
 
-Browse the [cabinet](http://localhost:5173/shop#curios) or [curio album](http://localhost:5173/collection#curios). Display two of fourteen pieces in all three cottages and pick one to take on walks or to the arcade. Tap the shelf at night to wake the red butterflies. Collect any seven for 35 coins and a title. Your existing stamp book stays intact.
+Browse the [cabinet](http://localhost:5173/shop#curios) or [curio album](http://localhost:5173/collection#curios). Display two of fourteen pieces in all six cottages and pick one to take on walks or to the arcade. Tap the shelf at night to wake the red butterflies. Collect any seven for 35 coins and a title. Your existing stamp book stays intact.
 
 ## v5.0.0 release highlights and verification
 
@@ -91,12 +95,12 @@ The prettier cup is yours. For Wisp, Hu Tao slips into her starry dress and ligh
 
 ![Hu Tao reading with Wisp in the new parlor, captured in-game](docs/screenshots/cottage-reading-zh.png)
 
-Pull back to see the whole cottage. Hu Tao can fetch a book, settle into her chair, or leave the tea to cool while she watches the window. Wisp follows along, and 24 four-line scenes respond to the weather, time, furniture, study breaks, framed photos, bouquets, level-five Wisp and outfits.
+Pull back to see the whole cottage. Hu Tao can fetch a book, settle into her chair, or leave the tea to cool while she watches the window. Wisp follows along, and 30 four-line scenes respond to the weather, time, furniture, study breaks, framed photos, bouquets, level-five Wisp and outfits.
 
 Leave the [room](http://localhost:5173/) open after the welcome. With the tea table out, the first little scene can start in about a minute. Take over at any time. After ten quiet seconds, she’ll go back to her own plans.
 
 - All twelve outfits have six transparent walking frames and three new poses for sitting, lying down and sipping tea. Tap the floor to guide her around the furniture.
-- The Plum Quilt Bed, Cushioned Chair and Round Tea Table come free with every save. The game places them where there is room, and you can move or store them in **Decorate**. Up to twelve pieces share a layout across all three themes.
+- The Plum Quilt Bed, Cushioned Chair and Round Tea Table come free with every save. The game places them where there is room, and you can move or store them in **Decorate**. Up to twelve pieces share a layout across all six themes.
 - The main story and all three side stories play automatically at 1×, 1.5× or 2×. Choose the replies yourself. The reader saves the ending or claims the first-time reward, then opens the next unlocked chapter in the same series.
 
 ## 3.0 · A life of her own
@@ -113,7 +117,7 @@ Once the game is running, open [Home in the Rain](http://localhost:5173/#rainy-n
 
 ## Quick start
 
-**Windows companion** · The [launcher](scripts/Start-Companion.ps1) checks the local Docker engine and Compose, starts PostgreSQL 16, waits for the backend to run `alembic upgrade head`, then verifies the database, migration and game mode. It uses the standard `hutao` project and the same saves as the default Compose setup. Back up existing data before upgrading. If your old save uses a custom project, back it up, upgrade that project to 5.7.0 and export the ZIP from there before switching. Stop Vite if it occupies port 5173.
+**Windows companion** · The [launcher](scripts/Start-Companion.ps1) checks the local Docker engine and Compose, starts PostgreSQL 16, waits for the backend to run `alembic upgrade head`, then verifies the database, migration and game mode. It uses the standard `hutao` project and the same saves as the default Compose setup. Back up existing data before upgrading. If your old save uses a custom project, back it up, upgrade that project to 5.8.0 and export the ZIP from there before switching. Stop Vite if it occupies port 5173.
 
 ```powershell
 .\Start-Companion.cmd -CheckOnly
@@ -191,7 +195,7 @@ Choose **Fireflies** on the [story shelf](http://localhost:5173/story). Follow t
 
 ### 4.0.0 · Framed photos, window skies and bouquets
 
-Pick up to two photos in the album. Hang them by the window or on the beam. Frames move clear of the lantern. Open a frame to enlarge or remove it. Removing a frame is free, with up to 24 other changes per game day. The shutter includes the flowers, pictures and the current sky across all three cottages.
+Pick up to two photos in the album. Hang them by the window or on the beam. Frames move clear of the lantern. Open a frame to enlarge or remove it. Removing a frame is free, with up to 24 other changes per game day. The shutter includes the flowers, pictures and the current sky across all six cottages.
 
 Water during one, two or three growing stages for a 20%, 45% or 80% chance of an extra blossom at full bloom. Up to three rare blossoms a day, 75% snow and 25% gilt ink. Tie one blossom of each of two colors. Display one bouquet on a placed table or give it to Hu Tao once a day for +5 mood and +3 bond. The flower bench records the first gift date for each pair.
 
@@ -278,7 +282,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 - Feed, pet, play, chat or rest. Mood, fullness, energy and bond range from 0 to 100. The first three drop each hour. Bond falls by one for every six hours without interaction. The game accounts for time away.
 - Check in for 100 coins. Each extra consecutive day adds 10, up to a 50-coin bonus. Each 100 XP earns a level and unlocks more dialogue.
 - In **Wardrobe**, tap a portrait to try its five poses for free. Your current outfit stays on. Christmas Reindeer costs 100 coins at level 1. The red Christmas Outfit has its own poses and costs 260 coins at level 3. [See all twelve outfits](docs/screenshots/wardrobe-twelve.jpg).
-- Walk by tapping the floor or using the arrow keys or WASD. Tap Hu Tao for a reaction. In **Decorate**, drag or nudge furniture, flip it, reset it or put it away. Up to twelve pieces keep their positions across three themes.
+- Walk by tapping the floor or using the arrow keys or WASD. Tap Hu Tao for a reaction. In **Decorate**, drag or nudge furniture, flip it, reset it or put it away. Up to twelve pieces keep their positions across six themes.
 - Buy food, gifts, ingredients and furniture in **Shop**. Choose a snack when feeding her or give a gift in the shop. Pick an outcome in each day’s event. The journal fills in missed dates when you return.
 - Ghost Catch and Plum Blossom Pick last 30 seconds, with a one-hour cooldown for Ghost Catch. Daily limits are five rounds each for these two games and Plum Blossom Pairs, ten hands of Rock, Paper, Scissors, and three rounds each for Lantern Rhythm and Wisp Merge. Three quests arrive at midnight. Follow a task to its destination and claim 20–50 coins when you finish it.
 - Reach 20, 50 and 80 bond to open the first three chapters. Each awards 50 coins and 5 XP on the first read. Reread unlocked chapters at any time.
@@ -479,6 +483,10 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 
 [看 15 秒实机演示](#a-light-for-wisp) · 从茶桌走到灯下，小胡桃还抽空换了条缀满星星的裙子。
 
+### 5.8.0 · 六间全景小屋
+
+到[换装页](http://localhost:5173/wardrobe#backgrounds)免费切换望舒竹月阁、海灯港湾阁楼和雪夜暖阁茶寮。穿上海风来信去港口，或换上圣诞小鹿守着壁炉。新增六段四句小剧场，共 30 段。窗外天色、灯光、家具与陈列都会被拍进相册。Vite 在本地生成画稿，可恢复 5.5.0 至 5.8.0 的单机存档包。
+
 ### 5.7.0 · 藏兵珍玩阁与拂尘拭光
 
 在[奇物图鉴](http://localhost:5173/collection#curios)挑选十四件藏品，两个展架各放一件，还可独立选择一件随行。每天选一件展品养护，心情 +3、经验 +4。装修方案会保存双展位，单机包包含养护记录，可导入 5.5.0 至 5.7.0 的存档。
@@ -493,7 +501,7 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 
 1. 在旧电脑打开[成长日记 → 单机存档](http://127.0.0.1:5173/diary#save)。曾换过浏览器或访问地址的玩家，先用原浏览器和原地址打开相册，同步只存在浏览器里的照片。缺图的照片卡会保留记录，换机前请核对原图数。
 2. 点「下载完整存档包」，把 ZIP 另存到安全的设备上。聊天和照片都没有加密，请勿公开分享。请保持原包完整，摘要能发现文件损坏，无法鉴别文件来源。
-3. 新电脑安装同一版 **5.7.0**，关闭其他游戏窗口，选择存档包。核对时间、等级、条数和 SHA-256，十分钟内勾选确认后替换本机进度。重新选包会使上次确认失效。要撤销恢复，请下载最近一次恢复前快照，再按相同步骤导入。
+3. 新电脑安装 **5.8.0**，关闭其他游戏窗口，选择存档包。核对时间、等级、条数和 SHA-256，十分钟内勾选确认后替换本机进度。重新选包会使上次确认失效。要撤销恢复，请下载最近一次恢复前快照，再按相同步骤导入。
 
 存档包含 36 张游戏表，覆盖养成、日记、共同回忆、聊天、剧情分支、家具、奇物、小游戏、消费回执、相册星标、左右相框和可用 WebP 原图。账号与会话、反馈、公共祈愿、服务额度、密钥、语音缓存、尚未提交的点击和浏览器偏好均留在原处。恢复后本标签页需要重新开启 AI 或语音。好友模式请用[服务器备份与恢复流程](deploy/README.md)。
 
@@ -523,7 +531,7 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 
 ### 5.1.0 · 往生堂奇物武器架
 
-从[商店](http://localhost:5173/shop#curios)或[图鉴](http://localhost:5173/collection#curios)挑选十四件奇物。展架两件，随行一件，三间小屋共用。入夜触碰护摩之杖会唤起红蝶。任意七件奖励 35 金币和称谓，原有纪念印进度不变。
+从[商店](http://localhost:5173/shop#curios)或[图鉴](http://localhost:5173/collection#curios)挑选十四件奇物。展架两件，随行一件，六间小屋共用。入夜触碰护摩之杖会唤起红蝶。任意七件奖励 35 金币和称谓，原有纪念印进度不变。
 
 ### v5.0.0 完整特刊与验收总结
 
@@ -556,12 +564,12 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 
 ![小胡桃和阿飘一起看书 · 3.1 实机画面](docs/screenshots/cottage-reading-zh.png)
 
-镜头拉远，整间屋子都看得见。小胡桃取了书，找张椅子坐下。茶还热着，她已经走到窗边去看雨了。阿飘也跟过去，屋里的 24 段小剧场会随天气、时段、家具、自习、挂画、花束、阿飘 5 级和服装上演。
+镜头拉远，整间屋子都看得见。小胡桃取了书，找张椅子坐下。茶还热着，她已经走到窗边去看雨了。阿飘也跟过去，屋里的 30 段小剧场会随天气、时段、家具、自习、挂画、花束、阿飘 5 级和服装上演。
 
 [回到房间](http://localhost:5173/)，摆好茶几。迎接结束后等半分钟到一分钟，就有机会遇上第一场小剧场。随时可以接管角色，闲下来十秒钟，她又会自己找点事做。
 
 - 十二套衣服各有六帧透明走路动作，以及坐下、躺下、喝茶三个新姿势。点一下地面，她会绕过挡路的家具走过去。
-- 梅纹小床、软垫椅和圆茶几随存档免费赠送，有空位就自动摆好。在「装饰」里可以移动或收回，三个场景共用同一份布局，最多摆十二件。
+- 梅纹小床、软垫椅和圆茶几随存档免费赠送，有空位就自动摆好。在「装饰」里可以移动或收回，六个场景共用同一份布局，最多摆十二件。
 - 主线和三部外传默认自动播放，可选 1×、1.5× 或 2×，遇到分支等你选。读完自动保存或领取首次奖励，再续播同系列已解锁的下一章。
 
 ## 3.0 · 她也有自己的生活
@@ -580,7 +588,7 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 
 ## 本地启动
 
-**Windows 桌面伴侣**　[启动脚本](scripts/Start-Companion.ps1)检查本机 Docker 引擎和 Compose，启动 PostgreSQL 16，等待后端执行 `alembic upgrade head`，再检查数据库、迁移版本与单机模式。沿用默认 `hutao` 项目和原 Compose 存档。升级前请备份存档。若以前自定义过项目名，请先备份，再在原项目升级到 5.7.0 并导出 ZIP，之后再切换。5173 已被 Vite 占用时，可先停止 Vite。
+**Windows 桌面伴侣**　[启动脚本](scripts/Start-Companion.ps1)检查本机 Docker 引擎和 Compose，启动 PostgreSQL 16，等待后端执行 `alembic upgrade head`，再检查数据库、迁移版本与单机模式。沿用默认 `hutao` 项目和原 Compose 存档。升级前请备份存档。若以前自定义过项目名，请先备份，再在原项目升级到 5.8.0 并导出 ZIP，之后再切换。5173 已被 Vite 占用时，可先停止 Vite。
 
 ```powershell
 .\Start-Companion.cmd -CheckOnly
@@ -658,7 +666,7 @@ npm run dev
 
 ### 4.0.0 · 小屋相框、窗外天色与花艺台
 
-从相册选最多两张照片，挂到窗两侧或横梁下。相框自动避开灯笼，点击可放大或摘下。每天最多换挂 24 次，单独摘下不限次。三间小屋拍照都会收进花束、挂画与窗外当时的天色。
+从相册选最多两张照片，挂到窗两侧或横梁下。相框自动避开灯笼，点击可放大或摘下。每天最多换挂 24 次，单独摘下不限次。六间小屋拍照都会收进花束、挂画与窗外当时的天色。
 
 在 1、2、3 个生长阶段浇水，盛开采收多得一朵稀有花的概率为 20%、45%、80%，每天最多 3 朵，其中雪白梅占 75%、金边墨梅占 25%。两种花色各用一朵扎成花束，一次保留一束。可摆在已放好的木桌或茶几上，每天可送一束给小胡桃，心情 +5、亲密度 +3。花艺台记录各配色首次赠送的日期。
 
@@ -743,7 +751,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 
 - 投喂、摸头、玩耍、聊天或休息。心情、饱食度、精力和亲密度都在 0–100 之间。前三项每小时自然下降，亲密度每连续 6 小时未互动下降 1 点。回来时会补算离线变化。
 - 每日签到给 100 金币，连续签到每天多送 10 金币，额外奖励上限为 50 金币。每满 100 经验升一级，升级也会解锁新台词。圣诞小鹿从 1 级起可用 100 金币购买，红色圣诞装从 3 级起可用 260 金币购买。全部服装的等级和价格见[换装与场景](功能清单.md#8-换装与场景)。
-- 点地面或用方向键、WASD 走动，点角色听她说话。十二套衣服各有五个专属动作。打开「装饰」可以拖动家具、用方向键微调、翻转、还原或收回。最多十二件家具的位置和朝向会在三个场景间保留。
+- 点地面或用方向键、WASD 走动，点角色听她说话。十二套衣服各有五个专属动作。打开「装饰」可以拖动家具、用方向键微调、翻转、还原或收回。最多十二件家具的位置和朝向会在六个场景间保留。
 - 去商店买食材、食物、礼物和家具。投喂时可选背包里的点心，礼物在商店送出。每天首次进入会遇到一件小插曲，选定后当天可回看结果，成长日记会补记错过的日期。
 - 抓小幽灵和梅花收集每局 30 秒，抓小幽灵另有 1 小时冷却。这两款游戏和翻翻乐每天各 5 局，猜拳每天 10 手，节拍灯笼和幽幽合合成每天各 3 局。每日零点更换 3 项任务，可点「去完成」直达对应位置，每项完成后可领取 20–50 金币。
 - 亲密度达到 20、50、80 时分别解锁前三章。首次读完每章可领 50 金币和 5 经验，已解锁的章节可以随时重读。

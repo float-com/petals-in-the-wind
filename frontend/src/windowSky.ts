@@ -5,7 +5,10 @@ type Time = Pick<Atmosphere, 'weather' | 'period'>
 
 // Positions in the 1672 × 941 painting space, centred in a single pane.
 // Keep the hall's existing painted halo behind our new sun and moon.
+import { panoramas } from './panoramas.ts'
+
 const windows = {
+  bamboo: panoramas.bamboo.sky, harbor: panoramas.harbor.sky, snow_lodge: panoramas.snow_lodge.sky,
   hall: { x: 1010, y: 250, r: 38, top: 174, horizon: 408 },
   cyber: { x: 755, y: 215, r: 28, top: 171, horizon: 405 },
   greenhouse: { x: 877, y: 265, r: 23, top: 226, horizon: 449 },
@@ -55,11 +58,11 @@ export function windowPainter(ctx: Brush, scene: BackgroundId, { period, weather
     ctx.save()
     ctx.scale(1536 / 1672, 1024 / 941)
     ctx.fillStyle = sky
-    ctx.fillRect(320, top - 3, 1060, horizon - top + 5)
+    ctx.fillRect(150, top - 3, 1330, horizon - top + 5)
     if (overcast) {
       ctx.globalAlpha = density * .78
       ctx.fillStyle = mist
-      ctx.fillRect(320, top - 3, 1060, horizon - top + 5)
+      ctx.fillRect(150, top - 3, 1330, horizon - top + 5)
     }
     if (night) {
       ctx.fillStyle = '#fff0c0'

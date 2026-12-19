@@ -14,6 +14,42 @@ type Tale = {
 
 // These are domestic vignettes, so none may award a chapter, a gift or a meal.
 export const tales: Tale[] = [
+  { id: 'echo', title: ['隔竹和诗', 'The bamboo reply'], when: r => r.scene === 'bamboo', beats: [
+    [['竹林那头有人在和诗。', 'Someone beyond the bamboo is answering my verse.'], 'window', undefined, 'follow'],
+    [['我说「山有月」，它说「沙沙沙」。', 'I say “Moon over the hill.” It says “Shh, shh, shh.”'], 'glance', undefined, 'peek'],
+    [['换你来，念一句短的。', 'Your turn. A short line, please.'], 'reach', undefined, 'orbit'],
+    [['听！这回有两片叶子在鼓掌。', 'Hear that? Two leaves are clapping for you.'], 'welcome', undefined, 'follow'],
+  ] },
+  { id: 'cloud_sea', title: ['云上的渡口', 'A ferry in the clouds'], when: r => r.scene === 'bamboo', beats: [
+    [['云海涨潮啦，赶紧把鞋脱了。', 'The cloud tide’s coming in. Shoes off!'], 'tiptoe', undefined, 'follow'],
+    [['拿一片落叶做船。', 'This leaf can be our ferry.'], 'reach', undefined, 'peek'],
+    [['{ghost}，你来掌舵。', 'Take the helm, {ghost}.'], 'glance', undefined, 'orbit'],
+    [['靠岸喽。终点是你的肩膀。', 'All ashore! Our last stop is your shoulder.'], 'welcome', undefined, 'follow'],
+  ] },
+  { id: 'homeward', title: ['最后一盏灯', 'One light left'], when: r => r.scene === 'harbor', beats: [
+    [['我给每条回港的船都点了灯。', 'I lit a lantern for every boat coming home.'], 'window', undefined, 'follow'],
+    [['怎么还剩一盏？', 'Why is there one left?'], 'glance', undefined, 'peek'],
+    [['噢，原来是给你的。', 'Oh! This one’s yours.'], 'reach', undefined, 'orbit'],
+    [['把它挂高些，你就能看见家。', 'I’ll hang it high so you can find your way home.'], 'tiptoe', undefined, 'follow'],
+  ] },
+  { id: 'waves', title: ['碎金一袋', 'A pocket of gold'], when: r => r.scene === 'harbor', beats: [
+    [['水面碎金这么多，捞一袋好不好？', 'What if we scooped up some of that gold on the water?'], 'glance', undefined, 'follow'],
+    [['借我一只小碗。', 'Lend me a little bowl.'], 'reach', undefined, 'peek'],
+    [['咦，只剩半碗星星。', 'Hmm. Half a bowl of stars.'], 'window', undefined, 'orbit'],
+    [['那就分你一半，放进梦里。', 'Half for you. Save them for your dreams.'], 'welcome', undefined, 'follow'],
+  ] },
+  { id: 'snowman', title: ['雪人的围巾', 'A scarf for the snowman'], when: r => r.scene === 'snow_lodge', beats: [
+    [['窗外那棵松树，像不像个雪人？', 'Doesn’t that pine outside look like a snowman?'], 'window', undefined, 'follow'],
+    [['要不要借它一条围巾？', 'Should we lend it a scarf?'], 'glance', undefined, 'peek'],
+    [['一阵风就把围巾系好了。', 'One gust tied the knot for us.'], 'tiptoe', undefined, 'orbit'],
+    [['红彤彤的，原来是两只小鸟。', 'It’s bright red. Oh, it’s a pair of birds!'], 'welcome', undefined, 'follow'],
+  ] },
+  { id: 'crackle', title: ['炉火传话', 'A word from the fire'], when: r => r.scene === 'snow_lodge', beats: [
+    [['炉火噼啪响，像在叫谁。', 'The fire’s crackling. Is it calling someone?'], 'glance', undefined, 'follow'],
+    [['等我把茶杯挪近点。', 'Let me move my cup a little closer.'], 'reach', undefined, 'peek'],
+    [['一声是「冷」，两声是「快喝」。', 'One pop means “cold.” Two mean “drink up.”'], 'sip', undefined, 'orbit'],
+    [['第三声我听懂啦，「再坐一会」。', 'I know the third one. “Stay a little longer.”'], 'sit', undefined, 'follow'],
+  ] },
   { id: 'bookmark', title: ['阿飘书签', 'A Very Floaty Bookmark'], needs: ['bookshelf', 'chair'], beats: [
     [['这本怪谈可吓人了。', 'This ghost story is terrifying.'], 'window', 'bookshelf', 'hide'],
     [['咦，怎么有一页自己飘起来了？', 'Wait. Why is this page floating?'], 'read', 'chair', 'follow'],

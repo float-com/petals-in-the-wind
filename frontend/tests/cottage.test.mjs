@@ -82,10 +82,10 @@ test('ground fixtures overlap only when their footprints intersect and stay appr
   assert.deepEqual(dock({ ...bed, flipped: true }), { x: 34, y: 75 })
 })
 
-test('twenty-four bilingual tales have timed lines and respect their scene, weather, time, and memory conditions', () => {
+test('thirty bilingual tales have timed lines and respect their scene, weather, time, and memory conditions', () => {
   const selectable = (ctx = context, away = 0, seen = []) => eligibleTales(ctx, away, seen).map(tale => tale.id)
-  assert.equal(tales.length, 24)
-  assert.equal(new Set(tales.map(tale => tale.id)).size, 24)
+  assert.equal(tales.length, 30)
+  assert.equal(new Set(tales.map(tale => tale.id)).size, 30)
   assert.deepEqual(selectable(), ['bookmark', 'grow', 'cup'])
   assert.deepEqual(selectable({ ...context, furniture: [] }), [])
   assert.deepEqual(selectable(context, 0, ['bookmark']), ['grow', 'cup'])
@@ -97,6 +97,12 @@ test('twenty-four bilingual tales have timed lines and respect their scene, weat
     ['drops', { atmosphere: { period: 'morning', weather: 'rain' } }, 0],
     ['unsent', { stats: { ...context.stats, intimacy: 70 } }, 0],
     ['petal', { scene: 'greenhouse' }, 0],
+    ['echo', { scene: 'bamboo' }, 0],
+    ['cloud_sea', { scene: 'bamboo' }, 0],
+    ['homeward', { scene: 'harbor' }, 0],
+    ['waves', { scene: 'harbor' }, 0],
+    ['snowman', { scene: 'snow_lodge' }, 0],
+    ['crackle', { scene: 'snow_lodge' }, 0],
     ['stars', { scene: 'cyber' }, 0],
     ['return', {}, 180],
     ['rest-eyes', { justStudied: true }, 0], ['frame', { framed: true }, 0],

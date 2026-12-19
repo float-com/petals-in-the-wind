@@ -1,3 +1,4 @@
+import { cottageImage } from './panoramas'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { BookOpen, Pause, Play, RotateCcw, Expand, PictureInPicture2 } from 'lucide-react'
@@ -92,7 +93,7 @@ export function Study({ game, close, ghostLevel = 1 }: { game: GameControls; clo
     <div className="study-page">
       <h2 id="study-title"><BookOpen size={20}/>{text.title}</h2>
       <div className="study-window">
-        <img src={'/art/cottage/' + (game.character?.background ?? 'hall') + '.webp'} alt="" />
+        <img src={cottageImage(game.character?.background ?? 'hall')} alt="" />
         <CharacterArt className="study-actor" outfit={game.character?.outfit} action={done ? 'welcome' : writing ? 'write' : 'read'}/>
         <Wisp level={ghostLevel} act={act} />
       </div>

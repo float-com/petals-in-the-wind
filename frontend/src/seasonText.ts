@@ -51,6 +51,12 @@ export const fortunes = [
 
 const neonEnd = pair('Wisp caught the last pixel. It’s purring in my headphones!', '阿飘叼走了最后一颗像素。听，耳机里有呼噜声！')
 export const scenes: Record<string, Line[]> = {
+  jade_leaves: [pair('My sleeve just sprouted a bamboo leaf.', '快看，袖口长出了一片竹叶。'), pair('It swims away when I fold the parasol!', '伞一收，它又游到窗外啦！')],
+  moon_path: [pair('The moon left a path along the bamboo.', '月亮在竹枝上铺了条小路。'), pair('A rabbit with long ears could hop all the way home.', '长耳朵兔子能沿着它蹦回家。')],
+  harbor_mail: [pair('A gull delivered my letter to the pier.', '海鸥把我的信送到了栈桥。'), pair('The captain signed with an anchor.', '船长用一只小船锚签了名。')],
+  cargo: [pair('One crate on the pier keeps glowing.', '码头有一只箱子在发光。'), pair('Case closed. A lantern caught in a net!', '破案啦，渔网里兜了盏霄灯！')],
+  pines: [pair('My sleigh bells woke the snowy pines.', '鹿铃把雪松摇醒啦。'), pair('They shook a little snow onto my nose.', '它们抖了点雪，还落到了我鼻尖。')],
+  cocoa: [pair('I warmed our mugs by the fire.', '两只杯子都在炉边烘暖了。'), pair('The cocoa has a little blanket of foam.', '瞧，可可也盖上了奶泡小被子。')],
   lotus: [pair('Rain on the greenhouse roof, rain on my jade umbrella. Two different tunes!', '温室顶上一阵雨，碧荷伞上一阵雨，居然是两个调儿！'), pair('Lean closer. The tiny third beat is a bud opening.', '耳朵凑过来。第三声轻轻的，是花苞开啦。')],
   rabbit: [pair('A little snow rabbit followed me into the parlor.', '一只小雪兔跟着我跑进了往生堂。'), pair('Oh! That’s my other slipper. No wonder one foot is cold.', '哎呀，是我另一只拖鞋。难怪一只脚凉飕飕的。')],
   sail: [pair('The sun made a whole sea of green under this glass roof.', '阳光把温室里的叶子连成了一大片海。'), pair('Sailor’s orders! Our first port is the plum garden.', '听水手号令！第一站，梅花园。')],

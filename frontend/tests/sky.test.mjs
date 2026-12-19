@@ -39,11 +39,11 @@ function canvas() {
   return { brush, log, depth: () => depth }
 }
 
-test('all 60 window views restore canvas state and separate clouds, rays, stars and crescent', t => {
+test('all 120 window views restore canvas state and separate clouds, rays, stars and crescent', t => {
   globalThis.Path2D = class { constructor(d) { this.d = d } }
   t.after(() => { delete globalThis.Path2D })
   const anchors = new Set()
-  for (const scene of ['hall', 'cyber', 'greenhouse']) {
+  for (const scene of ['hall', 'cyber', 'greenhouse', 'bamboo', 'harbor', 'snow_lodge']) {
     const colors = new Set()
     for (const period of ['morning', 'afternoon', 'evening', 'late']) {
       for (const weather of ['sun', 'cloud', 'rain', 'snow', 'petals']) {
@@ -75,5 +75,31 @@ test('all 60 window views restore canvas state and separate clouds, rays, stars 
     }
     assert.equal(colors.size, 4)
   }
-  assert.equal(anchors.size, 3)
+  assert.equal(anchors.size, 6)
+})
+
+test('panoramas embed every reference locally and share the camera and weather geometry', async () => {
+  const { paintPanorama } = await import('../src/art/panoramaArt.ts')
+  const { newRooms, panoramas, cottageImage } = await import('../src/panoramas.ts')
+  assert.deepEqual(newRooms, ['bamboo', 'harbor', 'snow_lodge'])
+  const glass = new Set()
+  for (const scene of newRooms) {
+    assert.equal(cottageImage(scene), '/art/cottage/' + scene + '.svg')
+    const painting = paintPanorama(scene)
+    assert.match(painting, /viewBox="0 0 1672 941"/)
+    assert.doesNotMatch(painting, /NaN|undefined|Infinity|<script|<image|href="[^#]/i)
+    const ids = [...painting.matchAll(/ id="([^"]+)"/g)].map(m => m[1])
+    assert.equal(new Set(ids).size, ids.length)
+    for (const [, id] of painting.matchAll(/(?:url\(#|href="#)([\w-]+)/g)) {
+      assert.ok(ids.includes(id), scene + ' missing ' + id)
+    }
+    const profile = panoramas[scene]
+    assert.equal(profile.split, 602)
+    assert.ok(painting.includes('<clipPath id="panes"><path d="' + profile.glass + '"/>'))
+    glass.add(profile.glass)
+    for (const [x, y, radius] of profile.lamps) {
+      assert.ok(x > 0 && x < 1672 && y > 0 && y < profile.split && radius > 0)
+    }
+  }
+  assert.equal(glass.size, 3)
 })

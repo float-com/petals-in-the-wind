@@ -1,3 +1,4 @@
+import { cottageImage } from '../panoramas'
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { OutfitId } from '../api'
 import { useLanguage } from '../i18n'
@@ -14,6 +15,7 @@ export const backgrounds = {
   hall: '/art/rooms/hall.webp',
   cyber: '/art/rooms/cyber.webp',
   greenhouse: '/art/rooms/greenhouse.webp',
+  bamboo: cottageImage('bamboo'), harbor: cottageImage('harbor'), snow_lodge: cottageImage('snow_lodge'),
 }
 
 export type CharacterPose = 'idle' | 'wave' | 'heart' | 'shy' | 'sleep'

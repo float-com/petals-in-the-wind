@@ -41,6 +41,22 @@ class WardrobeTests(unittest.TestCase):
             character.level = level
             character.coins = 3000
 
+    def test_six_free_rooms_and_hidden_outfit_pairs(self):
+        rooms = wardrobe.get_outfits("en").backgrounds
+        self.assertEqual(len(rooms), 6)
+        self.assertEqual(len(set(x.name for x in rooms)), 6)
+        keys = []
+        for room, pair in (("bamboo", ["jade", "bunny"]), ("harbor", ["sailor", "detective"]),
+                           ("snow_lodge", ["pajamas", "reindeer"])):
+            before = game.get_character("zh")
+            result = wardrobe.equip(EquipRequest(background=room), "en")
+            self.assertEqual((result.background, result.coins), (room, before.coins))
+            for outfit in pair:
+                result.outfit = outfit
+                keys.append(v2progress.seasonal_scene(result, "rain", "morning"))
+        self.assertEqual(len(set(keys)), 6)
+        self.assertNotIn(None, keys)
+
     def test_catalog_and_collection_agree_in_both_languages(self):
         en = wardrobe.get_outfits("en").outfits
         zh = wardrobe.get_outfits("zh").outfits

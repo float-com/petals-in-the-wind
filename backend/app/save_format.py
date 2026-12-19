@@ -11,9 +11,9 @@ from zipfile import ZIP_STORED, ZipFile
 
 from .photo_store import IMAGE_LIMIT, PLAYER_LIMIT, validate_webp
 
-VERSION = "5.7.0"
+VERSION = "5.8.0"
 SCHEMA = "0023"
-SUPPORTED = {"5.5.0": "0021", "5.6.0": "0022", VERSION: SCHEMA}
+SUPPORTED = {"5.5.0": "0021", "5.6.0": "0022", "5.7.0": "0023", VERSION: SCHEMA}
 FORMAT = "petals-local-1"
 MAX_IMAGES = 4096
 STATE_LIMIT = 16 * IMAGE_LIMIT

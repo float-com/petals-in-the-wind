@@ -126,6 +126,11 @@ def day_gift(day):
 
 
 def seasonal_scene(character, weather, period):
+    special = {("jade", "bamboo"): "jade_leaves", ("sailor", "harbor"): "harbor_mail",
+               ("reindeer", "snow_lodge"): "pines", ("bunny", "bamboo"): "moon_path",
+               ("detective", "harbor"): "cargo", ("pajamas", "snow_lodge"): "cocoa"}
+    if key := special.get((character.outfit, character.background)):
+        return key
     if (character.outfit, character.background) == ("neon", "cyber") and period in ("evening", "late"):
         return "neon_" + weather
     return {

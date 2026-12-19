@@ -22,8 +22,8 @@ const en = {
   room: {
     title: 'Hu Tao’s Room',
     welcome: 'Come on in! Little Hu Tao’s been waiting for you.',
-    shortScenes: { hall: 'Wangsheng', cyber: 'Cyberpunk', greenhouse: 'Greenhouse' },
-    sceneNames: { hall: 'Wangsheng Hall', cyber: 'Cyberpunk Night', greenhouse: 'Sunny Greenhouse' },
+    shortScenes: { hall: 'Wangsheng', cyber: 'Cyberpunk', greenhouse: 'Greenhouse', bamboo: 'Bamboo', harbor: 'Harbor', snow_lodge: 'Lodge' },
+    sceneNames: { hall: 'Wangsheng Hall', cyber: 'Cyberpunk Night', greenhouse: 'Sunny Greenhouse', bamboo: 'Moonlit Bamboo Pavilion', harbor: 'Lantern Harbor Loft', snow_lodge: 'Hearthside Tea Lodge' },
     sceneLabel: (scene: string) => `Little Hu Tao’s room · ${scene}`,
     tap: 'Tap Little Hu Tao',
     changeBackground: 'Change the room background',
@@ -127,8 +127,8 @@ const zh: Copy = {
   room: {
     title: '养成房间',
     welcome: '进来坐呀，小胡桃等你好久啦。',
-    shortScenes: { hall: '往生堂', cyber: '赛博夜景', greenhouse: '阳光温室' },
-    sceneNames: { hall: '往生堂', cyber: '赛博朋克城市夜景', greenhouse: '阳光温室' },
+    shortScenes: { hall: '往生堂', cyber: '赛博夜景', greenhouse: '阳光温室', bamboo: '竹月阁', harbor: '海灯港', snow_lodge: '暖阁' },
+    sceneNames: { hall: '往生堂', cyber: '赛博朋克城市夜景', greenhouse: '阳光温室', bamboo: '望舒竹月阁', harbor: '海灯港湾阁楼', snow_lodge: '雪夜暖阁茶寮' },
     sceneLabel: scene => `小胡桃的房间 · ${scene}`,
     tap: '点一点小胡桃',
     changeBackground: '更换房间背景',

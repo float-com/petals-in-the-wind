@@ -11,8 +11,9 @@ from zipfile import ZIP_STORED, ZipFile
 
 from .photo_store import IMAGE_LIMIT, PLAYER_LIMIT, validate_webp
 
-VERSION = "5.5.0"
-SCHEMA = "0021"
+VERSION = "5.6.0"
+SCHEMA = "0022"
+SUPPORTED = {"5.5.0": "0021", VERSION: SCHEMA}
 FORMAT = "petals-local-1"
 MAX_IMAGES = 4096
 STATE_LIMIT = 16 * IMAGE_LIMIT
@@ -135,14 +136,18 @@ def read_package(stream, locale, validate):
         require(cursor == end and {"manifest.json", "save.json"} <= names)
         manifest = decode(package.read("manifest.json"))
         require(manifest.keys() == {"format", "version", "schema", "created_at", "files"})
-        require((manifest["format"], manifest["version"], manifest["schema"]) ==
-                (FORMAT, VERSION, SCHEMA))
+        version = manifest["version"]
+        require(manifest["format"] == FORMAT and version in SUPPORTED and SUPPORTED[version] == manifest["schema"])
         require(datetime.fromisoformat(manifest["created_at"]).tzinfo is not None)
         hashes = manifest["files"]
         require(isinstance(hashes, dict) and hashes.keys() == names - {"manifest.json"})
         data = package.read("save.json")
         require(digest(data) == hashes["save.json"])
         state = decode(data)
+        # Verify the original bytes first. Upgrade only known predecessor shapes in memory.
+        if version == "5.5.0":
+            require("room_presets" not in state)
+            state["room_presets"] = []
         validate(state)
         cards = {row["id"] for row in state["photos"] if not row["deleted"]}
         require(photos.keys() <= cards)
@@ -151,7 +156,7 @@ def read_package(stream, locale, validate):
             require(digest(image) == hashes[name])
             validate_webp(image, locale)
         return state, photos, {
-            "version": VERSION, "created_at": manifest["created_at"],
+            "version": version, "created_at": manifest["created_at"],
             "level": state["character"][0]["level"], "diaries": len(state["diary"]),
             "chats": len(state["chats"]), "photos": len(cards), "originals": len(photos),
         }

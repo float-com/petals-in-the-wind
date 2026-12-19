@@ -42,7 +42,7 @@ export const outfitCollages: Partial<Record<OutfitId, string>> = {
 
 export type ItemType = 'food' | 'gift' | 'furniture' | 'ingredient'
 export type Effect = 'hunger' | 'mood' | 'intimacy'
-export type FurnitureCode = 'wooden_table' | 'red_lantern' | 'plum_bonsai' | 'bookshelf' | 'rug' | 'bed' | 'chair' | 'tea_table'
+export type FurnitureCode = import('./art/WorkshopArt').WorkshopCode | 'wooden_table' | 'red_lantern' | 'plum_bonsai' | 'bookshelf' | 'rug' | 'bed' | 'chair' | 'tea_table'
 
 export function furnitureImage(code: string) {
   return '/assets/furniture/' + code + '.webp'
@@ -71,7 +71,9 @@ export interface Furniture {
   placement: { x: number; y: number; min_x: number; max_x: number; min_y: number; max_y: number }
 }
 
+export interface Plan { slot: number; name: string; revision: number; count: number }
 export interface RoomLayout {
+  presets: Plan[]
   furniture: Furniture[]
   wall: import('./wall').Wall
   bouquet: { pair: import('./art/Bouquet').Pair; table: 'tea_table' | 'wooden_table' } | null

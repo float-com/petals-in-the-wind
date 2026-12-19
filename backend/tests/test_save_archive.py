@@ -60,7 +60,7 @@ class FormatTests(unittest.TestCase):
             "users", "player_invites", "player_sessions", "plum_blessings",
             "player_feedback", "voice_budgets", "chat_budgets",
         })
-        self.assertEqual(len(save_schema.NAMES), 35)
+        self.assertEqual(len(save_schema.NAMES), 36)
         self.assertEqual(fmt.VERSION, app.version)
         for table in save_schema.tables():
             self.assertNotIn("user_id", [col.name for col in save_schema.fields(table)])
@@ -127,6 +127,8 @@ class SaveArchive(IsolatedPostgres):
             db.add(Chat(user_id=other.id, role="user", content="another-player"))
             db.add(PlayerFeedback(user_id=self.uid, category="idea", message="private-feedback",
                                   page="/", version=app.version, request_id=uuid4().hex))
+        self.assertEqual(self.client.post("/api/room/presets", json=dict(
+            slot=1, name="书窗", revision=0, action="save")).status_code, 200)
         blob = self.export()
         for name in (b"another-player", b"private-feedback", b'"user_id"', b"player_sessions"):
             self.assertNotIn(name, blob)
@@ -154,6 +156,14 @@ class SaveArchive(IsolatedPostgres):
         self.assertEqual(restored["wall_galleries"][0]["left_photo_id"], new)
         self.assertEqual(restored["wall_galleries"][0]["right_photo_id"], restored["photos"][1]["id"])
         self.assertEqual(files[f"photos/{new}.webp"], image)
+        response = self.client.post("/api/room/presets", json=dict(slot=1, revision=1, action="apply"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["layout"]["wall"]["left"]["id"], new)
+        from app.gallery import take_down
+        from app.models import RoomPreset
+        with self.sessions.begin() as db:
+            take_down(db, db.get(Photo, new))
+            self.assertIsNone(db.get(RoomPreset, (self.uid, 1)).design["left"])
         self.assertEqual(self.client.get(f"/api/photos/{new}/image").content, image)
         self.assertFalse(saves.image_path(self.uid, first).exists())
         self.assertEqual(bootstrap.bootstrap("zh")["character"].curios["carry"], "fan")
@@ -168,6 +178,53 @@ class SaveArchive(IsolatedPostgres):
             self.assertEqual(db.scalar(select(Character.coins)), 5321)
             self.assertIsNone(db.get(Cabinet, self.uid).display)
         self.assertEqual(self.client.get("/api/room/bootstrap").status_code, 200)
+
+    def test_furniture_capacity_presets_and_validation(self):
+        from app import shop
+        bootstrap.bootstrap("zh")
+        with self.sessions.begin() as db:
+            db.scalar(select(Character)).coins = 3000
+        initial = self.client.get("/api/room/layout").json()["furniture"]
+        for item in initial:
+            self.assertEqual(self.client.post("/api/room/layout", json=dict(code=item["code"], placed=False)).status_code, 200)
+        self.assertEqual(len(shop.PLACEMENTS), 16)
+        for i, code in enumerate(reversed(shop.PLACEMENTS)):
+            if code not in shop.STARTER_FURNITURE:
+                buy = self.client.post("/api/shop/buy", json=dict(code=code, request_id=str(uuid4())))
+                self.assertEqual(buy.status_code, 200, code)
+            put = self.client.post("/api/room/layout", json=dict(code=code, placed=True, flipped=True))
+            self.assertEqual(put.status_code, 200 if i < 12 else 409, code)
+
+        def plan(action="save", slot=1, revision=0, **extra):
+            return self.client.post("/api/room/presets", json=dict(action=action, slot=slot, revision=revision, **extra))
+
+        for slot in (1, 2, 3):
+            self.assertEqual(plan(slot=slot, name="鱼戏").status_code, 200)
+        self.assertEqual(plan(slot=4, name="四").status_code, 422)
+        self.assertEqual(plan("rename", name=" ").status_code, 422)
+        self.assertEqual(plan("rename", name="old").status_code, 409)
+        self.assertEqual(plan("rename", name="入画", revision=1).status_code, 200)
+        blob = self.export()
+        for key, val in (("display", "fan"), ("left", "bad-token"), ("pieces", {"wind_chime": {"x": 90}})):
+            self.assertEqual(self.send(alter(blob, lambda s: s["room_presets"][0]["design"].update({key: val}))).status_code, 422)
+        self.client.post("/api/room/layout", json=dict(code="goldfish_bowl", placed=False))
+        restored = plan("apply", revision=2).json()["layout"]
+        self.assertEqual(sum(f["placed"] and f["flipped"] for f in restored["furniture"]), 12)
+        self.assertEqual(restored["presets"][0]["name"], "入画")
+
+    def test_original_archive_without_presets(self):
+        bootstrap.bootstrap("zh")
+        files = contents(self.export())
+        manifest = json.loads(files["manifest.json"])
+        manifest.update(version="5.5.0", schema="0021")
+        data = json.loads(files["save.json"])
+        data.pop("room_presets")
+        files["save.json"] = fmt.encode(data)
+        manifest["files"]["save.json"] = fmt.digest(files["save.json"])
+        files["manifest.json"] = fmt.encode(manifest)
+        old = repack(files)
+        self.assertEqual(self.send(old, self.review(old)).status_code, 200)
+        self.assertEqual(json.loads(contents(self.export())["save.json"])["room_presets"], [])
 
     def test_bad_zip_limits_hash_and_no_path_escape(self):
         albumstory._save_photo("en", uuid4(), webp())

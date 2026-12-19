@@ -29,7 +29,7 @@ NAMES = """
 achievements almanac bond_days calendar_days character chats collections curio_cabinets
 daily_quests diary events flower_boxes game_records garden_plots ghost_pet items
 kitchen_recipes life_memories life_profiles life_visits outings photos poetry_books
-return_promises room_layout season_keepsakes shop_items spend_receipts story_endings
+return_promises room_layout room_presets season_keepsakes shop_items spend_receipts story_endings
 story_progress story_trails study_sessions work_orders player_titles wall_galleries
 """.split()
 
@@ -238,6 +238,14 @@ def validate_progress(state):
         expected = "ingredient" if item == "plum" else PRODUCTS[item].item_type
         require(row["item_type"] == expected and row["owned"] >= 0)
         require(expected != "furniture" or row["owned"] <= 1)
+    from .room_plans import validate_design
+    furniture = {r["item_code"] for r in state["shop_items"] if r["item_type"] == "furniture" and r["owned"]}
+    originals = {row["token"] for row in state["photos"] if not row["deleted"]}
+    curios_owned = state["curio_cabinets"][0]["owned"] if state["curio_cabinets"] else {}
+    for plan in state["room_presets"]:
+        require(1 <= plan["slot"] <= 3 and 0 < plan["revision"] < 2**31 - 1)
+        require(plan["name"].isprintable() and plan["name"].strip())
+        validate_design(plan["design"], furniture, originals, curios_owned)
     for row in state["room_layout"]:
         from .shop import PLACEMENTS
         require(PLACEMENTS[row["furniture_code"]].position == row["position"])

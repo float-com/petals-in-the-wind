@@ -18,12 +18,16 @@ export function useWispFlight(actor: Point, furniture: Furnishing[], active: boo
   }, [active, cue?.wisp])
 
   const route: Route = cue?.wisp ?? (active ? flights[index] : 'follow')
-  const table = furniture.find(f => f.code === cue?.furniture && f.code.endsWith('table')) ??
+  const table = furniture.find(f => f.code === cue?.furniture && (f.code.endsWith('table') || f.code === 'ink_stand')) ??
     furniture.find(f => f.code.endsWith('table'))
   const cover = furniture.find(f => f.code === 'bookshelf') ?? furniture.find(f => f.code === 'bed')
   const side = actor.x > 69 ? -1 : 1
   let x = actor.x + side * 11, y = actor.y - 20, zIndex = 989
-  if (route === 'table' && table) {
+  const bowl = cue?.furniture === 'goldfish_bowl' && furniture.find(f => f.code === 'goldfish_bowl')
+  if (bowl) {
+    x = bowl.x + (bowl.x > actor.x ? 2 : -2)
+    y = bowl.y - 21
+  } else if (route === 'table' && table) {
     // The actor sits at the centre of the tea table. Leave her face and cup visible.
     x = table.x + (cue?.tea ? side * 12 : 3)
     y = table.y - (table.code === 'tea_table' ? 15 : 19)

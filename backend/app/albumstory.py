@@ -126,34 +126,38 @@ def active_photo(session, uid, photo_id, locale):
 def arrange_wall(body: WallRequest, locale: RequestLocale):
     with SessionLocal.begin() as session:
         uid = load_game(session).user_id
-        text = bundle(locale)["albumUI"]
-        if body.left and body.left == body.right:
-            raise HTTPException(409, text["duplicateFrame"])
-        for photo_id in (body.left, body.right):
-            if photo_id is not None:
-                active_photo(session, uid, photo_id, locale)
-        wall = session.get(WallGallery, uid)
-        if not wall:
-            wall = WallGallery(user_id=uid, rail="sides", revision=0, edits=0)
-        if (body.left, body.right, body.rail) == (wall.left_photo_id, wall.right_photo_id, wall.rail):
-            return wall_view(session, uid)
-        if body.revision != wall.revision:
-            raise HTTPException(409, text["staleWall"])
-        # Taking a picture down always remains possible, even on a busy day.
-        if (body.rail != wall.rail or body.left not in (wall.left_photo_id, None)
-                or body.right not in (wall.right_photo_id, None)):
-            day = local_date()
-            if wall.edited_day != day:
-                wall.edited_day, wall.edits = day, 0
-            if wall.edits >= DAILY_CHANGES:
-                raise HTTPException(409, text["wallLimit"])
-            wall.edits += 1
-        wall.left_photo_id, wall.right_photo_id = body.left, body.right
-        wall.rail = body.rail
-        wall.revision += 1
-        session.add(wall)
-        session.flush()
+        return apply_wall(session, uid, body, locale)
+
+
+def apply_wall(session, uid, body, locale):
+    text = bundle(locale)["albumUI"]
+    if body.left and body.left == body.right:
+        raise HTTPException(409, text["duplicateFrame"])
+    for photo_id in (body.left, body.right):
+        if photo_id is not None:
+            active_photo(session, uid, photo_id, locale)
+    wall = session.get(WallGallery, uid)
+    if not wall:
+        wall = WallGallery(user_id=uid, rail="sides", revision=0, edits=0)
+    if (body.left, body.right, body.rail) == (wall.left_photo_id, wall.right_photo_id, wall.rail):
         return wall_view(session, uid)
+    if body.revision != wall.revision:
+        raise HTTPException(409, text["staleWall"])
+    # Taking a picture down always remains possible, even on a busy day.
+    if (body.rail != wall.rail or body.left not in (wall.left_photo_id, None)
+            or body.right not in (wall.right_photo_id, None)):
+        day = local_date()
+        if wall.edited_day != day:
+            wall.edited_day, wall.edits = day, 0
+        if wall.edits >= DAILY_CHANGES:
+            raise HTTPException(409, text["wallLimit"])
+        wall.edits += 1
+    wall.left_photo_id, wall.right_photo_id = body.left, body.right
+    wall.rail = body.rail
+    wall.revision += 1
+    session.add(wall)
+    session.flush()
+    return wall_view(session, uid)
 
 
 @router.put("/photos/{photo_id}/image")

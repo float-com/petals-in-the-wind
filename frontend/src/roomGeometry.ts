@@ -8,6 +8,13 @@ export const floorBounds = { left: 6, right: 94, top: 63, bottom: 94 }
 const footprints: Partial<Record<FurnitureCode, readonly [number, number]>> = {
   wooden_table: [7, 4], plum_bonsai: [4, 3], bookshelf: [7, 3],
   bed: [11, 5], chair: [5, 4], tea_table: [6, 4],
+  plum_screen: [9, 3],
+  goldfish_bowl: [5, 3],
+  music_box: [5, 3],
+  incense_burner: [4, 3],
+  plum_cushion: [5, 2],
+  ink_stand: [8, 3],
+  snack_cabinet: [6, 3],
 }
 
 export function obstacle(item: FurniturePosition): Obstacle | undefined {
@@ -18,6 +25,8 @@ export function obstacle(item: FurniturePosition): Obstacle | undefined {
 }
 
 export function furnitureOverlaps(a: FurniturePosition, b: FurniturePosition): boolean {
+  if ((a.code === 'red_lantern' && b.code === 'wind_chime') ||
+      (b.code === 'red_lantern' && a.code === 'wind_chime')) return Math.abs(a.x - b.x) < 11
   const first = obstacle(a)
   const second = obstacle(b)
   return !!first && !!second && first.left < second.right && first.right > second.left &&
@@ -34,10 +43,10 @@ function insideFloor({ x, y }: Point): Point {
 export function approach(item: FurniturePosition): Point {
   const blocked = obstacle(item)
   if (!blocked) {
-    if (item.code === 'red_lantern') return insideFloor({ x: item.x, y: 72 })
+    if (item.code === 'red_lantern' || item.code === 'wind_chime') return insideFloor({ x: item.x, y: 72 })
     return insideFloor({ x: item.x, y: item.y - 6 })
   }
-  if (item.code === 'plum_bonsai') {
+  if (['plum_bonsai', 'goldfish_bowl', 'snack_cabinet', 'plum_screen', 'music_box', 'incense_burner'].includes(item.code)) {
     // Keep the can and spout between her hands and the pot, instead of standing on it.
     return insideFloor({ x: item.x + (item.x > 50 ? -10 : 10), y: item.y + 1 })
   }
@@ -52,7 +61,7 @@ export function approach(item: FurniturePosition): Point {
 
 export function dock(item: FurniturePosition): Point {
   if (item.code === 'bed') return insideFloor({ x: item.x + (item.flipped ? 4 : -4), y: item.y - 1 })
-  if (item.code === 'chair') return insideFloor({ x: item.x, y: item.y - 1 })
-  if (item.code === 'wooden_table' || item.code === 'tea_table') return insideFloor({ x: item.x, y: item.y - 3 })
+  if (item.code === 'chair' || item.code === 'plum_cushion') return insideFloor({ x: item.x, y: item.y - 1 })
+  if (item.code === 'wooden_table' || item.code === 'tea_table' || item.code === 'ink_stand') return insideFloor({ x: item.x, y: item.y - 3 })
   return approach(item)
 }

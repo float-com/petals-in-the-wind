@@ -6,6 +6,7 @@ import { Apple, Armchair, Sprout, Coins, Gift, Check } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { GameControls } from './App'
 import type { Character } from './api'
+import { WorkshopArt, isWorkshop } from './art/WorkshopArt'
 import { furnitureImage, useLocalizedData, type ShopCatalog, type ItemType } from './expansion'
 import { expansionCopy } from './expansionCopy'
 import { useLanguage } from './i18n'
@@ -70,7 +71,7 @@ export default function Shop({ game, offline }: { game: GameControls; offline: b
                 return (
                   <article key={item.code} className="surface feature-card shop-card">
                     <div className={'shop-preview preview-' + item.code}>
-                      {id === 'furniture' ? <img src={furnitureImage(item.code)} alt="" loading="lazy" />
+                      {id === 'furniture' ? isWorkshop(item.code) ? <WorkshopArt code={item.code}/> : <img src={furnitureImage(item.code)} alt="" loading="lazy" />
                         : <ItemArt code={item.code}/>}
                     </div>
                     <div className="shop-card-heading">

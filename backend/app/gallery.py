@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from . import photo_store
 from .game_clock import as_local
-from .models import Photo, WallGallery
+from .models import Photo, RoomPreset, WallGallery
 
 DAILY_CHANGES = 24
 PhotoId = Annotated[int, Field(gt=0, le=2**31 - 1, strict=True)]
@@ -57,6 +57,12 @@ def wall_view(session, uid):
 
 
 def take_down(session, photo):
+    # Plans refer to the portable photo token, never the database row number.
+    for plan in session.scalars(select(RoomPreset).where(RoomPreset.user_id == photo.user_id)):
+        cleared = {key: None for key in ("left", "right") if plan.design[key] == photo.token}
+        if cleared:
+            plan.design = plan.design | cleared
+            plan.revision += 1
     wall = session.get(WallGallery, photo.user_id)
     if wall and photo.id in (wall.left_photo_id, wall.right_photo_id):
         if wall.left_photo_id == photo.id:

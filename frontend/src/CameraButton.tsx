@@ -66,7 +66,7 @@ async function photograph(scene: HTMLElement) {
   if (!bg.naturalWidth) await bg.decode()
   const frame = scene.getBoundingClientRect()
   const canvas = document.createElement('canvas')
-  const scale = Math.min(3.5, 1440 / Math.max(frame.width, frame.height))
+  const scale = 1440 / Math.max(frame.width, frame.height)
   canvas.width = Math.round(frame.width * scale)
   canvas.height = Math.round(frame.height * scale)
   const ctx = canvas.getContext('2d')!

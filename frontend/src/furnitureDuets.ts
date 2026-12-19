@@ -2,10 +2,12 @@ import type { FurnitureCode } from './expansion'
 import type { Cue, Furnishing, RoomContext } from './lifeScene'
 import { approach } from './roomGeometry.ts'
 
-export const duetTypes = ['tea', 'reading'] as const
+export const duetTypes = ['tea', 'reading', 'verse', 'pond'] as const
 export type Duet = typeof duetTypes[number]
 
 export const pairedPieces = {
+  verse: ['ink_stand', 'bookshelf'],
+  pond: ['goldfish_bowl', 'plum_cushion'],
   tea: ['tea_table', 'plum_bonsai'],
   reading: ['bookshelf', 'wooden_table'],
 } as const satisfies Record<Duet, readonly [FurnitureCode, FurnitureCode]>
@@ -13,21 +15,26 @@ export const pairedPieces = {
 export const duetText = {
   zh: {
     stage: '家具小剧场', tea: '品茶赏梅', reading: '点灯夜读', replay: '重演',
-    hint: '把圆茶几和梅花盆栽，或小书架和木桌摆进屋里。退出装修就能在家具小剧场点播。',
+    verse: '展卷题诗', pond: '枕梅观鱼',
+    hint: '圆茶几配梅树、书架配木桌、书画案配书架或木桌、鱼缸配蒲团。退出装修就能点播。',
   },
   en: {
     stage: 'Room scenes', tea: 'Tea by the blossoms', reading: 'Read by lamplight', replay: 'Replay',
-    hint: 'Pair a tea table with a potted plum blossom, or a bookshelf with a wooden table. Leave decorating mode to play their scenes.',
+    verse: 'A shared verse', pond: 'The third fish',
+    hint: 'Pair tea with plum, books with table, a desk with books or table, or fish with cushion. Finish decorating to play.',
   },
 }
 
 export function pairFor<T extends Pick<Furnishing, 'code'> & { placed?: boolean }>(duet: Duet, items: readonly T[]) {
-  const [first, second] = pairedPieces[duet].map(code => items.find(item => item.code === code && item.placed !== false))
+  const [first, match] = pairedPieces[duet].map(code => items.find(item => item.code === code && item.placed !== false))
+  const second = match ?? (duet === 'verse' ? items.find(item => item.code === 'wooden_table' && item.placed !== false) : undefined)
   return first && second ? [first, second] as const : undefined
 }
 
 export function duetAt(item: FurnitureCode, ctx: RoomContext, manual = false): Duet | undefined {
   const { period } = ctx.atmosphere
+  if (item === 'ink_stand' && (manual || period === 'evening') && pairFor('verse', ctx.furniture)) return 'verse'
+  if (item === 'goldfish_bowl' && (manual || period === 'morning') && pairFor('pond', ctx.furniture)) return 'pond'
   if (item === 'tea_table' && (manual || period === 'afternoon') && pairFor('tea', ctx.furniture)) return 'tea'
   if (item === 'bookshelf' && (period === 'evening' || period === 'late') && pairFor('reading', ctx.furniture)) return 'reading'
 }
@@ -37,13 +44,25 @@ export function duetScript(duet: Duet, ctx: RoomContext): Cue[] {
   const pair = pairFor(duet, ctx.furniture)
   if (!pair) return []
   const [first, second] = pair
-  const title: [string, string] = duet === 'tea' ? ['梅下茶', 'Plum Tea'] : ['一灯一卷', 'Night Read']
+  const title: [string, string] = duet === 'verse' ? ['展卷题诗', 'A shared verse'] : duet === 'pond' ? ['枕梅观鱼', 'The third fish'] : duet === 'tea' ? ['梅下茶', 'Plum Tea'] : ['一灯一卷', 'Night Read']
   function at(item: Furnishing, action: Cue['action'], ms: number, wisp: Cue['wisp'], line: [string, string]): Cue {
     return {
       duet, title, line, action, ms, wisp, furniture: item.code,
       point: approach(item), flipped: item.flipped,
     }
   }
+  if (duet === 'verse') return [
+    at(second, 'reach', 3650, 'follow', ['借一卷旧诗，我只看上半句。', 'I’ll borrow just the first line from this old scroll.']),
+    at(first, 'write', 4000, 'table', ['「窗前一枝梅」……下一句呢？', '“One plum branch at the window…” Your turn.']),
+    at(first, 'glance', 3100, 'peek', ['呀，墨点落到纸上啦！', 'Oh! A splash of ink on the page!']),
+    at(first, 'write', 3600, 'follow', ['添两笔，正好「枝头一只雀」。', 'Two strokes more… “One sparrow on the branch.”']),
+  ]
+  if (duet === 'pond') return [
+    at(second, 'sit', 3100, 'follow', ['从这里看，缸里有三条鱼。', 'I count three fish from this cushion.']),
+    at(first, 'glance', 3600, 'peek', ['一条金，一条红，还有条白的！', 'One gold, one red and one white!']),
+    at(first, 'reach', 3500, 'orbit', ['白的会飞！原来是{ghost}的倒影。', 'The white one flies! It’s {ghost}’s reflection.']),
+    at(second, 'sit', 3200, 'follow', ['嘘，再等它游回来。', 'Shh. Let’s wait for it to swim back.']),
+  ]
   if (duet === 'tea') {
     return [
       at(first, 'reach', 2900, 'table', ['茶还烫，先去瞧瞧那朵梅花。', 'The tea’s hot. Let’s check on that bud.']),

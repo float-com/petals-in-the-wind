@@ -17,7 +17,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from .db import Base, SessionLocal
 from .gallery import wall_view
-from .models import FlowerBox
+from .models import FlowerBox, RoomPreset
 from .receipts import reserve
 from .game import change_stats, finish_action, load_game, record_activity, snapshot, start_cooldown
 from .game_text import say
@@ -42,9 +42,10 @@ router = APIRouter(prefix="/api", tags=["shop and room"])
 
 RoomPosition = Literal[
     "left_floor", "right_upper", "right_floor", "left_wall", "center_floor",
-    "sleeping_area", "reading_area", "tea_area"
+    "sleeping_area", "reading_area", "tea_area",
+    "silk_screen", "fish_stand", "record_corner", "aroma", "window_seat", "writing_desk", "chime_hook", "sweet_drawer"
 ]
-MAX_PLACED_FURNITURE = 8
+MAX_PLACED_FURNITURE = 12
 
 
 class RoomLayout(Base):
@@ -120,6 +121,14 @@ PLACEMENTS = {
     "bed": Placement(position="sleeping_area", x=29, y=76, min_x=15, max_x=85, min_y=70, max_y=93),
     "chair": Placement(position="reading_area", x=58, y=78, min_y=70, max_y=93),
     "tea_table": Placement(position="tea_area", x=73, y=92, min_y=70, max_y=93),
+    "plum_screen": Placement(position="silk_screen", x=23, y=71, min_x=12, max_x=88, min_y=68, max_y=92),
+    "goldfish_bowl": Placement(position="fish_stand", x=79, y=74, min_x=9, max_x=91, min_y=68, max_y=94),
+    "music_box": Placement(position="record_corner", x=13, y=86, min_x=9, max_x=91, min_y=68, max_y=95),
+    "incense_burner": Placement(position="aroma", x=40, y=90, min_x=7, max_x=93, min_y=69, max_y=96),
+    "plum_cushion": Placement(position="window_seat", x=57, y=93, min_x=8, max_x=92, min_y=68, max_y=95),
+    "ink_stand": Placement(position="writing_desk", x=41, y=72, min_x=11, max_x=89, min_y=68, max_y=95),
+    "wind_chime": Placement(position="chime_hook", x=50, y=28, min_x=45, max_x=55, min_y=24, max_y=34),
+    "snack_cabinet": Placement(position="sweet_drawer", x=90, y=85, min_x=9, max_x=91, min_y=68, max_y=95),
 }
 
 
@@ -129,10 +138,22 @@ STARTER_FURNITURE = ("bed", "chair", "tea_table")
 FOOTPRINTS = {
     "wooden_table": (7, 4), "plum_bonsai": (4, 3), "bookshelf": (7, 3),
     "bed": (11, 5), "chair": (5, 4), "tea_table": (6, 4),
+    "plum_screen": (9, 3),
+    "goldfish_bowl": (5, 3),
+    "music_box": (5, 3),
+    "incense_burner": (4, 3),
+    "plum_cushion": (5, 2),
+    "ink_stand": (8, 3),
+    "snack_cabinet": (6, 3),
 }
 
 
 def placement_conflicts(code: str, x: int, y: int, rows: dict[str, RoomLayout]) -> bool:
+    if code in ("wind_chime", "red_lantern"):
+        other = "wind_chime" if code == "red_lantern" else "red_lantern"
+        row = rows.get(other)
+        if row and row.placed:
+            return abs(x - (row.x or PLACEMENTS[other].x)) < 11
     footprint = FOOTPRINTS.get(code)
     if footprint is None:
         return False
@@ -160,6 +181,7 @@ class FurnitureView(BaseModel):
 
 
 class LayoutView(BaseModel):
+    presets: list[dict] = Field(default_factory=list)
     furniture: list[FurnitureView]
     wall: dict
     bouquet: dict[str, str] | None
@@ -400,7 +422,10 @@ def room_view(session: Session, user_id: int, locale: Locale) -> LayoutView:
     bouquet = None
     if box and box.pair and any(f.placed and f.code == box.displayed_on for f in furniture):
         bouquet = {"pair": box.pair, "table": box.displayed_on}
-    return LayoutView(furniture=furniture, wall=wall_view(session, user_id), bouquet=bouquet)
+    presets = [dict(slot=p.slot, name=p.name, revision=p.revision, count=len(p.design["pieces"]))
+               for p in session.scalars(select(RoomPreset).where(RoomPreset.user_id == user_id)
+                                        .order_by(RoomPreset.slot))]
+    return LayoutView(furniture=furniture, wall=wall_view(session, user_id), bouquet=bouquet, presets=presets)
 
 
 @router.get("/room/layout")

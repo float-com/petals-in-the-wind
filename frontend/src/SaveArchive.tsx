@@ -237,7 +237,7 @@ export default function SaveArchive({ game }: { game: GameControls }) {
         <p>{t('换电脑时，把下载的存档包复制到这里。选择文件后，会先展示内容摘要。', 'Copy the ZIP to your new computer. Choose it here to review the contents before restoring.')}</p>
         <button className="save-choose" disabled={blocked} onClick={() => input.current?.click()}>
           <Upload size={25}/><strong>{t('选择存档包', 'Choose archive')}</strong>
-          <span>ZIP · v{status?.version} · {status ? status.limit / 1048576 : '…'} MiB {t('以内', 'max')}</span>
+          <span>ZIP · v{status?.supported?.[0] ?? status?.version}{status?.supported && status.supported.length > 1 ? `–${status.version}` : ''} · {status ? status.limit / 1048576 : '…'} MiB {t('以内', 'max')}</span>
         </button>
         <div className="save-info">
           <ShieldCheck size={20}/>

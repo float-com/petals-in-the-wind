@@ -173,6 +173,8 @@ class WriteContract(IsolatedPostgres):
         for item in ("red_lantern", "seed", "water"):
             await act("shop/buy", {"code": item, "request_id": token()})
         await act("room/layout", {"code": "red_lantern", "placed": True})
+        await act("room/presets", {"action": "save", "slot": 1, "revision": 0, "name": "花影"},
+                  once=True, allowed=(200, 409))
 
     async def garden(self):
         async def one(path, data):

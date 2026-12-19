@@ -10,6 +10,9 @@ const pieces = [
   { code: 'plum_bonsai', x: 87, y: 76 },
   { code: 'bookshelf', x: 12, y: 72 },
   { code: 'wooden_table', x: 14, y: 92 },
+  { code: 'ink_stand', x: 40, y: 71 },
+  { code: 'goldfish_bowl', x: 75, y: 73 },
+  { code: 'plum_cushion', x: 53, y: 89 },
 ]
 const room = (period = 'morning', furniture = pieces) => ({
   atmosphere: { period }, stats: { mood: 70 }, furniture, status: { memories: [] },
@@ -20,10 +23,11 @@ test('each scene requires both pieces on display and follows their moved and fli
     const pair = pairFor(duet, pieces)
     assert.deepEqual(pair.map(item => item.code), pairedPieces[duet])
     for (const stored of pair) {
-      const hidden = pieces.map(piece => ({ ...piece, placed: piece !== stored }))
+      const candidates = duet === 'verse' ? pieces.filter(f => f.code !== 'wooden_table') : pieces
+      const hidden = candidates.map(piece => ({ ...piece, placed: piece !== stored }))
       assert.equal(pairFor(duet, hidden), undefined)
       assert.deepEqual(duetScript(duet, room('evening', hidden)), [])
-      assert.deepEqual(duetScript(duet, room('evening', pieces.filter(item => item !== stored))), [])
+      assert.deepEqual(duetScript(duet, room('evening', candidates.filter(item => item !== stored))), [])
     }
     const moved = pieces.map(item => ({ ...item, flipped: true, x: 100 - item.x }))
     const script = duetScript(duet, room('morning', moved))
@@ -33,6 +37,14 @@ test('each scene requires both pieces on display and follows their moved and fli
       assert.deepEqual(cue.point, approach(moved.find(item => item.code === cue.furniture)))
     }
   }
+})
+
+test('ink borrows the wooden table when the shelf is stored, fish only invite the cushion', () => {
+  const desk = pieces.filter(f => f.code !== 'bookshelf')
+  assert.equal(pairFor('verse', desk)[1].code, 'wooden_table')
+  assert.equal(duetAt('ink_stand', room('morning', desk), true), 'verse')
+  assert.equal(duetAt('goldfish_bowl', room()), 'pond')
+  assert.equal(duetAt('goldfish_bowl', room('late')), undefined)
 })
 
 test('manual tea, afternoon tea and evening reading leave other furniture interactions available', () => {
@@ -70,7 +82,7 @@ test('the book travels both ways and the desk lamp stays lit through the reading
   assert.equal(roomWisp(4, 'late', book[2]), 'lantern')
 })
 
-test('both scripts and their controls have bilingual copy, consistent slots and readable timings', () => {
+test('all scripts and their controls have bilingual copy, consistent slots and readable timings', () => {
   function translated([zh, en]) {
     assert.match(zh, /\p{Script=Han}/u)
     assert.match(en, /[a-z]/i)

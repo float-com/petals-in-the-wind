@@ -59,10 +59,7 @@ def change(data: Change, locale: RequestLocale):
             db.add(rack)
         if rack.revision != data.revision:
             raise HTTPException(409, say(locale, "展架已变化，请刷新。", "The cabinet changed. Please refresh."))
-        if rack.edited_on != today:
-            rack.edited_on, rack.edits = today, 0
-        if rack.edits >= 100:
-            raise HTTPException(429, say(locale, "今天先让奇物歇一歇吧。", "Give the curios a rest until tomorrow."))
+        check_edit(rack, today, locale)
         item = data.code
         awards = []
         if data.action == "buy":
@@ -84,3 +81,10 @@ def change(data: Change, locale: RequestLocale):
         rack.revision += 1
         db.flush()
         return {"character": snapshot(db, player, locale=locale, achievements=awards)}
+
+
+def check_edit(rack, today, locale):
+    if rack.edited_on != today:
+        rack.edited_on, rack.edits = today, 0
+    if rack.edits >= 100:
+        raise HTTPException(429, say(locale, "今天先让奇物歇一歇吧。", "Give the curios a rest until tomorrow."))

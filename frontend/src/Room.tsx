@@ -90,7 +90,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const [ghostName, setGhostName] = useState('')
   const catalog = useLocalizedData<ShopCatalog>('/shop', game.character)
   const availableFood = catalog.data?.items.filter(item => item.item_type === 'food' && item.owned > 0) ?? []
-  const layout = useRoomFurniture(bootstrap?.layout)
+  const layout = useRoomFurniture(game, bootstrap?.layout)
   const [studying, setStudying] = useState(false)
   const [studyDay, setStudyDay] = useState<string>()
   const [decorating, setDecorating] = useState(hash === '#decorate')
@@ -129,7 +129,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const havingTea = life.source === 'tea'
   const sceneAction = performance?.id ?? cue?.action
   const station = !walk.walking && cue?.furniture ? layout.placed.find(item => item.code === cue.furniture) : undefined
-  const mounted = station && ['bed', 'chair', 'wooden_table', 'tea_table'].includes(station.code)
+  const mounted = station && ['bed', 'chair', 'wooden_table', 'tea_table', 'plum_cushion', 'ink_stand'].includes(station.code)
   const anchor = mounted ? dock(station) : walk.place
   const flight = useWispFlight(anchor, layout.placed, !!companion.status?.autonomy && !decorating, cue)
   const actorStyle = mounted ? {
@@ -359,6 +359,8 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
               setPerformance(undefined)
               setReaction(prev => ({ ...prev, pose: 'idle' }))
               if (code === 'red_lantern' && (a?.period === 'evening' || a?.period === 'late')) drawLantern()
+              if (code === 'wind_chime') play('bell')
+              if (code === 'music_box') play('music')
               life.interactWith(item)
             }} />
           <PromiseScenery scene={cue?.promiseScene} />
@@ -380,7 +382,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           <div className="actor-plane" style={actorStyle}>
             {walk.walking && <div className="walk-destination" aria-hidden="true" />}
             {!havingTea && !walk.walking && !decorating && words && <div className="character-dialogue" key={words} aria-live="polite">{words}</div>}
-            <button type="button" className="character-button" data-facing={!walk.walking && (station?.code === 'plum_bonsai' ? station.x > anchor.x : cue?.flipped ?? station?.flipped) ? 'left' : walk.facing}
+            <button type="button" className="character-button" data-facing={!walk.walking && (station && ['plum_bonsai','goldfish_bowl','snack_cabinet','music_box','incense_burner','plum_screen'].includes(station.code) ? station.x > anchor.x : cue?.flipped ?? station?.flipped) ? 'left' : walk.facing}
               disabled={decorating || !character} onClick={tapCharacter} aria-label={room.tap}>
               <span className="scene-contact-shadow" aria-hidden="true" />
               <span className="actor-feet" aria-hidden="true" ref={walk.feet} />
@@ -396,7 +398,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
             </button>
           </div>
           {!havingTea && (question ? <LifeAnswers answer={life.answer} state={life.answerState} /> : !compact && <div className="scene-chrome scene-chrome-bottom">
-            {!decorating && <WalkHint />}
+            {!decorating && layout.placed.length < 7 && <WalkHint />}
             <Link to="/wardrobe" className="scene-wardrobe" title={room.changeBackground} aria-label={room.changeBackground}>
               <Image size={16} aria-hidden="true" /><span>{room.changeBackground}</span>
             </Link>

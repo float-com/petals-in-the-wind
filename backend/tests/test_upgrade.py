@@ -140,3 +140,32 @@ class UpgradeTests(unittest.TestCase):
             inspector = sa.inspect(db)
             for name, table in Base.metadata.tables.items():
                 self.assertEqual({c["name"] for c in inspector.get_columns(name)}, set(table.c.keys()), name)
+
+
+    @unittest.skipUnless(os.getenv("TEST_UPGRADE_URL"), "Requires an isolated TEST_UPGRADE_URL")
+    def test_upgrade_from_0021(self):
+        engine = sa.create_engine(os.environ["TEST_UPGRADE_URL"])
+        self.addCleanup(engine.dispose)
+        with engine.connect() as db:
+            schema = "qa_" + uuid4().hex
+            db.execute(sa.schema.CreateSchema(schema))
+            db.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+            self.config.attributes["connection"] = db
+            command.upgrade(self.config, "0021")
+            db.exec_driver_sql("INSERT INTO users (username) VALUES ('archive-5-5')")
+            db.exec_driver_sql("""
+                INSERT INTO curio_cabinets (user_id,owned,display,carry,revision,edited_on,edits)
+                VALUES (1,'{"bell":"2026-01-01T12:00:00+00:00"}','bell','bell',7,current_date,3)
+            """)
+            db.exec_driver_sql("""INSERT INTO chats (user_id,role,content,engine,emotion)
+                               VALUES (1,'assistant','A quiet shelf','local','warm')""")
+            db.exec_driver_sql("""INSERT INTO voice_budgets (user_id,day,used,"window",requests)
+                               VALUES (1,current_date,5,now(),2)""")
+            command.upgrade(self.config, "head")
+            self.assertEqual(db.exec_driver_sql(
+                "SELECT display, carry, revision, engine, emotion, used FROM curio_cabinets "
+                "JOIN chats USING (user_id) JOIN voice_budgets USING (user_id)"
+            ).one(), ("bell", "bell", 7, "local", "warm", 5))
+            self.assertEqual(db.exec_driver_sql("SELECT count(*) FROM room_presets").scalar(), 0)
+            self.assertEqual(db.exec_driver_sql("SELECT version_num FROM alembic_version").scalar(),
+                             ScriptDirectory.from_config(self.config).get_current_head())

@@ -173,6 +173,38 @@ PRODUCTS = {
         "furniture", Text("圆茶几", "Round Tea Table"),
         Text("摆着两只茶杯，阿飘也有份。", "Two cups are ready, even when the guest is Wisp."), 0,
     ),
+    "plum_screen": Product(
+        "furniture", Text("绘梅折屏", "Winter Plum Screen"),
+        Text("把梅枝折进绢面，留一角安静给你。", "A painted silk screen for a quiet corner."), 95,
+    ),
+    "goldfish_bowl": Product(
+        "furniture", Text("青瓷金鱼缸", "Celadon Goldfish Bowl"),
+        Text("釉色如水，和阿飘一起数小鱼。", "Count the darting goldfish with Wisp."), 65,
+    ),
+    "music_box": Product(
+        "furniture", Text("弦韵八音盒", "Plum Gramophone"),
+        Text("轻触唱盘，听一段小调。", "Touch the turntable to hear a melody."), 80,
+    ),
+    "incense_burner": Product(
+        "furniture", Text("紫砂薰香炉", "Clay Incense Burner"),
+        Text("留意青烟在铜盖上打的结。", "Watch incense curl through the bronze lid."), 45,
+    ),
+    "plum_cushion": Product(
+        "furniture", Text("梅花织锦蒲团", "Plum Brocade Cushion"),
+        Text("坐一会儿，听雨敲在窗格上。", "A soft seat for listening to the rain."), 36,
+    ),
+    "ink_stand": Product(
+        "furniture", Text("笔墨书画案", "Calligraphy Desk"),
+        Text("宣纸铺好，陪她写一行诗。", "Brushes, ink and paper for a shared verse."), 85,
+    ),
+    "wind_chime": Product(
+        "furniture", Text("檐下铜风铃", "Bronze Wind Chime"),
+        Text("檐下吹过的风，都有自己的音调。", "Every breeze leaves a different note."), 48,
+    ),
+    "snack_cabinet": Product(
+        "furniture", Text("点心多宝匣", "Sweetshop Cabinet"),
+        Text("梅花糕和糖葫芦排排坐，谁会先来偷看？", "Plum cakes and candied fruit, just out of reach."), 90,
+    ),
 }
 
 

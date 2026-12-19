@@ -1,3 +1,6 @@
+import { isWorkshop, WorkshopArt } from './art/WorkshopArt'
+import { PlanTray } from './PlanTray'
+import type { GameControls } from './App'
 import { Shelf } from './CurioCabinet'
 import type { Piece } from './curios'
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
@@ -16,7 +19,7 @@ import { useV2 } from './v2'
 import './room-furniture-art.css'
 import './furnitureDuets.css'
 
-const furnitureHeight: Record<FurnitureCode, number> = {
+const furnitureHeight: Partial<Record<FurnitureCode, number>> = {
   wooden_table: 70, red_lantern: 112, plum_bonsai: 103, bookshelf: 107, rug: 43, bed: 42, chair: 111, tea_table: 50,
 }
 
@@ -56,6 +59,7 @@ export function FurnitureArt({ code, petals, flipped = false, savedCake = false,
 }) {
   const height = furnitureHeight[code]
   const clip = useId()
+  if (isWorkshop(code)) return <WorkshopArt code={code} flipped={flipped} active={active} foreground={foreground}/>
   // The quilt, arms and table tops belong in front of the seated sprite.
   // Clip the same texture to keep each carved edge registered after flipping.
   const rim = code === 'bed' ? 'M42 29Q43 13 51 12H100V42H0V30Z'
@@ -97,15 +101,15 @@ export function FurnitureArt({ code, petals, flipped = false, savedCake = false,
   </svg>
 }
 
-const roomLimit = 8
+const roomLimit = 12
 
 type Point = Pick<Furniture, 'x' | 'y'>
 type Changes = Partial<Pick<Furniture, 'x' | 'y' | 'placed' | 'flipped'>>
 
-export function useRoomFurniture(seed?: RoomLayout) {
+export function useRoomFurniture(game: GameControls, seed?: RoomLayout) {
   const { language } = useLanguage()
   const layout = useLocalizedData<RoomLayout>('/room/layout', undefined, seed)
-  const [pending, setPending] = useState<FurnitureCode>()
+  const [pending, setPending] = useState<FurnitureCode | 'plan'>()
   const [failure, setFailure] = useState<unknown>()
   const [draft, setDraft] = useState<{ item: Furniture; changes: Changes }>()
   const [selected, select] = useState<FurnitureCode>()
@@ -137,6 +141,21 @@ export function useRoomFurniture(seed?: RoomLayout) {
   }
 
   return {
+    presets: layout.lastData?.presets ?? [],
+    async plan(action: 'apply' | 'rename' | 'save', slot: number, revision: number, name?: string) {
+      if (pending || game.pending) return false
+      setPending('plan')
+      setFailure(undefined)
+      setDraft(undefined)
+      try {
+        const next = await game.mutateWithResult<{ character: import('./api').Character; layout: RoomLayout }>(
+          '/room/presets', { action, slot, revision, name }, 'inline')
+        if (next && language === currentLanguage.current) layout.replace(next.layout)
+        else layout.refresh()
+        if (next && action === 'apply') select(undefined)
+        return !!next
+      } finally { setPending(undefined) }
+    },
     wall: layout.lastData?.wall, bouquet: layout.lastData?.bouquet, refresh: layout.refresh,
     furniture, placed, pending, save, select, active, loading: !layout.lastData && !layout.error,
     retry: draft ? () => save(draft.item, draft.changes) : undefined,
@@ -152,6 +171,8 @@ export function useRoomFurniture(seed?: RoomLayout) {
 const effects: Record<FurnitureCode, string> = {
   wooden_table: '♨', red_lantern: '✦', plum_bonsai: '❀', bookshelf: '♪',
   bed: 'z', chair: '♪', tea_table: '♨', rug: 'z',
+  plum_screen: '❀', goldfish_bowl: '○', music_box: '♪', incense_burner: '', plum_cushion: 'z',
+  ink_stand: '✧', wind_chime: '♫', snack_cabinet: '♡',
 }
 
 interface FurnitureProps {
@@ -321,7 +342,7 @@ export function RoomFurniture({ petals, display, night, onCurio, layout, scope, 
         style={{ ...style, left: (point.x + (item.flipped ? -1 : 1) * (item.code === 'tea_table' ? -3.9 : 5)) + '%', zIndex: layer + 22 }}>
         <Bouquet pair={layout.bouquet.pair}/>
       </div>}
-      {playing && (item.code === 'bed' || item.code === 'chair' || item.code === 'tea_table' || item.code === 'wooden_table') &&
+      {playing && (item.code === 'bed' || item.code === 'chair' || item.code === 'tea_table' || item.code === 'wooden_table' || item.code === 'ink_stand') &&
         <div className={'furniture-piece furniture-overlay furniture-' + item.code}
           style={{ ...style, zIndex: layer + 20 }} aria-hidden="true">
           <FurnitureArt code={item.code} flipped={item.flipped} active foreground duet={pair && duet} lampLit={!!desk} />
@@ -372,6 +393,7 @@ export function DecorationPanel({ layout }: { layout: ReturnType<typeof useRoomF
         <h2 id="decoration-heading"><Armchair size={20} aria-hidden="true" />{room.decorate}</h2>
         <span className="decoration-count">{room.placed(number(layout.placed.length), number(roomLimit))}</span>
       </div>
+      {!!layout.furniture.length && <PlanTray layout={layout}/>}
       <Link className="decorate-album" to="/album">{album.frames} · {album.chooseFrames}</Link>
       {layout.error && <p className="inline-error" role="alert">{layout.error}</p>}
       {layout.retry && <div className="furniture-tools">

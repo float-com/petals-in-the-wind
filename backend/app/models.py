@@ -210,6 +210,16 @@ class Photo(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class RoomPreset(Base):
+    __tablename__ = "room_presets"
+    __table_args__ = (CheckConstraint("slot BETWEEN 1 AND 3 AND revision > 0", name="room_preset_slot"),)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    slot: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(16))
+    revision: Mapped[int]
+    design: Mapped[dict] = mapped_column(JSON)
+
+
 class WallGallery(Base):
     __tablename__ = "wall_galleries"
     __table_args__ = (

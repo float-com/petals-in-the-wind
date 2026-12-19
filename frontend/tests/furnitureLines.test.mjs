@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { furnitureLine } from '../src/furnitureLines.ts'
 import { furnitureScript } from '../src/lifeScene.ts'
 
-test('all eight pieces speak in four periods and three moods with no duplicate dialogue', () => {
-  const furniture = ['wooden_table','red_lantern','plum_bonsai','bookshelf','rug','bed','chair','tea_table']
+test('all sixteen pieces speak in four periods and three moods with no duplicate dialogue', () => {
+  const furniture = ['wooden_table','red_lantern','plum_bonsai','bookshelf','rug','bed','chair','tea_table',
+    'plum_screen','goldfish_bowl','music_box','incense_burner','plum_cushion','ink_stand','wind_chime','snack_cabinet']
     .map(code => ({code, x: 45, y: 74}))
   const texts = [new Set(), new Set()]
   for (const item of furniture) {
@@ -24,5 +25,5 @@ test('all eight pieces speak in four periods and three moods with no duplicate d
       assert.deepEqual(furnitureLine(item.code, period, 35), furnitureLine(item.code, period, 80))
     }
   }
-  assert.deepEqual(texts.map(set => set.size), [96,96])
+  assert.deepEqual(texts.map(set => set.size), [192,192])
 })

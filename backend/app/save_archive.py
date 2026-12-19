@@ -55,8 +55,8 @@ def guarded(locale):
         yield
     except (BadZipFile, LargeZipFile, IntegrityError, ArithmeticError, ValueError, TypeError,
             LookupError, RecursionError, EOFError, NotImplementedError, AttributeError, struct.error):
-        raise HTTPException(422, say(locale, "存档格式、版本或内容校验未通过。请使用原始的 5.5.0 存档包。",
-                                     "Invalid save, checksum or version. Choose an original 5.5.0 archive.")) from None
+        raise HTTPException(422, say(locale, "存档格式、版本或内容校验未通过。请使用兼容的原始存档包。",
+                                     "Invalid save, checksum or version. Choose a supported original archive.")) from None
     except (OSError, SQLAlchemyError):
         # SQL driver exceptions can contain a player's entire row.
         raise HTTPException(503, say(locale, "暂时无法读写存档，请检查磁盘空间和数据库。",
@@ -175,7 +175,8 @@ def status(request: Request, locale: RequestLocale):
         uid = game.lock_player(db)
         copies = snapshots(uid)
         photos = db.scalars(select(Photo).where(Photo.user_id == uid, Photo.deleted.is_(False))).all()
-        return {"snapshot": bool(copies), "version": save_format.VERSION, "limit": PACKAGE_LIMIT,
+        return {"snapshot": bool(copies), "version": save_format.VERSION, "supported": list(save_format.SUPPORTED),
+                "limit": PACKAGE_LIMIT,
                 "diaries": db.scalar(select(func.count(Diary.id)).where(Diary.user_id == uid)),
                 "chats": db.scalar(select(func.count(Chat.id)).where(Chat.user_id == uid)),
                 "photos": len(photos), "originals": sum(map(photo_store.has_image, photos))}

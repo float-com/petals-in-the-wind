@@ -19,7 +19,7 @@ export const soundText = {
 }
 
 export type SoundSettings = { enabled: boolean; volume: number }
-export type Effect = 'tea' | 'pet' | 'page' | 'shutter' | 'hit' | 'award' | 'bell'
+export type Effect = 'tea' | 'pet' | 'page' | 'shutter' | 'hit' | 'award' | 'bell' | 'music'
 type Weather = 'rain' | 'snow' | null
 type Sky = Pick<Atmosphere, 'weather' | 'period'>
 
@@ -231,6 +231,15 @@ export function createSoundscape(initial: SoundSettings, unavailable: () => void
       note.stop(end)
     }
     switch (effect) {
+      case 'music':
+        // Plucked D major pentatonic phrase, through the existing master and mute controls.
+        if (voices.size > 18) break
+        for (const [i, hz] of [587.33, 739.99, 880, 1174.66, 987.77, 880, 739.99, 587.33].entries()) {
+          const at = i * .315 + (i > 3 ? .12 : 0)
+          voice(hz, at, .93, .07)
+          if (!reduced) voice(hz * 2.003, at + .007, .36, .012)
+        }
+        break
       case 'bell':
         voice(1174.7, 0, 1.35, .095)
         voice(2368, .005, .83, .039)

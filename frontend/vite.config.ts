@@ -8,7 +8,12 @@ export default defineConfig(({ mode }) => {
     // Keep the framework cacheable across story and layout updates.
     build: {
       rollupOptions: {
-        output: { manualChunks: { react: ['react', 'react-dom', 'react-router-dom'] } },
+        output: {
+          manualChunks: {
+            react: ['react', 'react-dom', 'react-router-dom'],
+            workshop: ['./src/art/WorkshopArt.tsx', './src/furnitureLines.ts'],
+          },
+        },
       },
     },
     server: {

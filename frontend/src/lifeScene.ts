@@ -157,6 +157,14 @@ export function replyCue(choice: Reply): Cue {
 }
 
 export const stationActivity: Record<FurnitureCode, string> = {
+  plum_screen: 'screen',
+  goldfish_bowl: 'fish',
+  music_box: 'music',
+  incense_burner: 'incense',
+  plum_cushion: 'cushion',
+  ink_stand: 'poem',
+  wind_chime: 'chime',
+  snack_cabinet: 'snack',
   rug: 'nap', bed: 'sleep', bookshelf: 'read', wooden_table: 'write',
   red_lantern: 'lamp', plum_bonsai: 'plum', chair: 'sit', tea_table: 'tea',
 }
@@ -195,6 +203,14 @@ export function chooseActivity(ctx: RoomContext, previous: string | string[], ra
   for (const item of furniture) {
     const point = nearFurniture(item)
     switch (item.code) {
+      case 'plum_screen': add('screen', 3, { action: 'reach', point, ms: 4800 }); break
+      case 'goldfish_bowl': add('fish', period === 'morning' ? 8 : 4, { action: 'reach', point, ms: 4800 }); break
+      case 'music_box': add('music', stats.mood < 40 ? 8 : 3, { action: 'reach', point, ms: 4800 }); break
+      case 'incense_burner': add('incense', night ? 8 : 3, { action: 'sit', point, ms: 4800 }); break
+      case 'plum_cushion': add('cushion', weather === 'rain' ? 14 : 4, { action: 'sit', point, ms: 4800 }); break
+      case 'ink_stand': add('poem', period === 'evening' ? 7 : 4, { action: 'reach', point, ms: 4800 }); break
+      case 'wind_chime': add('chime', weather === 'rain' ? 8 : 3, { action: 'tiptoe', point, ms: 4800 }); break
+      case 'snack_cabinet': add('snack', stats.hunger < 35 ? 28 : 2, { action: 'tiptoe', point, ms: 4800 }); break
       case 'bookshelf': add('read', 5, { action: 'read', group: 'read', point, ms: 14000 }); break
       case 'wooden_table': add('write', period === 'evening' ? 8 : 5, { action: 'write', group: 'write', point, ms: 13000 }); break
       case 'plum_bonsai': add('plum', period === 'morning' ? 8 : 4, { group: 'plum', action: 'window', point, flipped: item.x > point.x, ms: 8000 }); break
@@ -234,6 +250,14 @@ function stationScript(item: Furnishing, ctx: RoomContext, manual: boolean): Cue
   const chair = ctx.furniture.find(f => f.code === 'chair')
   const leave = { action: 'rise', ms: 1050 } as const
   switch (item.code) {
+    case 'plum_screen': return [use('reach', 1450, 'follow'), use('glance', manual ? 3700 : 6700, 'peek'), leave]
+    case 'goldfish_bowl': return [use('reach', 1450, 'follow'), use('glance', manual ? 3700 : 6700, 'orbit'), leave]
+    case 'music_box': return [use('reach', 1450, 'follow'), use('swing', manual ? 3700 : 6700, 'orbit'), leave]
+    case 'incense_burner': return [use('sit', 1450, 'follow'), use('sit', manual ? 3700 : 6700, 'follow'), leave]
+    case 'plum_cushion': return [use('sit', 1450, 'follow'), use('sit', manual ? 3700 : 6700, 'follow'), ...(ctx.atmosphere.weather === 'rain' ? [{ ...use('window', 3800), line: ['雨点一声，屋檐应一声。', 'Raindrops call. The eaves reply.'] as [string, string] }] : []), leave]
+    case 'ink_stand': return [use('reach', 1450, 'follow'), use('write', manual ? 3700 : 6700, 'table'), leave]
+    case 'wind_chime': return [use('tiptoe', 1450, 'follow'), use('window', manual ? 3700 : 6700, 'orbit'), leave]
+    case 'snack_cabinet': return [use('tiptoe', 1450, 'follow'), use('glance', manual ? 3700 : 6700, 'peek'), leave]
     case 'bookshelf': return [
       use('reach', 1550, 'hide'),
       { ...at(chair ?? item, 'read', manual ? 4100 : 10500, 'peek'), carry: !!chair },

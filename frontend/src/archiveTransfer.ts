@@ -1,7 +1,7 @@
 import { saveStorageKey } from './saveStorage.ts'
 
 export interface Counts { diaries: number; chats: number; photos: number; originals: number }
-export interface ArchiveStatus extends Counts { snapshot: boolean; version: string; limit: number }
+export interface ArchiveStatus extends Counts { snapshot: boolean; version: string; supported?: string[]; limit: number }
 export interface Review extends Counts {
   version: string; level: number; created_at: string; sha256: string; confirmation: string
 }

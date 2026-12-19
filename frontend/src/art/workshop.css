@@ -1,0 +1,27 @@
+.room-furniture .furniture-plum_screen { width: 20%; }
+.room-furniture .furniture-goldfish_bowl { width: 13%; }
+.room-furniture .furniture-music_box { width: 13%; }
+.room-furniture .furniture-incense_burner { width: 11%; }
+.room-furniture .furniture-plum_cushion { width: 15%; }
+.room-furniture .furniture-ink_stand { width: 19%; }
+.room-furniture .furniture-wind_chime { width: 7.6%; }
+.room-furniture .furniture-snack_cabinet { width: 15%; }
+.incense-cloud { opacity: 0; }
+.playing .incense-cloud { opacity: .65; }
+@media (prefers-reduced-motion: no-preference) {
+  .workshop-art .koi { animation: koi-swim 6s ease-in-out infinite alternate; }
+  .workshop-art .second { animation-delay: -3s; }
+  .workshop-art .fish-pearls { animation: surface 4s infinite; }
+  .playing .plum-record { animation: spin-wax 3s linear infinite; }
+  .playing .bronze-bell { transform-origin: 50px 18px; animation: bell-breeze 1.6s ease-in-out infinite; }
+  .playing .incense-cloud { animation: floating-incense 4.1s ease-out infinite; }
+}
+@keyframes koi-swim { from { transform: translate(-2px, 2px) rotate(9deg); } to { transform: translate(7px,-1px) rotate(-5deg); } }
+@keyframes surface { 0% { transform: translateY(8px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-11px); opacity: 0; } }
+@keyframes spin-wax { to { transform: rotate(360deg); } }
+@keyframes bell-breeze { 25% { transform: rotate(-11deg); } 75% { transform: rotate(11deg); } }
+@keyframes floating-incense {
+  0% { transform: translate(-3px, 7px) scale(.9); opacity: 0; }
+  40% { opacity: .85; }
+  100% { transform: translate(6px,-3px); opacity: 0; }
+}

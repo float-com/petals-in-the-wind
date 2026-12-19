@@ -22,7 +22,7 @@ function load(name, modules = {}) {
 const art = load('art/AchievementBadge')
 const snack = { code: 'first_feed', en: 'Chief Snack Officer', zh: '首席投喂官' }
 const codes = ['first_feed', 'intimacy_50', 'streak_3', 'first_outing', 'ghost3', 'harvest10',
-  'cook5', 'work3', 'photo10', 'story5', 'wardrobe4', 'bond100']
+  'cook5', 'work3', 'photo10', 'story5', 'wardrobe4', 'bond100', 'harbor_lights']
 
 test('every achievement has its own self-contained hand-drawn emblem', () => {
   const badges = codes.map(code => {
@@ -32,7 +32,8 @@ test('every achievement has its own self-contained hand-drawn emblem', () => {
     assert.doesNotMatch(svg, /<image|<text|https?:|undefined|NaN/)
     return svg
   })
-  assert.equal(new Set(badges).size, 12)
+  assert.deepEqual(codes.toSorted(), Object.keys(awardStories).toSorted())
+  assert.equal(new Set(badges).size, codes.length)
 })
 
 function panel(language, selected) {

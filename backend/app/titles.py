@@ -26,6 +26,7 @@ TITLES = {
     "story5": {"zh": "灯下守约人", "en": "Promise Keeper"},
     "wardrobe4": {"zh": "衣柜大总管", "en": "Closet Curator"},
     "bond100": {"zh": "梅下知心客", "en": "Kindred Bloom"},
+    "harbor_lights": {"zh": "渡口燃灯人", "en": "Quayside Lamplighter"},
 }
 
 

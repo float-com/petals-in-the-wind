@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { lanterns } from '../src/lanternBook.ts'
 import { fireflies } from '../src/fireflies.ts'
 import { clueText } from '../src/sideBooks.ts'
 import { readerKey, swipeStep } from '../src/storyPlayback.ts'
 
-test('every route has matching speakers, distinct dialogue, localized notes and a responsive finale', () => {
+for (const [read, acts] of [[fireflies, [10, 11, 12]], [lanterns, [14, 15, 16]]])
+test(read.name + ' · every route has matching speakers, distinct dialogue, localized notes and a responsive finale', () => {
   for (const language of ['en', 'zh']) {
     const endings = new Set()
     const pattern = language === 'en' ? /[a-z]/i : /\p{Script=Han}/u
     for (let mask = 0; mask < 8; mask++) {
-      const latest = Object.fromEntries([10,11,12].map((n,i) => [n, mask & (1 << i) ? 'b' : 'a']))
-      const state = { latest, ready: false, secrets: [10,11,12] }
-      const book = fireflies(language, state)
+      const latest = Object.fromEntries(acts.map((n,i) => [n, mask & (1 << i) ? 'b' : 'a']))
+      const state = { latest, ready: false, secrets: acts }
+      const book = read(language, state)
       assert.match(clueText(book, state, language), pattern)
-      const other = fireflies(language === 'zh' ? 'en' : 'zh', state)
-      assert.deepEqual(Object.keys(book.episodes), ['10','11','12'])
+      const other = read(language === 'zh' ? 'en' : 'zh', state)
+      assert.deepEqual(Object.keys(book.episodes), acts.map(String))
       for (const [n, episode] of Object.entries(book.episodes)) {
         assert.match(episode.note.lore, pattern)
         assert.match(episode.note.name, pattern)
@@ -29,7 +31,7 @@ test('every route has matching speakers, distinct dialogue, localized notes and 
         assert.notDeepEqual(episode.paths.a.lines, episode.paths.b.lines)
       }
       endings.add(JSON.stringify(book.finale.intro))
-      const secret = fireflies(language, { ...state, ready: true })
+      const secret = read(language, { ...state, ready: true })
       assert.notEqual(secret.finale.title, book.finale.title)
       assert.ok(secret.finale.intro.length > book.finale.intro.length)
       assert.ok(clueText(secret, { ...state, true_ending: true }, language).includes(secret.finale.title))

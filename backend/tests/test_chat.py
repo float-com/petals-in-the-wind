@@ -31,7 +31,7 @@ class ChatReplyTests(unittest.TestCase):
         self.assertEqual(reply_locale("Hu Tao 早上好", "en"), "zh")
         self.assertEqual(reply_locale("👻", "zh"), "zh")
 
-    def test_both_catalogs_cover_all_categories_with_150_unique_presets(self):
+    def test_both_catalogs_cover_all_categories_with_350_unique_presets(self):
         categories = set(KEYWORDS) | {"fallback", "mischief", "close"}
         self.assertEqual(set(CHAT_LINES), {"en", "zh"})
         for locale, catalog in CHAT_LINES.items():
@@ -39,7 +39,8 @@ class ChatReplyTests(unittest.TestCase):
                 self.assertEqual(set(catalog), categories)
                 self.assertTrue(all(catalog.values()))
                 lines = [line for pool in catalog.values() for line in pool]
-                self.assertGreaterEqual(len(lines), 150)
+                self.assertGreaterEqual(len(catalog), 45)
+                self.assertGreaterEqual(len(lines), 350)
                 self.assertEqual(len(lines), len(set(lines)))
 
     def test_recognizes_context_without_matching_word_fragments(self):

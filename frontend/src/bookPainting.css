@@ -1,3 +1,18 @@
+.story-index { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
+.story-index button {
+  display: flex; gap: 7px; justify-content: center; align-items: center;
+  background: var(--paper); color: var(--strong);
+  border: 1px solid var(--rim); border-radius: 20px;
+  padding: 6px 15px; min-height: 40px;
+  font-size: 14px; font-weight: 700;
+}
+.story-index svg { width: 17px; height: 17px; color: var(--rose); flex: none; }
+.story-index button:first-child { color: var(--honey-ink); background: var(--gold-wash); border-color: var(--gilt); }
+.story-index button:hover { background: var(--rose-wash); border-color: var(--strong-rim); }
+#lanterns .book-hero { background: #422136; }
+#lanterns .book-hero::before { background: linear-gradient(90deg, #442337 0%, #3f2035 34%, #40213add 41%, transparent 66%); }
+#lanterns .cover-copy .primary-button { background: linear-gradient(140deg, #ffe49b, #ffb678); color: #58253a; }
+#lanterns .cover-copy .primary-button:hover { background: #ffedb9; }
 .book-landscape {
   display: block;
   position: relative;
@@ -60,6 +75,9 @@
   .reader-painting .book-landscape[data-scene="10"] > svg { transform-origin: 72% 58%; }
   .reader-painting .book-landscape[data-scene="11"] > svg { transform-origin: 62% 51%; }
   .reader-painting .book-landscape[data-scene="12"] > svg { transform-origin: 30% 61%; }
+  .reader-painting .book-landscape[data-scene="14"] > svg { transform-origin: 69% 66%; }
+  .reader-painting .book-landscape[data-scene="15"] > svg { transform-origin: 33% 66%; }
+  .reader-painting .book-landscape[data-scene="16"] > svg { transform-origin: 72% 55%; }
 }
 @media (max-width: 800px) {
   .story-reader .reader-nav button { min-height: 44px; }
@@ -67,6 +85,10 @@
   .book-shelf .tale-info { padding: 12px; }
 }
 @media (max-width: 640px) {
+  .story-index { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; }
+  .story-index button { font-size: 13px; padding: 6px 4px; min-height: 44px; }
+  #lanterns .cover-copy { background: #422136; }
+  #lanterns .book-hero::before { background: linear-gradient(0deg, #422136 0%, #422136 46%, transparent 65%); }
   .book-hero .book-landscape { position: relative; width: 100%; height: auto; aspect-ratio: 1.94; }
   .letter-cover.book-hero::before { background: linear-gradient(0deg, #252b43 0%, #252b43 46%, transparent 65%); }
   .book-hero .cover-copy { width: auto; background: #252b43; }

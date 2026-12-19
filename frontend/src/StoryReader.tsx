@@ -102,7 +102,6 @@ export default function StoryReader({
     return [1, 1.5, 2].includes(stored) ? stored : 1
   })
   const [hidden, setHidden] = useState(() => document.hidden)
-  const [awardOpen, setAwardOpen] = useState(() => !!document.querySelector('.award-backdrop'))
   const finishRequested = useRef(false)
   const { id, paths, note } = page
   const chosen = paths && branch ? paths[branch] : undefined
@@ -139,17 +138,8 @@ export default function StoryReader({
     return () => document.removeEventListener('visibilitychange', updateVisibility)
   }, [])
 
-  useEffect(() => {
-    // The app renders achievements outside the reader, including on chapter five.
-    const observer = new MutationObserver(() => {
-      setAwardOpen(!!document.querySelector('.award-backdrop'))
-    })
-    observer.observe(document.body, { childList: true, subtree: true })
-    return () => observer.disconnect()
-  }, [])
-
   const automatic = storyPlaybackAction({
-    enabled: auto, blocked: busy || !!error || noteOpen || log || hidden || awardOpen,
+    enabled: auto, blocked: busy || !!error || noteOpen || log || hidden,
     last, deciding, claimable, finishRequested: finishRequested.current, hasNext: !!next,
   })
   const nextId = next?.id

@@ -11,7 +11,7 @@ from app import chat, game, letters, side_stories as books
 from app.db import Base
 from app.life_records import LifeMemory
 from app.life_text import label
-from app.models import StoryEnding, StoryTrail, User
+from app.models import Achievement, StoryEnding, StoryTrail, User
 
 
 class FireflyTests(TestCase):
@@ -106,8 +106,48 @@ class FireflyTests(TestCase):
         self.assertEqual(self.turn(10, "a").choices[10], ["a", "b"])
 
     def test_clue_prompts_reach_specific_dialogue_in_both_languages(self):
-        for number, topic in enumerate(("signpost", "bridge_bell", "blue_lamp"), 10):
+        topics = {10: "signpost", 11: "bridge_bell", 12: "blue_lamp",
+                  14: "harbor_stamp", 15: "oar", 16: "upside_lamp"}
+        for number, topic in topics.items():
             for language in ("zh", "en"):
                 word = label("story", f"{number}secret", language)
                 self.assertEqual(chat.categorize_message(word), topic)
                 self.assertGreaterEqual(len(chat.CHAT_LINES[language][topic]), 3)
+
+    def test_lantern_trail_is_independent_and_the_badge_is_paid_once(self):
+        def lantern(chapter, action, revision=None):
+            if revision is None:
+                revision = books.get_book("lanterns").revision
+            return books.save_turn("lanterns", books.Turn(
+                chapter=chapter, action=action, revision=revision), "en")
+
+        original = self.turn(10, "b")
+        for method, n in [(self.turn, 14), (lantern, 10), (lantern, 15)]:
+            with self.assertRaises(HTTPException):
+                method(n, "a")
+        with self.sessions.begin() as db:
+            coins = game.load_game(db).coins
+        for n in range(14, 17):
+            lantern(n, "a")
+        self.assertFalse(lantern(17, "finish").true_ending)
+        for n in range(14, 17):
+            self.assertFalse(lantern(n, "secret").ready)
+        ready = lantern(15, "b")
+        self.assertTrue(ready.ready)
+        with patch.object(books, "unlock_achievement", side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                lantern(17, "finish")
+        self.assertEqual(books.get_book("lanterns"), ready)
+        result = lantern(17, "finish")
+        self.assertTrue(result.true_ending)
+        self.assertEqual(result.character.coins, coins + 60)
+        self.assertIn("harbor_lights", [a.code for a in result.character.achievements])
+        self.assertIsNone(lantern(17, "finish", ready.revision).character)
+        self.assertTrue(lantern(15, "a").true_ending)
+        self.assertEqual(self.read(), original)
+        with self.sessions.begin() as db:
+            self.assertEqual(game.load_game(db).coins, coins + 60)
+            self.assertEqual(len(db.scalars(select(Achievement).where(Achievement.code == "harbor_lights")).all()), 1)
+            for row in db.scalars(select(LifeMemory).where(LifeMemory.kind == "story")):
+                for lang in ("zh", "en"):
+                    self.assertNotEqual(label("story", row.key, lang), row.key)

@@ -1,8 +1,10 @@
 from .i18n import Locale
+from .chat_tales import VIGNETTES
 
 # Each pair keeps both languages stocked with the same range of reactions.
 # The words are Little Hu Tao's, so the Chinese lines needn't be literal translations.
 LINE_PAIRS = {
+    **VIGNETTES,
     "signpost": (
         ("A sign with two faces! One for the trip out, one for the trip home. Which would you paint first?",
          "路牌有两面，出发画一面，回家画一面。你想先画哪面？"),

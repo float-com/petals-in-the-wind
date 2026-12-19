@@ -50,13 +50,13 @@ test('all seven categories are searchable and a same-day memory appears only onc
 })
 
 test('all award notes contain distinct paired text', () => {
-  assert.equal(Object.keys(awardStories).length, 12)
+  assert.equal(Object.keys(awardStories).length, 13)
   for (const { zh, en } of Object.values(awardStories)) {
     assert.match(zh, /[一-龥]/)
     assert.match(en, /[A-Za-z]/)
     assert.doesNotMatch(en, /[一-龥]/)
   }
   for (const lang of ['en', 'zh']) {
-    assert.equal(new Set(Object.values(awardStories).map(pair => pair[lang])).size, 12)
+    assert.equal(new Set(Object.values(awardStories).map(pair => pair[lang])).size, 13)
   }
 })

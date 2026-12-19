@@ -93,11 +93,14 @@ export interface ChatEntry {
   role: 'user' | 'assistant'
   content: string
   created_at: string
+  cue?: 'follow' | 'choose' | 'quiet' | null
 }
 
 interface ChatCompletion {
   text: string
   id: number
+  sent_id: number
+  cue: ChatEntry['cue']
   created_at: string
   character: Character
 }

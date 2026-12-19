@@ -41,7 +41,7 @@ Leave the [room](http://localhost:5173/) open after the welcome. With the tea ta
 
 - All twelve outfits have six transparent walking frames and three new poses for sitting, lying down and sipping tea. Tap the floor to guide her around the furniture.
 - The Plum Quilt Bed, Cushioned Chair and Round Tea Table come free with every save. The game places them where there is room, and you can move or store them in **Decorate**. Up to eight pieces share a layout across all three themes.
-- The main story and both side stories play automatically at 1×, 1.5× or 2×. Choose the replies yourself. The reader saves the ending or claims the first-time reward, then opens the next unlocked chapter in the same series.
+- The main story and all three side stories play automatically at 1×, 1.5× or 2×. Choose the replies yourself. The reader saves the ending or claims the first-time reward, then opens the next unlocked chapter in the same series.
 
 ## 3.0 · A life of her own
 
@@ -73,6 +73,10 @@ The backend runs migrations on startup. In the default local mode, devices conne
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
 **Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0017` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+
+### 4.5.0 · A Lantern Rite Promise
+
+Choose the first cover on the [story shelf](http://localhost:5173/story) to visit the wharf. Look for three keepsakes. Each opens a clue you can take into [chat](http://localhost:5173/chat). Try “A travel tale” and follow with “And then?” to continue in English or “后来呢？” to continue in Chinese. The arrows in chat load 40 earlier or later messages at a time.
 
 ### 4.4.0 · Candlelight and the little nook
 
@@ -196,6 +200,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | Main story · `/story` | Auto-play, pause, look back or fast-forward. Chapters 1–3 open at 20, 50 and 80 bond. Each offers two responses. These choices last only for this reading and leave rewards unchanged. |
 | Endings · `/story` | At 100 bond, read *Plum Blossoms*. Finish chapter 4 and reach a seven-day check-in streak for *Our Promise*. Revisit choices to collect four branch endings. Reading all four opens the true ending and the 100-coin *Every Secret* medal on the endings wall. |
 | *Fireflies on Wuwang Hill* · `/story` | Follow four illustrated acts and six paths. Look for a sign, a bell and a lampshade. Each clue links to local chat and suggests a choice for the true ending. Swipe, use arrows, or jump with Home and End. Reduced motion freezes the fireflies. |
+| *A Lantern Rite Promise* · `/story` | Follow the last ferry through four illustrated acts. Collect three keepsakes and follow the hints to unlock Lantern Zero, 60 coins and the Quayside Lamplighter title. |
 | *The 77th Letter* · `/story` | Start this fan-written side story anytime, or tap Hu Tao three times in the room for a shortcut. Each of the three episodes has two paths. Your latest answer in each shapes the epilogue. Find the three glints in the illustrations for a postscript. |
 | Collection · `/collection` | Tap the meter above the room for 32 entries across outfits (12), food (7), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
 | Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall now has 12 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
@@ -250,7 +255,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/character/play` | Earn XP and coins, raise mood, and spend energy. |
 | POST | `/api/character/rest` | Restore energy. |
 | POST | `/api/character/signin` | Collect the daily check-in reward. |
-| GET | `/api/chat/history` | Read the saved chat history. |
+| GET | `/api/chat/history` | Read 40 messages in order by default. Pass `limit` (1–80) and optionally `before_id` or `after_id` for an exclusive cursor. |
 | POST | `/api/chat/send` | Send `{"message":"Tell me a joke!"}` and receive one complete preset reply as JSON. |
 | GET | `/api/outfits` | List outfits, prices, required levels, ownership, and backgrounds. |
 | POST | `/api/outfits/unlock` | Buy an outfit by ID. For example, `{"outfit":"pajamas"}` buys the Shrine Maiden outfit. |
@@ -267,6 +272,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/quests/claim` | Claim a completed quest by `code`, optionally including its `date`. |
 | GET | `/api/story` | List chapter metadata and unlocked dialogue. |
 | GET / POST | `/api/story/books/fireflies` | Read progress, then send `revision`, `chapter` and `action`. For 10–12 use `a`, `b` or `secret`. Finish 13 with `finish`. Up to 48 changes of path per day. |
+| GET / POST | `/api/story/books/lanterns` | Same bookmark fields for acts 14–17. Up to 48 route changes a day for this book. The first true ending returns the updated `character` and unlocks Lantern Zero for 60 coins. |
 | GET | `/api/story/letters` | Read unlocked episodes, paths visited, latest choices, hidden finds and epilogue progress. |
 | POST | `/api/story/letters` | Send `chapter` 6–8 with `action` set to `a`, `b` or `secret`. Use chapter 9 with `finish` to mark the epilogue read. |
 | POST | `/api/story/finish` | Collect the first-time reward by `chapter` number. |
@@ -288,14 +294,14 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET / POST | `/api/photos/list` / `/api/photos/save`, `/api/photos/favorite` | List photo metadata, create a card with a unique UUID `token` or change a star. |
 | DELETE | `/api/photos/{id}` | Delete a card. A deleted photo still counts toward the daily limit and lifetime achievement. |
 | POST / GET | `/api/story/read` / `/api/story/endings` | Submit chapter 4 or 5 with branch `a` or `b`, or read the endings wall. |
-| GET | `/api/collection/status`, `/api/achievements/list` | Read the collection and all twelve achievements. |
+| GET | `/api/collection/status`, `/api/achievements/list` | Read the collection and all 13 achievements. |
 | GET | `/api/life/status` | Read nickname, switches, days together, activity categories, stage and memories. |
 | GET | `/api/life/memories` | Read localized entries with counts and first and latest dates. |
 | PUT | `/api/life/preferences` | Set any of `nickname` (up to 16 characters, empty to clear), `autonomy` and `greetings` (booleans). |
 | POST | `/api/life/visit` | Send a UUID `visit_id` and `phase` of `enter`, `stay` or `leave`. Reuse that ID for the visit. Only a new arrival can return a greeting. |
 | POST | `/api/life/respond` | Send the active welcome’s `visit_id` and `choice` of `home` or `busy`. Only the first answer is recorded. |
 
-Chat can answer specific questions from saved memories. Its everyday library has 186 lines per language, selected using the message, Hu Tao’s stats and her recent replies. Ambiguous messages follow the interface language. After 300–800 ms, the response returns `text`, `id`, `created_at` and `character` together as JSON.
+Chat can answer specific questions from saved memories. Its everyday library has 411 paired lines in 55 categories, selected using the message, Hu Tao’s stats and her recent replies. Ambiguous messages follow the interface language. After 300–800 ms, the response returns `text`, `sent_id` (your line), `id` (the reply), `cue`, `created_at` and `character` together as JSON.
 
 Nine new illustrations set the scene for the main story and *The 77th Letter*. Six Liyue topics add 18 replies per language. Try asking about Whiskers and Mittens or the plum blossoms on Hu Tao’s hat. The fan story draws on [Hu Tao’s character stories](https://wiki.biligame.com/ys/Hutao) and the [Papilio Charontis Chapter](https://wiki.biligame.com/ys/引蝶之章).
 
@@ -361,7 +367,7 @@ python -m unittest discover -s tests -v
 
 - 十二套衣服各有六帧透明走路动作，以及坐下、躺下、喝茶三个新姿势。点一下地面，她会绕过挡路的家具走过去。
 - 梅纹小床、软垫椅和圆茶几随存档免费赠送，有空位就自动摆好。在「装饰」里可以移动或收回，三个场景共用同一份布局，最多摆八件。
-- 主线和两部外传默认自动播放，可选 1×、1.5× 或 2×，遇到分支等你选。读完自动保存或领取首次奖励，再续播同系列已解锁的下一章。
+- 主线和三部外传默认自动播放，可选 1×、1.5× 或 2×，遇到分支等你选。读完自动保存或领取首次奖励，再续播同系列已解锁的下一章。
 
 ## 3.0 · 她也有自己的生活
 
@@ -395,6 +401,10 @@ npm run dev
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
 **旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0017` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 4.5.0 · 海灯节的约定
+
+从[剧情书架](http://localhost:5173/story)第一本书赴约。三件信物都可以带去[聊天](http://localhost:5173/chat)。试着问「旅途见闻」，再用「后来呢？」或 “And then?” 接着听，途中可以换语言。翻阅聊天时一次可往前或往后读 40 条。
 
 ### 4.4.0 · 烛光夜读与角落小屋
 
@@ -512,6 +522,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 | 主线剧情 `/story` | 支持自动播放、暂停、回看和快进。前三章在亲密度 20、50、80 时依次解锁，每章各有一次二选一。重读时可以换个回答，这些选择不另存，也不影响奖励。 |
 | 分支剧情 `/story` | 亲密度 100 解锁第四章《梅花开了》。完成第四章且连续签到 7 天解锁第五章《我们的约定》。重读可改选另一个分支，四个小结局都读过可得真结局，并在结局墙获得「全都知道了」勋章和 100 金币。 |
 | 同人外传《无妄坡的萤火》 · `/story` | 四幕六分支。找路牌、铜铃、灯罩，按线索重选路线解锁真结局。信物可带入本地聊天。支持左右滑动、方向键和 Home、End，减弱动态时萤火静止。 |
+| 同人外传《海灯节的约定》 · `/story` | 跟随末班船读完四幕。找齐三件信物，按提示选择路线。真结局可获得勋章「第零盏灯」、60 金币和「渡口燃灯人」称谓。 |
 | 同人外传《第七十七封信》 · `/story` | 随时可读，也可以在房间点三下小胡桃，找到外传入口。三话各有两条分支，每一话最后一次的选择共同决定尾声。找齐画中的三处闪光，信末还会多出一段附言。 |
 | 图鉴 `/collection` | 从首页完成度进入。共 32 项，包括 12 套服装、7 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
 | 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 12 项，新增首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、任意四套服装和亲密度 100。 |
@@ -568,7 +579,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/character/play` | 增加心情、经验和金币，消耗精力。 |
 | POST | `/api/character/rest` | 恢复精力。 |
 | POST | `/api/character/signin` | 每日签到。 |
-| GET | `/api/chat/history` | 读取当前存档的聊天历史。 |
+| GET | `/api/chat/history` | 按时间顺序返回当前存档最近 40 条。`limit` 可取 1–80，`before_id` 与 `after_id` 二选一，不含游标本身。 |
 | POST | `/api/chat/send` | 接收 `{"message":"你好呀"}`，以 JSON 一次返回完整的预设回复。 |
 | GET | `/api/outfits` | 查看服装、等级要求、售价、已拥有状态以及背景列表。 |
 | POST | `/api/outfits/unlock` | 传入服装 ID 购买服装，例如用 `{"outfit":"pajamas"}` 购买巫女服。 |
@@ -585,6 +596,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/quests/claim` | 按 `code` 领取已完成任务的奖励，可附带 `date`。 |
 | GET | `/api/story` | 查看章节信息和已解锁对话。 |
 | GET / POST | `/api/story/books/fireflies` | 读取书签，写入时带 `revision`、`chapter`、`action`。10–12 传 `a`、`b` 或 `secret`，第 13 传 `finish`。每日最多变更路线 48 次。 |
+| GET / POST | `/api/story/books/lanterns` | 书签参数同上。14–16 传选项或信物，17 传完成。每日独立限 48 次改选。首次读到真结局解锁「第零盏灯」，加 60 金币并返回更新后的 `character`。 |
 | GET | `/api/story/letters` | 读取外传解锁进度、已读分支、各话最新选择、彩蛋和尾声状态。 |
 | POST | `/api/story/letters` | `chapter` 为 6–8 时，`action` 可传 `a`、`b` 或 `secret`。传 9 和 `finish` 标记尾声已读。 |
 | POST | `/api/story/finish` | 按章节编号 `chapter` 领取首次读完奖励。 |
@@ -606,14 +618,14 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET、POST | `/api/photos/list`、`/api/photos/save`、`/api/photos/favorite` | 查看照片卡、传唯一 UUID `token` 新建照片卡或切换星标。 |
 | DELETE | `/api/photos/{id}` | 删除指定照片。当天已拍次数和累计拍摄成就保留。 |
 | POST、GET | `/api/story/read`、`/api/story/endings` | 传入第 4 或 5 章和分支 `a` 或 `b`，或查看结局墙。 |
-| GET | `/api/collection/status`、`/api/achievements/list` | 读取图鉴和全部 12 项成就。 |
+| GET | `/api/collection/status`、`/api/achievements/list` | 读取图鉴和全部 13 项成就。 |
 | GET | `/api/life/status` | 查看昵称、陪伴开关、相伴天数、经历类别、羁绊阶段和回忆。 |
 | GET | `/api/life/memories` | 获取本地化回忆、累计次数、首次和最近发生时间。 |
 | PUT | `/api/life/preferences` | 按需提交昵称 `nickname`（最多 16 个字符，空字符串清除），以及布尔开关 `autonomy`、`greetings`。 |
 | POST | `/api/life/visit` | 传入 UUID 格式的 `visit_id`，同次到访复用它。`phase` 可取 `enter`、`stay`、`leave`，仅新到访可能返回迎接内容。 |
 | POST | `/api/life/respond` | 传入当前迎接的 `visit_id`，`choice` 选 `home` 或 `busy`。只记录首次回答。 |
 
-聊天可以根据存档里的共同经历回答特定问题。日常台词中英文各有 186 条，按消息语言、关键词、小胡桃的状态和近期回复选句。消息语言不明确时跟随界面语言。等待 300–800 毫秒后，一次返回含 `text`、`id`、`created_at` 和 `character` 的 JSON。
+聊天可以根据存档里的共同经历回答特定问题。本地台词分为 55 类，共 411 对中英文台词，按消息语言、关键词、小胡桃的状态和近期回复选句。消息语言不明确时跟随界面语言。等待 300–800 毫秒后，一次返回含 `text`、`sent_id`（提问）、`id`（回答）、`cue`、`created_at` 和 `character` 的 JSON。
 
 主线与外传共新增九张场景插画。六组璃月话题带来中英文各 18 条新回复。想听点画外的事，试着问问小胡桃「大咪二咪」或「乾坤泰卦帽」。同人创作取材于[胡桃的角色故事](https://wiki.biligame.com/ys/Hutao)和[引蝶之章](https://wiki.biligame.com/ys/引蝶之章)。
 

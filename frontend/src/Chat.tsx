@@ -1,78 +1,103 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { ArrowUp, MessageCircle, Sparkles } from 'lucide-react'
+import { memo, useState, type KeyboardEvent } from 'react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Compass, RefreshCw } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
-import { type ChatEntry, errorMessage, request, sendChat } from './api'
+import { errorMessage, type ChatEntry, type OutfitId } from './api'
 import type { GameControls } from './App'
-import { CharacterArt } from './art/CharacterArt'
+import { outfitArt } from './expansion'
 import { useLanguage } from './i18n'
 import Poetry from './Poetry'
+import { useConversation } from './useConversation'
+import './chat.css'
+
+const words = {
+  en: {
+    earlier: 'Earlier messages', later: 'More recent messages', latest: 'Latest',
+    topics: 'Pick a topic', more: 'Other topics', follow: 'Tell me more',
+    next: 'Back to the latest messages to reply',
+    themes: [
+      ['A travel tale', 'Lantern Rite', 'Pick a topic'],
+      ['Wisp', 'I can’t sleep', 'Study together'],
+      ['Chenyu Vale', 'Fontaine', 'Mondstadt'],
+      ['Plum garden', 'Photo album', 'Your hat'],
+      ['Dragonspine', 'Inazuma', 'Natlan'],
+      ['Sumeru', 'The Chasm', 'Snezhnaya'],
+    ],
+  },
+  zh: {
+    earlier: '更早的消息', later: '之后的消息', latest: '回到最新',
+    topics: '挑个话题', more: '换一组话题', follow: '然后呢？',
+    next: '回到最新消息继续聊',
+    themes: [
+      ['旅途见闻', '海灯节', '你来开头'],
+      ['阿飘', '我睡不着', '一起自习'],
+      ['沉玉谷', '枫丹', '蒙德'],
+      ['梅花园', '相册', '你的帽子'],
+      ['龙脊雪山', '稻妻', '纳塔'],
+      ['须弥', '层岩巨渊', '至冬'],
+    ],
+  },
+}
+
+function Postcard() {
+  return <svg className="chat-map" viewBox="0 0 172 96" fill="none" aria-hidden="true" stroke="#713f36" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+    <ellipse cx="88" cy="84" rx="61" ry="5" fill="currentColor" opacity=".15" stroke="none"/>
+    <path d="M21 27 64 12 108 24 145 13 151 74 111 85 64 73 16 84Z" fill="#f1c884"/>
+    <path d="M64 12 108 24 111 85 64 73Z" fill="#ffe6b5"/>
+    <path d="M26 49 40 29 52 42 58 36 63 48M114 51 126 34 141 46" fill="#78a192"/>
+    <path d="M35 36 40 29 46 36 41 35 39 38ZM122 40 126 34 134 40" fill="#fff7db"/>
+    <path d="M28 70C71 45 102 80 93 56S58 60 75 32" strokeDasharray="3 5" stroke="#a54338"/>
+    <path d="M76 36C74 33 65 24 66 19A11 11 0 0 1 88 20Q88 26 76 36Z" fill="#da644c"/>
+    <circle cx="77" cy="20" r="4" fill="#fff1b6"/>
+    <path d="M133 55C123 40 145 35 143 52 157 42 164 62 148 63 162 77 140 83 138 69 127 86 114 69 128 63 109 61 119 45 133 55Z" fill="#f18a7a"/>
+    <circle cx="137" cy="60" r="5" fill="#ffdd82"/>
+    <path d="M14 9Q15 17 22 18 15 19 14 26 13 19 6 18 13 16 14 9ZM157 17 159 12 161 17 159 22Z" fill="#f2b348" stroke="#bc762f"/>
+  </svg>
+}
+
+function Avatar({ outfit }: { outfit: OutfitId }) {
+  return <span className="avatar chat-avatar"><img alt="" src={outfitArt[outfit]} decoding="async" /></span>
+}
+
+const Bubble = memo(function Bubble({ message, outfit }: { message: ChatEntry; outfit: OutfitId }) {
+  const { time, date } = useLanguage()
+  return <div className={'message message-' + message.role} data-message={message.id}>
+    {message.role === 'assistant' && <Avatar outfit={outfit}/>}
+    <div><p>{message.content}</p><time dateTime={message.created_at} title={date(message.created_at)}>{time(message.created_at)}</time></div>
+  </div>
+})
+
+function Topics({ cue, choose }: { cue: ChatEntry['cue']; choose: (text: string) => void }) {
+  const { language, copy } = useLanguage()
+  const ui = words[language]
+  const themes = [...ui.themes, copy.chat.suggestions]
+  const [page, setPage] = useState(0)
+  const options = [...themes[page]]
+  if (cue === 'follow') options.splice(0, 1, ui.follow)
+  if (cue === 'quiet') return null
+  return <div className="chat-prompts" role="group" aria-label={ui.topics}>
+    <div className="suggestion-row">
+      {options.map(value => <button type="button" key={value} onClick={() => choose(value)} data-follow={value === ui.follow || undefined}>
+        {value}
+      </button>)}
+    </div>
+    <button type="button" className="chat-swap" title={ui.more} aria-label={ui.more} onClick={() => setPage((page + 1) % themes.length)}>
+      <RefreshCw size={16} aria-hidden="true"/>
+    </button>
+  </div>
+}
 
 export default function Chat({ game }: { game: GameControls }) {
-  const { copy, language, number, time } = useLanguage()
-  const chat = copy.chat
-  const [messages, setMessages] = useState<ChatEntry[]>([])
+  const { copy, language, number } = useLanguage()
   const { state } = useLocation()
-  const [draft, setDraft] = useState<string>(() => typeof state?.topic === 'string' ? state.topic : '')
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState<{ cause: unknown } | null>(null)
-  const [loading, setLoading] = useState(true)
-  const scroll = useRef<HTMLDivElement>(null)
-  const input = useRef<HTMLTextAreaElement>(null)
-  const activeSend = useRef<AbortController>()
-  const initialLanguage = useRef(language)
-  const chatCooldown = game.cooldown('chat')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    request<ChatEntry[]>('/chat/history', { signal: controller.signal, language: initialLanguage.current })
-      .then(history => { if (!controller.signal.aborted) setMessages(history) })
-      .catch(cause => { if (!controller.signal.aborted) setError({ cause }) })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
-    return () => {
-      controller.abort()
-      activeSend.current?.abort()
-    }
-  }, [])
-
-  useEffect(() => {
-    if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight
-  }, [messages, sending])
-
-  async function submit(event?: FormEvent) {
-    event?.preventDefault()
-    const text = draft.trim()
-    if (!text || activeSend.current || loading || chatCooldown) return
-    const controller = new AbortController()
-    activeSend.current = controller
-    setError(null)
-    setDraft('')
-    const optimisticId = 'pending-' + Date.now()
-    setMessages(current => [...current, { id: optimisticId, role: 'user', content: text, created_at: new Date().toISOString() }])
-    setSending(true)
-    try {
-      const done = await sendChat(text, controller.signal, language)
-      if (controller.signal.aborted) return
-      setMessages(current => [...current, { id: done.id, role: 'assistant', content: done.text, created_at: done.created_at }])
-      game.accept(done.character, language)
-    } catch (cause) {
-      if (!controller.signal.aborted) {
-        setError({ cause })
-        setDraft(current => current || text)
-        try {
-          const history = await request<ChatEntry[]>('/chat/history', { signal: controller.signal, language })
-          if (!controller.signal.aborted) setMessages(history)
-        } catch {
-          if (!controller.signal.aborted) setMessages(current => current.filter(message => message.id !== optimisticId))
-        }
-      }
-    } finally {
-      activeSend.current = undefined
-      if (!controller.signal.aborted) {
-        setSending(false)
-        input.current?.focus()
-      }
-    }
-  }
+  const ui = words[language]
+  const chat = copy.chat
+  const {
+    draft, setDraft, feed, reading, outbox, error, away, scroll, input, cooldown, read, jump, measure, submit,
+  } = useConversation(game, typeof state?.topic === 'string' ? state.topic : '')
+  const outfit = game.character?.outfit ?? 'default'
+  const busy = !!reading || !!outbox
+  const empty = feed.items.length === 0 && !outbox
+  const blocked = busy || cooldown > 0 || !draft.trim() || error?.retry === 'latest'
 
   function submitOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -81,45 +106,52 @@ export default function Chat({ game }: { game: GameControls }) {
     }
   }
 
-  function avatar() {
-    return <span className="avatar chat-avatar"><CharacterArt outfit={game.character?.outfit || 'default'} /></span>
-  }
-
-  return (
-    <>
-      <div className="room-heading"><div><h1>{chat.title}</h1><p>{chat.subtitle}</p></div></div>
-      <section className="surface chat-panel" aria-label={chat.conversation}>
-        <div className="chat-header">
-          {avatar()}
-          <div className="chat-identity"><h2>{copy.characterName}</h2><span><i aria-hidden="true" />{chat.online}</span></div>
-          <MessageCircle size={21} aria-hidden="true" />
-        </div>
-        <Poetry />
-        <div className="chat-scroll" ref={scroll} role="log" aria-label={chat.history}>
-          {!messages.length && !sending && !loading && <div className="chat-welcome"><Sparkles size={28} aria-hidden="true" /><strong>{chat.welcome}</strong><p>{chat.suggestionHint}</p></div>}
-          {loading && <div className="chat-welcome" role="status">{chat.loading}</div>}
-          {messages.map(message => (
-            <div className={'message message-' + message.role} key={message.id}>
-              {message.role === 'assistant' && avatar()}
-              <div><p>{message.content}</p><time dateTime={message.created_at}>{time(message.created_at)}</time></div>
+  return <>
+    <div className="room-heading"><div><h1>{chat.title}</h1><p>{chat.subtitle}</p></div></div>
+    <section className="surface chat-panel" aria-label={chat.conversation}>
+      <div className="chat-header">
+        <Avatar outfit={outfit}/>
+        <div className="chat-identity"><h2>{copy.characterName}</h2><span><i aria-hidden="true"/>{chat.online}</span></div>
+        {(away || feed.later) && !empty
+          ? <button type="button" className="chat-latest" disabled={busy} onClick={jump}><ArrowDown size={15}/>{ui.latest}</button>
+          : <Compass size={23} aria-hidden="true"/>}
+      </div>
+      <Poetry/>
+      <div className="chat-scroll" ref={scroll} role="log" aria-label={chat.history} onScroll={measure} tabIndex={0}>
+        {empty && !busy && !error?.retry && <div className="chat-welcome">
+          <Postcard/><strong>{chat.welcome}</strong><p>{chat.suggestionHint}</p>
+        </div>}
+        {empty && reading && <div className="chat-welcome" role="status">{chat.loading}</div>}
+        {feed.earlier && <button className="chat-turn earlier" type="button" disabled={busy} onClick={() => void read('earlier')}>
+          <ChevronUp size={15}/>{reading === 'earlier' ? chat.loading : ui.earlier}
+        </button>}
+        {feed.items.map(message => <Bubble key={message.id} message={message} outfit={outfit}/>)}
+        {outbox && <><Bubble message={outbox} outfit={outfit}/>
+          <div className="message message-assistant"><Avatar outfit={outfit}/><p role="status" className="thinking-bubble">{chat.thinking}</p></div></>}
+        {feed.later && <button className="chat-turn later" type="button" disabled={busy} onClick={() => void read('later')}>
+          <ChevronDown size={15}/>{reading === 'later' ? chat.loading : ui.later}
+        </button>}
+      </div>
+      <div className="chat-composer">
+        {error && <p className="inline-error" role="alert">{errorMessage(error.cause, language)}{' '}
+          {error.retry && <button type="button" onClick={() => void read(error.retry!)}>{copy.common.retry}</button>}</p>}
+        {feed.later
+          ? <button className="chat-turn" type="button" disabled={busy} onClick={jump}><ArrowDown size={16}/>{ui.next}</button>
+          : <>
+            <form onSubmit={event => { event.preventDefault(); void submit() }} className="composer-form">
+              <textarea ref={input} aria-label={chat.input} placeholder={chat.placeholder} value={draft} onChange={event => setDraft(event.target.value)} maxLength={500} rows={2} onKeyDown={submitOnEnter}/>
+              <button type="submit" className="primary-button send-button" disabled={blocked} aria-label={cooldown ? chat.cooldown(number(cooldown), cooldown === 1) : chat.send}>
+                {cooldown ? copy.common.secondsShort(number(cooldown)) : <ArrowUp size={22}/>}
+              </button>
+            </form>
+            <div className="chat-under-input">
+              {!draft && !busy && !error && feed.items.at(-1)?.cue !== 'quiet'
+                ? <Topics cue={feed.items.at(-1)?.cue} choose={value => { setDraft(value); input.current?.focus() }}/>
+                : <div className="chat-input-help"><small className="composer-hint">{chat.keys}</small>
+                  {!!draft && <small>{number(draft.length)} / {number(500)}</small>}</div>}
             </div>
-          ))}
-          {sending && <div className="message message-assistant">{avatar()}<p role="status" className="thinking-bubble">{chat.thinking}</p></div>}
-        </div>
-        <div className="chat-composer">
-          {error && <p className="inline-error" role="alert">{errorMessage(error.cause, language)}</p>}
-          {!messages.length && !loading && <div className="suggestion-row">
-            {chat.suggestions.map(suggestion => <button key={suggestion} type="button" onClick={() => { setDraft(suggestion); input.current?.focus() }}>{suggestion}</button>)}
-          </div>}
-          <form onSubmit={submit} className="composer-form">
-            <textarea ref={input} aria-label={chat.input} placeholder={chat.placeholder} value={draft} onChange={event => setDraft(event.target.value)} maxLength={500} rows={2} onKeyDown={submitOnEnter} />
-            <button type="submit" className="primary-button send-button" disabled={!draft.trim() || loading || sending || chatCooldown > 0} aria-label={chatCooldown ? chat.cooldown(number(chatCooldown), chatCooldown === 1) : chat.send}>
-              {chatCooldown ? copy.common.secondsShort(number(chatCooldown)) : <ArrowUp size={22} />}
-            </button>
-          </form>
-          <small className="composer-hint">{chat.keys}</small>
-        </div>
-      </section>
-    </>
-  )
+          </>}
+      </div>
+    </section>
+  </>
 }

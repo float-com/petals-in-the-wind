@@ -405,6 +405,13 @@
       "嗯，带着新故事来。",
       "我会在第一朵花下面等你。"
     ],
+    "lanternDiary": {
+      "14": "在海灯节读过《空着的那一格》",
+      "15": "在海灯节读过《末班船的反拍》",
+      "16": "在海灯节读过《桥下的星座》",
+      "17": "读完外传《海灯节的约定》",
+      "hidden": "解开《海灯节的约定》真结局《第零盏灯》"
+    },
     "fireflyDiary": {
       "10": "在无妄坡读过《倒着走的路牌》",
       "11": "在无妄坡读过《桥洞里的第三声》",
@@ -1064,6 +1071,13 @@
       "Yes. Bring a new story.",
       "I’ll wait under the very first flower."
     ],
+    "lanternDiary": {
+      "14": "Read “The Empty Square” at Lantern Rite",
+      "15": "Read “The Last Ferry’s Offbeat” at Lantern Rite",
+      "16": "Read “Stars Under the Bridge” at Lantern Rite",
+      "17": "Finished “A Lantern Rite Promise”",
+      "hidden": "Found “Lantern Zero”, the true ending of “A Lantern Rite Promise”"
+    },
     "fireflyDiary": {
       "10": "Read “The Sign Facing Home” on Wuwang Hill",
       "11": "Read “A Third Knock” on Wuwang Hill",

@@ -346,6 +346,19 @@ async function fireflyBook(page) {
   await page.locator('.story-back').click()
   await page.locator('[data-chapter="11"]:enabled').waitFor()
   await capture(page, 'story')
+  await page.locator('[data-chapter="14"]').click()
+  await page.locator('[data-act="14"] .reader-painting canvas').waitFor()
+  await capture(page, 'quay')
+  const tag = await submit(page, '.story-hotspot', 'story/books/lanterns')
+  assert.deepEqual((await tag.json()).secrets, [14])
+  await page.locator('.story-note[open]').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('.story-skip').click()
+  const leaveBlank = await submit(page, '.story-branch[data-choice=a]', 'story/books/lanterns')
+  assert.deepEqual((await leaveBlank.json()).unlocked, [14, 15])
+  await page.locator('.story-back').click()
+  await page.locator('[data-chapter="15"]:enabled').waitFor()
+  await page.locator('[data-chapter="11"]:enabled').waitFor()
 }
 
 async function games(page) {
@@ -388,6 +401,19 @@ async function poetry(page) {
   await dialog.locator('.poetry-pages').waitFor()
   await capture(page, 'poetry')
   await page.keyboard.press('Escape')
+}
+
+async function conversation(page, lang) {
+  await page.locator('.chat-composer textarea').fill(lang === 'en' ? 'Tell me about Fontaine' : '去过枫丹吗？')
+  const reply = await submit(page, '.chat-panel .send-button', 'chat/send')
+  const { id, cue } = await reply.json()
+  assert.equal(cue, 'follow')
+  await page.locator('[data-message="' + id + '"]').waitFor()
+  await page.locator('.chat-prompts [data-follow]').click()
+  const next = await submit(page, '.chat-panel .send-button', 'chat/send')
+  assert.equal((await next.json()).cue, 'follow')
+  await page.locator('.chat-prompts [data-follow]').waitFor()
+  await capture(page, 'follow-up')
 }
 
 async function journal(page, lang) {
@@ -689,7 +715,10 @@ async function check(browser, viewport, lang, code) {
       await capture(page, route.slice(1))
     }
     if (route === '/shop') await receiptRetry(page)
-    if (route === '/chat') await poetry(page)
+    if (route === '/chat') {
+      await poetry(page)
+      await conversation(page, lang)
+    }
     if (route === '/games') await games(page)
     if (route === '/story') await fireflyBook(page)
     if (route === '/collection') {

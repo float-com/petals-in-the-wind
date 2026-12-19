@@ -37,6 +37,16 @@ STORY_TITLES = {
     "11secret": ("缺口铜铃", "The Chipped Bell"),
     "12secret": ("蓝布灯罩", "The Blue Lampshade"),
     "13": ("无妄坡的萤火", "Fireflies on Wuwang Hill"),
+    "14a": ("留白的灯签", "A Blank Tag"),
+    "14b": ("一百零一号", "Number 101"),
+    "15a": ("满港齐鼓", "Drums on the Quay"),
+    "15b": ("多出的一拍", "One Extra Beat"),
+    "16a": ("水底的天", "A Sky in the Water"),
+    "16b": ("桥头的星", "A Star on the Bridge"),
+    "14secret": ("半枚潮汐印", "Half a Tide Seal"),
+    "15secret": ("逆潮船桨", "The Countercurrent Oar"),
+    "16secret": ("倒悬霄灯", "The Inverted Lantern"),
+    "17": ("海灯节的约定", "A Lantern Rite Promise"),
 }
 MILESTONES = {
     "meet": ("初次相遇", "The day we met"),

@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, BookOpen, Check, GitBranch, LockKeyhole, MoonStar, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, GitBranch, Lamp, LockKeyhole, MoonStar, Sparkles } from 'lucide-react'
 import { errorMessage, post, RequestError } from './api'
 import { BookPainting } from './art/BookPainting'
 import { useLocalizedData } from './expansion'
 import { expansionCopy } from './expansionCopy'
 import { fireflies } from './fireflies'
+import type { GameControls } from './App'
+import type { Character } from './api'
+import { lanterns } from './lanternBook'
 import { useLanguage } from './i18n'
 import type { Choice } from './letterBook'
 import { bookUI, clueText, type Trail } from './sideBooks'
@@ -13,27 +16,34 @@ import { storyText } from './storyText'
 
 export type BookPosition = { id: number; index: number; branch?: Choice }
 
-export function TrailBook({ position, turn, locked }: {
-  position: BookPosition; turn: (value: BookPosition) => void; locked: boolean
+const editions = {
+  fireflies: { first: 10, volume: 'II', read: fireflies, icon: MoonStar },
+  lanterns: { first: 14, volume: 'III', read: lanterns, icon: Lamp },
+}
+
+export function TrailBook({ edition, position, turn, locked, accept }: {
+  edition: keyof typeof editions; position: BookPosition; turn: (value: BookPosition) => void
+  locked: boolean; accept: GameControls['accept']
 }) {
   const { language, copy, number } = useLanguage()
   const text = expansionCopy[language]
   const words = storyText(language)
   const ui = bookUI(language)
-  const endpoint = '/story/books/fireflies'
+  const { first, volume, read, icon: Icon } = editions[edition]
+  const endpoint = '/story/books/' + edition
   const trail = useLocalizedData<Trail>(endpoint)
   const writing = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>()
   const [noteId, setNoteId] = useState<number>()
+  const { id, index, branch } = position
+  const last = first + 3
+  if (id && (id < first || id > last)) return null
   const state = trail.data
   if (trail.error && !state) return <p className="inline-error" role="alert">{trail.error}
     <button type="button" onClick={trail.refresh}>{copy.common.retry}</button></p>
   if (!state) return <p role="status">{text.loading}</p>
-  const book = fireflies(language, state)
-  const { id, index, branch } = position
-  const first = 10
-  const last = first + 3
+  const book = read(language, state)
   const pages: StoryPage[] = ui.acts.map((label, i) => {
     const n = first + i
     const final = n === last
@@ -66,7 +76,8 @@ export function TrailBook({ position, turn, locked }: {
     setBusy(true)
     setError(undefined)
     try {
-      const next = await post<Trail>(endpoint, { chapter: id, action, revision: state.revision }, language)
+      const next = await post<Trail & { character?: Character }>(endpoint, { chapter: id, action, revision: state.revision }, language)
+      if (next.character) accept(next.character, language)
       trail.replace(next)
       trail.refresh()
       if (action === 'secret') setNoteId(id)
@@ -106,11 +117,11 @@ export function TrailBook({ position, turn, locked }: {
 
   const current = pages.find(p => !p.locked && !p.finished) ?? pages[0]
   const count = Object.values(state.choices).flat().length
-  return <section className="book-shelf">
+  return <section className="book-shelf" id={edition}>
     <div className="letter-cover book-hero">
       <BookPainting id={last} title={book.title} active bright/>
       <div className="cover-copy">
-        <span className="tale-kicker"><MoonStar size={16}/>{ui.part} · II</span>
+        <span className="tale-kicker"><Icon size={16}/>{ui.part} · {volume}</span>
         <h1>{book.title}</h1>
         <p>{book.teaser}</p>
         <button className="primary-button" onClick={() => open(current.id)}>
@@ -119,7 +130,7 @@ export function TrailBook({ position, turn, locked }: {
       </div>
     </div>
     <div className="tale-heading">
-      <h2><MoonStar/>{ui.trail}</h2>
+      <h2><Icon/>{edition === 'lanterns' ? ui.harbor : ui.trail}</h2>
       <div className="tale-counts">
         <span><GitBranch size={15}/>{words.routes} {number(count)} / 6</span>
         <span><Sparkles size={15}/>{ui.collect} {number(state.secrets.length)} / 3</span>

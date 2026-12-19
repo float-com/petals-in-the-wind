@@ -1,5 +1,9 @@
 // One short keepsake for each badge. Dates always come from the earned record.
 export const awardStories: Record<string, Record<'zh' | 'en', string>> = {
+  harbor_lights: {
+    zh: '人散灯稀，渡口的长凳却挤得坐不下。胡桃往旁边挪了挪，把手里那碗还冒着热气的小圆子递给了你。',
+    en: 'Long after the crowds had gone, the bench on the quay was full. She shuffled over to make room and passed you a steaming bowl of rice dumplings.',
+  },
   first_feed: {
     zh: '点心掰成了两半。她挑了小的，刚要夸她懂事，就看见她把大的一半也藏进了袖口。说是留给明天的你。',
     en: 'She took the smaller half. You were about to praise her generosity when the bigger half vanished up her sleeve. “That one’s for tomorrow’s you.”',

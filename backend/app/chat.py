@@ -6,8 +6,8 @@ from datetime import datetime
 from random import choice, uniform
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, StringConstraints, computed_field, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -15,8 +15,11 @@ from starlette.concurrency import run_in_threadpool
 
 from .chat_context import scene_replies
 from .chat_lines import CHAT_LINES
+from .chat_tales import TOPICS
+from .chat_threads import POSITIONS, Cue, cue_for, is_follow_up, passage
 from .db import SessionLocal
-from .game import begin_chat, finish_chat, load_game
+from .game import begin_chat, finish_chat, load_game, lock_player
+from .game_text import say
 from .i18n import Locale, RequestLocale
 from .life_text import memory_reply
 from .models import Character, Chat
@@ -78,6 +81,7 @@ KEYWORDS = {
         ("77th director", "seventy seventh director", "wangsheng"),
         ("往生堂", "七十七代堂主", "77代堂主", "第几代堂主"),
     ),
+    **TOPICS,
     "goodnight": (
         ("goodnight", "good night", "sweet dreams", "nighty night", "sleep well", "goodnite", "gn", "off to bed"),
         ("晚安", "睡个好觉", "做个好梦", "要睡啦", "先睡了", "睡觉去", "晚安安"),
@@ -289,10 +293,17 @@ class ChatMessage(BaseModel):
     content: str
     created_at: datetime
 
+    @computed_field
+    @property
+    def cue(self) -> Cue | None:
+        return cue_for(self.content) if self.role == "assistant" else None
+
 
 class ChatReply(BaseModel):
     text: str
     id: int
+    sent_id: int
+    cue: Cue
     created_at: datetime
     character: CharacterView
 
@@ -370,13 +381,19 @@ def eligible_categories(intent: str, character: Character) -> list[str]:
 
 def choose_reply(
     message: str, character: Character, recent_replies: list[str], locale: Locale,
-    *, session: Session | None = None,
+    *, session: Session | None = None, last_topic: str | None = None,
 ) -> str:
     language = reply_locale(message, locale)
     lines = CHAT_LINES[language]
-    intent = categorize_message(message)
+    continuing = is_follow_up(_normalized(message))
+    if continuing:
+        previous = recent_replies[0] if recent_replies else ""
+        intent = POSITIONS.get(previous, (last_topic or "new_topic", 0))[0]
+    else:
+        intent = categorize_message(message)
     groups = eligible_categories(intent, character)
-    eligible = [line for group in groups for line in lines[group]]
+    eligible = [line for group in groups
+                for line in passage(group, lines[group], recent_replies, continuing)]
     if session is not None and groups == [intent]:
         echoes = scene_replies(session, character, intent, language)
         if echoes:
@@ -388,14 +405,25 @@ def choose_reply(
     return next(line for line in reversed(recent) if line in eligible)
 
 
+Cursor = Annotated[int | None, Query(ge=1, le=2_147_483_647)]
+
+
 @router.get("/history", response_model=list[ChatMessage])
-def history() -> list[ChatMessage]:
+def history(locale: RequestLocale, before_id: Cursor = None, after_id: Cursor = None,
+            limit: Annotated[int, Query(ge=1, le=80)] = 40) -> list[ChatMessage]:
+    """Page in either direction on (user_id, id). Always return reading order."""
+    if before_id is not None and after_id is not None:
+        raise HTTPException(422, say(locale, "一次只能往一个方向翻页。", "Choose one direction at a time."))
     with SessionLocal.begin() as session:
-        character = load_game(session)
-        messages = session.scalars(
-            select(Chat).where(Chat.user_id == character.user_id).order_by(Chat.id)
-        )
-        return [ChatMessage.model_validate(message) for message in messages]
+        query = select(Chat).where(Chat.user_id == lock_player(session))
+        if before_id is not None:
+            query = query.where(Chat.id < before_id)
+        if after_id is not None:
+            query = query.where(Chat.id > after_id).order_by(Chat.id)
+        else:
+            query = query.order_by(Chat.id.desc())
+        rows = [ChatMessage.model_validate(row) for row in session.scalars(query.limit(limit))]
+        return rows if after_id is not None else rows[::-1]
 
 
 def reserve_chat(locale: Locale) -> None:
@@ -406,14 +434,11 @@ def reserve_chat(locale: Locale) -> None:
 def save_turn(message: str, locale: Locale) -> ChatReply:
     with SessionLocal.begin() as session:
         character = load_game(session)
-        recent_replies = list(
-            session.scalars(
-                select(Chat.content)
-                .where(Chat.user_id == character.user_id, Chat.role == "assistant")
-                .order_by(Chat.id.desc())
-                .limit(RECENT_REPLY_LIMIT)
-            )
-        )
+        recent = session.execute(
+            select(Chat.role, Chat.content).where(Chat.user_id == character.user_id)
+            .order_by(Chat.id.desc()).limit(2 * RECENT_REPLY_LIMIT)
+        ).all()
+        recent_replies = [text for role, text in recent if role == "assistant"]
         value = _normalized(message)
         # “今天穿哪套衣服” asks about the current look, unlike “常穿哪套衣服”.
         current_look = re.search(r"(?:今天|现在|此刻|这会儿)穿(?:的|着|的是)?哪套衣服", value)
@@ -421,14 +446,22 @@ def save_turn(message: str, locale: Locale) -> ChatReply:
             session, character, value, reply_locale(value, locale), recent_replies
         )
         if reply is None:
-            reply = choose_reply(value, character, recent_replies, locale, session=session)
+            topic = None
+            if is_follow_up(value) and recent_replies and recent_replies[0] not in POSITIONS:
+                subject = next((text for role, text in recent
+                                if role == "user" and not is_follow_up(_normalized(text))), "")
+                topic = categorize_message(subject)
+                if topic not in {"weather", "outfit", "last_snack", "bond"}:
+                    topic = None
+            reply = choose_reply(value, character, recent_replies, locale, session=session, last_topic=topic)
         user_message = Chat(user_id=character.user_id, role="user", content=message)
         answer = Chat(user_id=character.user_id, role="assistant", content=reply)
         session.add_all([user_message, answer])
         session.flush()
         state = finish_chat(session, character, locale)
         return ChatReply(
-            text=reply, id=answer.id, created_at=answer.created_at, character=state
+            text=reply, id=answer.id, sent_id=user_message.id,
+            cue=cue_for(reply), created_at=answer.created_at, character=state
         )
 
 

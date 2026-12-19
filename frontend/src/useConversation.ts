@@ -1,0 +1,132 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { request, sendChat, type ChatEntry } from './api'
+import type { GameControls } from './App'
+import { emptyHistory, historyPage, historyQuery, withTurn, type Direction } from './chatHistory'
+import { useLanguage } from './i18n'
+
+type Mark = { id: string; offset: number } | 'bottom'
+
+function mark(view: HTMLDivElement): Mark | null {
+  const edge = view.getBoundingClientRect().top
+  for (const row of view.querySelectorAll<HTMLElement>('[data-message]')) {
+    const rect = row.getBoundingClientRect()
+    if (rect.bottom > edge) return { id: row.dataset.message!, offset: rect.top - edge }
+  }
+  return null
+}
+
+export function useConversation(game: GameControls, initialText: string) {
+  const { language } = useLanguage()
+  const [draft, setDraft] = useState(initialText)
+  const [feed, setFeed] = useState(emptyHistory)
+  const [reading, setReading] = useState<Direction | null>('latest')
+  const [outbox, setOutbox] = useState<ChatEntry>()
+  const [error, setError] = useState<{ cause: unknown; retry?: Direction }>()
+  const [away, setAway] = useState(false)
+  const scroll = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const active = useRef<AbortController>()
+  const restore = useRef<Mark | null>(null)
+  const cooldown = game.cooldown('chat')
+
+  function measure() {
+    const view = scroll.current
+    if (view) setAway(view.scrollHeight - view.scrollTop - view.clientHeight > view.clientHeight / 2)
+  }
+  useLayoutEffect(() => {
+    const view = scroll.current
+    const point = restore.current
+    restore.current = null
+    if (!view || !point) return
+    if (point === 'bottom') view.scrollTop = view.scrollHeight
+    else {
+      const row = view.querySelector<HTMLElement>('[data-message="' + point.id + '"]')
+      if (row) view.scrollTop += row.getBoundingClientRect().top - view.getBoundingClientRect().top - point.offset
+    }
+    measure()
+  }, [feed, outbox])
+
+  async function read(direction: Direction) {
+    if (active.current) return
+    const view = scroll.current
+    const from = view?.scrollTop
+    const bookmark = view && direction !== 'latest' ? mark(view) : 'bottom'
+    const controller = new AbortController()
+    active.current = controller
+    setReading(direction)
+    setError(undefined)
+    try {
+      const rows = await request<ChatEntry[]>(historyQuery(direction, feed), { signal: controller.signal, language })
+      if (controller.signal.aborted) return
+      // A translated loading label must not move the bookmark. If the player
+      // scrolled while the page was arriving, preserve the new reading position.
+      restore.current = view && direction !== 'latest' && view.scrollTop !== from ? mark(view) : bookmark
+      setFeed(historyPage(feed, direction, rows))
+    } catch (cause) {
+      if (!controller.signal.aborted) setError({ cause, retry: direction })
+    } finally {
+      if (active.current === controller) {
+        active.current = undefined
+        setReading(null)
+      }
+    }
+  }
+
+  useEffect(() => {
+    void read('latest')
+    return () => {
+      active.current?.abort()
+      active.current = undefined
+    }
+  }, [])
+
+  function jump() {
+    if (feed.later) void read('latest')
+    else if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight
+  }
+
+  async function submit() {
+    const text = draft.trim()
+    if (!text || active.current || reading || cooldown || feed.later || error?.retry === 'latest') return
+    const controller = new AbortController()
+    active.current = controller
+    setError(undefined)
+    setDraft('')
+    restore.current = 'bottom'
+    const pending: ChatEntry = { id: 'outbox', role: 'user', content: text, created_at: new Date().toISOString() }
+    setOutbox(pending)
+    try {
+      const done = await sendChat(text, controller.signal, language)
+      if (controller.signal.aborted) return
+      const view = scroll.current
+      restore.current = view && view.scrollHeight - view.scrollTop - view.clientHeight > 48 ? mark(view) : 'bottom'
+      setFeed(withTurn(feed, { ...pending, id: done.sent_id, created_at: done.created_at }, {
+        id: done.id, role: 'assistant', content: done.text, created_at: done.created_at, cue: done.cue,
+      }))
+      // The reply itself is feedback. Keep earned badges, skip the generic toast.
+      game.accept({ ...done.character, message: null }, language)
+    } catch (cause) {
+      if (controller.signal.aborted) return
+      setError({ cause })
+      // A lost response can still have committed. Never resend automatically.
+      let saved = false
+      try {
+        const rows = await request<ChatEntry[]>(historyQuery('latest', feed), { signal: controller.signal, language })
+        if (controller.signal.aborted) return
+        const prior = Number(feed.items.at(-1)?.id ?? 0)
+        saved = rows.some(row => row.role === 'user' && row.content === text && Number(row.id) > prior)
+        restore.current = 'bottom'
+        setFeed(historyPage(feed, 'latest', rows))
+      } catch { /* Keep this window intact while offline. */ }
+      if (saved) setError(undefined)
+      else if (!controller.signal.aborted) setDraft(value => value || text)
+    } finally {
+      if (active.current === controller) {
+        active.current = undefined
+        setOutbox(undefined)
+        input.current?.focus({ preventScroll: true })
+      }
+    }
+  }
+  return { draft, setDraft, feed, reading, outbox, error, away, scroll, input, cooldown, read, jump, measure, submit }
+}

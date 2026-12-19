@@ -128,7 +128,7 @@
 @keyframes letter-glimmer { from { transform: scale(.85); } to { transform: scale(1.85); opacity: 0; } }
 .reader-paper {
   display: flex; flex-direction: column; min-width: 0;
-  background: radial-gradient(ellipse at top right, #ffe9cb88, transparent 60%), var(--paper);
+  background: radial-gradient(ellipse at top right, var(--gold-wash), transparent 60%), var(--paper);
   padding: clamp(22px, 2.6vw, 38px) clamp(22px, 2.6vw, 38px) 19px;
 }
 .reader-caption { font-size: 12px; gap: 10px; }

@@ -13,10 +13,12 @@ from .game_text import say
 from .i18n import RequestLocale
 from .life_records import participate, remember
 from .models import StoryEnding, StoryTrail
+from .rewards import unlock_achievement
+from .schemas import CharacterView
 from .v2data import bundle, note_key
 
 router = APIRouter(prefix="/api/story/books", tags=["story"])
-Book = Literal["fireflies"]
+Book = Literal["fireflies", "lanterns"]
 Route = Literal["a", "b"]
 
 
@@ -24,18 +26,22 @@ class Edition(NamedTuple):
     first: int
     solution: str
     diary: str
+    achievement: str | None = None
 
     @property
     def finale(self) -> int:
         return self.first + 3
 
 
-BOOKS = {"fireflies": Edition(10, "bab", "fireflyDiary")}
+BOOKS = {
+    "fireflies": Edition(10, "bab", "fireflyDiary"),
+    "lanterns": Edition(14, "aba", "lanternDiary", "harbor_lights"),
+}
 
 
 class Turn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    chapter: int = Field(strict=True, ge=10, le=13)
+    chapter: int = Field(strict=True, ge=10, le=17)
     action: Literal["a", "b", "secret", "finish"]
     revision: int = Field(strict=True, ge=0, le=2_147_483_647)
 
@@ -49,6 +55,7 @@ class Progress(BaseModel):
     ready: bool
     finished: bool
     true_ending: bool
+    character: CharacterView | None = None
 
 
 def read(session: Session, uid: int, book: Book):
@@ -133,4 +140,9 @@ def save_turn(book: Book, body: Turn, locale: RequestLocale) -> Progress:
         if hidden:
             mark("hidden")
             game.record_activity(session, character, note_key(f"{spec.diary}.hidden"))
-        return progress(spec, trail, marks)
+        result = progress(spec, trail, marks)
+        if hidden and spec.achievement:
+            badge = unlock_achievement(session, character, spec.achievement, locale)
+            if badge:
+                result.character = game.snapshot(session, character, locale=locale, achievements=[badge])
+        return result

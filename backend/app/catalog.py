@@ -300,6 +300,12 @@ for index, (code, coins) in enumerate(
         coins,
     )
 
+ACHIEVEMENTS["harbor_lights"] = AchievementSpec(
+    LocalizedText("第零盏灯", "Lantern Zero"),
+    LocalizedText("读到《海灯节的约定》的真结局。", "Reach the true ending of A Lantern Rite Promise."),
+    60,
+)
+
 for index, season in enumerate(("spring", "summer", "autumn", "winter")):
     start = index * 6
     EVENTS["season_" + season] = EventSpec(

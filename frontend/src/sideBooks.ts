@@ -27,6 +27,7 @@ export function bookUI(language: Language) {
   return {
     acts: [t('第一幕', 'Act I'), t('第二幕', 'Act II'), t('第三幕', 'Act III'), t('第四幕', 'Act IV')],
     trail: t('山路手记', 'Trail journal'),
+    harbor: t('渡口灯册', 'Quayside ledger'),
     part: t('外传', 'Side story'), finish: t('记下这个结局', 'Keep this ending'),
     saved: t('结局已记下', 'Ending saved'), hidden: t('真结局', 'True ending'),
     ready: t('线索接上了，读完第四幕揭晓真结局。', 'The clues fit. Finish Act IV to reveal the true ending.'),

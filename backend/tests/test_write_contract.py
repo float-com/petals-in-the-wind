@@ -76,6 +76,8 @@ class WriteContract(IsolatedPostgres):
 
     async def inputs(self):
         private = "private-field"
+        for query in ("limit=81", "limit=-1", "before_id=0", "after_id=2147483648", "after_id=2&before_id=7"):
+            self.assertEqual((await self.client.get("/api/chat/history?" + query)).status_code, 422)
         for path, data in (
             ("chat/send", {"message": private + "\0"}),
             ("chat/send", {"message": private * 50}),
@@ -194,6 +196,18 @@ class WriteContract(IsolatedPostgres):
         await act("story/letters", {"chapter": 6, "action": "b"})
         await act("story/books/fireflies", {"chapter": 10, "action": "b", "revision": 0},
                   route="story/books/{book}")
+        for i, branch in enumerate("aba"):
+            for j, option in enumerate(("secret", branch)):
+                r = await self.client.post("/api/story/books/lanterns", json={
+                    "chapter": 14 + i, "action": option, "revision": 2 * i + j,
+                })
+                self.assertEqual(r.status_code, 200)
+        initial = self.balance()
+        lit = await act("story/books/lanterns", {"chapter": 17, "action": "finish", "revision": 6},
+                        route="story/books/{book}")
+        self.assertTrue(all(result["true_ending"] for result in lit))
+        self.assertEqual(sum(bool(result["character"]) for result in lit), 1)
+        self.assertEqual(self.balance(), initial + 60)
         answers = await act("poetry/answer", {"kind": "verse", "turn": 0, "choice": 0})
         self.assertEqual({answer["verse"]["turn"] for answer in answers}, {1})
         await act("games/play", {"game_type": "rps", "move": "rock", "request_id": token()})

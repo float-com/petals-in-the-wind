@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowRight, BookOpen, Check, Feather, GitBranch, LockKeyhole, Mail, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, Feather, GitBranch, Lamp, LockKeyhole, Mail, MoonStar, Sparkles } from 'lucide-react'
 import type { GameControls } from './App'
 import { errorMessage, post, type Character } from './api'
 import { useLocalizedData, type RewardResult, type StoryCatalog } from './expansion'
@@ -42,10 +42,17 @@ export default function Story({ game }: { game: GameControls }) {
   const [finishFailed, setFinishFailed] = useState(false)
   const [noteId, setNoteId] = useState<number>()
   const { id, index, branch, replay } = reading
-  const busy = saving || !!game.pending
+  const busy = saving || !!game.pending || game.hasAwards
+  const lastChapter = useRef(0)
 
   useEffect(() => {
     if (id) window.scrollTo({ top: 0, behavior: 'instant' })
+    else if (lastChapter.current) {
+      const card = document.querySelector<HTMLButtonElement>('[data-chapter="' + lastChapter.current + '"]')
+      card?.focus({ preventScroll: true })
+      card?.scrollIntoView({ block: 'center' })
+    }
+    lastChapter.current = id
   }, [id])
 
   function open(chapter = 0) {
@@ -198,13 +205,25 @@ export default function Story({ game }: { game: GameControls }) {
     </button>
   }
 
+  function jumpTo(heading: string) {
+    const start = document.getElementById(heading)?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+    start?.scrollIntoView({ block: 'center' })
+    start?.focus({ preventScroll: true })
+  }
   return <div className={id >= 10 ? 'book-reading' : 'story-shelf'}>
-    <TrailBook locked={busy} position={reading} turn={value => {
-      if (params.has('letter')) setParams({}, { replace: true })
-      setReading({ ...beginReading(value.id), ...value })
-    }}/>
+    {!id && <nav className="story-index" aria-label={story.title}>
+      <button onClick={() => jumpTo('lanterns')}><Lamp/>{language === 'zh' ? '海灯节' : 'Lantern Rite'}</button>
+      <button onClick={() => jumpTo('fireflies')}><MoonStar/>{language === 'zh' ? '萤火' : 'Fireflies'}</button>
+      <button onClick={() => jumpTo('letter')}><Mail/>{language === 'zh' ? '第七十七封信' : 'The 77th Letter'}</button>
+      <button onClick={() => jumpTo('main-story')}><BookOpen/>{words.main}</button>
+    </nav>}
+    {(['lanterns', 'fireflies'] as const).map(edition => <TrailBook key={edition} edition={edition}
+      accept={game.accept} locked={busy} position={reading} turn={value => {
+        if (params.has('letter')) setParams({}, { replace: true })
+        setReading({ ...beginReading(value.id), ...value })
+      }}/>)}
     {id < 10 && <>
-    <section className="letter-cover">
+    <section className="letter-cover" id="letter">
       <img src={art(9)} alt="" width="1200" height="800" />
       <div className="cover-copy">
         <span className="tale-kicker"><Mail size={16}/>{story.title} · {words.featured}</span>
@@ -230,7 +249,7 @@ export default function Story({ game }: { game: GameControls }) {
         {state.secrets.map(n => <button key={n} onClick={() => setNoteId(n)}><Sparkles size={14}/>{book.episodes[n].note.name}</button>)}
       </div>
     </section>
-    <section>
+    <section id="main-story">
       <div className="tale-heading"><h2><BookOpen/>{words.main}</h2></div>
       <div className="tale-grid tale-main">{chapters.map(card)}</div>
     </section>

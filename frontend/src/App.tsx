@@ -58,6 +58,7 @@ const links = [
 ] as const
 
 export interface GameControls {
+  hasAwards: boolean
   saveScope: string | null
   isActive: () => boolean
   character: Character | null
@@ -286,7 +287,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
     return () => window.clearInterval(timer)
   }, [ticking])
 
-  const game: GameControls = { saveScope, isActive, character, pending, accept, mutate, mutateWithResult, cooldown }
+  const game: GameControls = { saveScope, isActive, character, pending, accept, mutate, mutateWithResult, cooldown, hasAwards }
   const logoutLabel = language === 'zh' ? '退出存档' : 'Sign out'
   const menuLabel = language === 'zh' ? '菜单' : 'Menu'
   const closeNavigation = () => setNavigationLocation(undefined)

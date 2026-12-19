@@ -50,8 +50,8 @@ function Petals() {
   </g>
 }
 
-export function FurnitureArt({ code, flipped = false, savedCake = false, active = false, foreground = false, duet, lampLit }: {
-  code: FurnitureCode; flipped?: boolean; savedCake?: boolean; active?: boolean; foreground?: boolean
+export function FurnitureArt({ code, petals, flipped = false, savedCake = false, active = false, foreground = false, duet, lampLit }: {
+  code: FurnitureCode; petals?: boolean; flipped?: boolean; savedCake?: boolean; active?: boolean; foreground?: boolean
   duet?: Duet; lampLit?: boolean
 }) {
   const height = furnitureHeight[code]
@@ -67,6 +67,12 @@ export function FurnitureArt({ code, flipped = false, savedCake = false, active 
       {foreground && <defs><clipPath id={clip}><path d={rim}/></clipPath></defs>}
       <image href={furnitureImage(code)} width="100" height={height} preserveAspectRatio={fit}
         clipPath={foreground ? 'url(#' + clip + ')' : undefined}/>
+      {petals && !foreground && (code === 'tea_table' || code === 'wooden_table') && <g
+        transform={code === 'tea_table' ? 'translate(10 17)' : 'translate(18 14)'}
+        stroke="#a94c4d" strokeWidth=".54" fill="#ffd3c2">
+        <path d="M0 0C-3-2-5 1-4 1Q-2 4 0 0ZM3 1Q6-2 8 0Q7 3 3 1Z"/>
+        <path fill="#f98685" d="M65 2C63 1 59 3 62 4Q65 5 65 2Z"/>
+      </g>}
       {!foreground && active && code === 'tea_table' &&
         <path className="furniture-steam" fill="none" stroke="#fff5db" strokeLinecap="round" d="M32 15q-4-4 0-8t0-6m33 13q4-4 0-8t0-6"/>}
       {!foreground && duet === 'tea' && code === 'plum_bonsai' && <Petals/>}
@@ -149,6 +155,7 @@ const effects: Record<FurnitureCode, string> = {
 }
 
 interface FurnitureProps {
+  petals?: boolean
   display?: Piece | null
   night?: boolean
   onCurio?: (line: string) => void
@@ -182,7 +189,7 @@ interface Drag {
   scene: DOMRect
 }
 
-export function RoomFurniture({ display, night, onCurio, layout, scope, decorating, savedCake, activeCode, onReact, duet, lampLit }: FurnitureProps) {
+export function RoomFurniture({ petals, display, night, onCurio, layout, scope, decorating, savedCake, activeCode, onReact, duet, lampLit }: FurnitureProps) {
   const { language } = useLanguage()
   const room = expansionCopy[language].room
   const drag = useRef<Drag>()
@@ -305,7 +312,7 @@ export function RoomFurniture({ display, night, onCurio, layout, scope, decorati
           void layout.save(item, constrain(item, item.x + dx, item.y + dy))
         }}
         onClick={e => { e.stopPropagation(); interact(item) }}>
-        <FurnitureArt code={item.code} flipped={item.flipped} savedCake={savedCake} active={playing} duet={pair && duet} />
+        <FurnitureArt code={item.code} petals={petals} flipped={item.flipped} savedCake={savedCake} active={playing} duet={pair && duet} />
         {playing && sparks && !pair && <span key={effect.id} className="furniture-sparks" aria-hidden="true">
           {[0, 1, 2].map(index => <i key={index}>{effects[item.code]}</i>)}
         </span>}

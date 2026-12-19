@@ -43,12 +43,19 @@ export function CurioArt({ code, mounted = false }: { code: Piece; mounted?: boo
       ].map((colors, i) => <linearGradient key={i} id={id + i} x1="0" y1="0" x2="100%" y2={i < 2 ? '0' : '78%'}>
         {colors.map((color, j) => <stop key={j} offset={[0, .28, .69, 1][j]} stopColor={color}/>)}
       </linearGradient>)}
+      <radialGradient id={id+'-halo'}>
+        <stop stopColor="#fff7c3" stopOpacity=".81"/><stop offset=".39" stopColor={code === 'lamp' ? '#8dffef' : '#ffc775'} stopOpacity=".45"/>
+        <stop offset="1" stopColor={code === 'lamp' ? '#92cec3' : '#ef6340'} stopOpacity="0"/>
+      </radialGradient>
     </defs>
-    <g transform={'rotate(' + (tall ? mounted ? 72 : 33 : code === 'fan' ? -13 : 9) + ' 80 80)'}>
+    <g transform={'translate(4 4) scale(.95) rotate(' + (tall ? mounted ? 72 : 33 : code === 'fan' ? -13 : 9) + ' 80 80)'}>
+      {(code === 'homa' || code === 'lamp') && <circle cx={code === 'lamp' ? 42 : 80} cy={code === 'lamp' ? 72 : 40} r="41" fill={'url(#'+id+'-halo)'} stroke="none"/>}
       {tall && <g>
         <rect x="75" y="39" width="10" height="110" rx="4" fill={code === 'haw' ? silk : lacquer}/>
         <path d="M78 90V139" stroke="#f4c189" strokeWidth="1.4"/>
         {[63, 69, 119, 137].map(y => <rect key={y} x="73.5" y={y} width="13" height="5" rx="2.2" fill={gold} strokeWidth="1.6"/>)}
+        <path d="M77 65h5m-5 6h5m-5 50h5m-5 18h5" stroke="#fff4bd" strokeWidth="1.3"/>
+        <path d="M76 126L83 129 76 132 83 135" stroke="#e8ab64" strokeWidth="1.1"/>
         <path d="M73 145L80 156L87 145Z" fill={gold}/>
       </g>}
       {code === 'homa' && <>
@@ -68,6 +75,8 @@ export function CurioArt({ code, mounted = false }: { code: Piece; mounted?: boo
         <circle cx="128" cy="106" r="6" fill={gold}/>
         <path fill={gold} d="M31 108Q42 100 45 75Q48 46 80 46Q113 46 116 76Q118 98 129 108L126 116Q81 133 34 116Z"/>
         <path fill="#744038" d="M34 115Q80 101 126 115Q80 137 34 115Z"/>
+        <path d="M55 81Q59 55 76 54M49 93l1-5M88 55l6 4" stroke="#fff5be" strokeWidth="3.1"/>
+        <path d="M110 85Q115 101 120 103" stroke="#a75a33" strokeWidth="3"/>
         <circle cx="80" cy="123" r="11" fill={gold}/>
         <path fill={gold} d="M31 106Q81 90 129 106Q137 111 128 117Q80 103 32 117Q25 111 31 106Z"/>
         <path d="M44 83Q79 69 117 83L119 94Q82 80 41 94Z" fill={lacquer}/>
@@ -101,6 +110,7 @@ export function CurioArt({ code, mounted = false }: { code: Piece; mounted?: boo
         <path d="M80 127L8 57Q80-9 152 57Z" fill={silk}/>
         <path d="M8 57Q80-9 152 57L141 68Q82 13 20 68Z" fill={red}/>
         {[24, 40, 56, 72, 88, 104, 120, 136].map(x => <path key={x} d={'M80 128L' + x + ' ' + (25 + (x-80)**2*.0058)} strokeWidth="1.4" stroke="#985032" opacity=".55"/>)}
+        {[33,65,97,129].map(x => <path key={x} d={'M80 121L'+x+' '+(35+(x-80)**2*.007)+'l10 -2Z'} stroke="none" fill="#fffdf0" opacity=".53"/>)}
         <path d="M31 69Q52 55 85 70T123 61M56 62L70 47M83 69L100 54" strokeWidth="3"/>
         <path d="M27 53L31 56M46 40L49 43M66 34L68 37M88 33L90 36M108 39L109 42M127 48L127 51" stroke="#ffebae" strokeWidth="2.3"/>
         <Plum x={57} y={60} scale={.9}/><Plum x={104} y={54} scale={.8}/>
@@ -116,6 +126,7 @@ export function CurioArt({ code, mounted = false }: { code: Piece; mounted?: boo
         <path d="M111 33Q113 41 119 42Q113 43 111 50Q109 43 103 42Q109 41 111 33ZM48 38L51 43L56 45L50 47L48 52L46 47L40 45L46 43Z" fill="#fff2a6" strokeWidth="1.3"/>
         <path fill={violet} d="M70 62Q49 56 48 80L63 74L70 89L81 65L100 88L99 73L114 70Q108 47 90 58L97 45L64 48Z"/>
         <path d="M80 43L85 55L99 56L88 65L91 78L80 71L68 78L71 65L61 56L75 55Z" fill={gold}/>
+        <path d="M63 12L77 49M73 16L81 37M91 17L84 41" stroke="#fff1aa" strokeWidth="1.5"/>
         <path d="M77 59L80 54L82 60" stroke="#fff9cd"/>
       </>}
       {code === 'paw' && <>
@@ -124,6 +135,7 @@ export function CurioArt({ code, mounted = false }: { code: Piece; mounted?: boo
         {[[54,27],[68,17],[84,17],[98,27]].map(([x,y]) => <rect key={x} x={x} y={y} width="10" height="11" rx="2" fill={candy} strokeWidth="1.6"/>)}
         <path fill={candy} d="M61 41H70V34H90V41H99V53H86V49H74V53H61Z"/>
         <path d="M70 20H73M86 20H89M56 30H59M100 30H103" stroke="#ffecdb" strokeWidth="1.8"/>
+        <path d="M64 45h5M93 45h2M51 39v3M108 27h3M89 12h4" stroke="#fff7d2" strokeWidth="2.4"/>
         <path d="M75 38H82M78 84V109" stroke="#ffe2ed" strokeWidth="3"/>
         {knot}
       </>}

@@ -22,6 +22,7 @@ from .v2data import bundle, note_key
 from .v2progress import mark
 
 router = APIRouter(prefix="/api", tags=["walks and ghost"])
+LOCAL_ENCOUNTERS = {"inn": "windbell", "terraces": "heron", "cliffs": "conch", "pool": "lotus"}
 WALK_COOLDOWN = timedelta(minutes=30)
 HIDE_TIME = timedelta(seconds=30)
 
@@ -103,10 +104,12 @@ def go(locale: RequestLocale):
         encounter_line = None
         coins = bond = mood = 0
         if not any(card["encounter"] for card in status["cards"]) and random() < 0.3:
-            options = list(text["encounter"])
-            if c.coins < 20:
-                options.remove("granny")
-            encounter = choice(options)
+            encounter = LOCAL_ENCOUNTERS.get(location)
+            if encounter is None:
+                options = ["lost", "petal", "friend"]
+                if c.coins >= 20:
+                    options.append("granny")
+                encounter = choice(options)
             encounter_line = randrange(4)
             if encounter == "granny":
                 coins = -20
@@ -122,9 +125,9 @@ def go(locale: RequestLocale):
                             owned=1,
                         )
                     )
-            elif encounter == "lost":
+            elif encounter in ("lost", "heron"):
                 bond = 5
-            elif encounter == "petal":
+            elif encounter in ("petal", "conch"):
                 coins = 15
             else:
                 mood = 10

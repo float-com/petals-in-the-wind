@@ -92,6 +92,36 @@ class TripsTests(unittest.TestCase):
         self.advance(days=1)
         self.assertEqual(trips.today()["remaining"], 3)
 
+    def test_regional_walks_preserve_bilingual_encounters_and_unlocks(self):
+        for place, code in trips.LOCAL_ENCOUNTERS.items():
+            self.advance(days=1)
+            with self.sessions.begin() as session:
+                c = session.get(Character, 1)
+                c.energy, c.intimacy, c.mood = 80, 10, 10
+                before = c.coins
+            with (patch.object(trips, "choice", return_value=place), patch.object(trips, "random", return_value=.1),
+                  patch.object(trips, "randrange", side_effect=(7, 3))):
+                result = trips.go("zh")
+            card = result["cards"][0]
+            self.assertEqual((card["location"], card["encounter"]), (place, code))
+            self.assertEqual((card["line"], card["encounter_line"]), (7, 3))
+            for lang in ("en", "zh"):
+                self.assertEqual(len(bundle(lang)["outing"][place]), 8)
+                self.assertEqual(len(bundle(lang)["encounter"][code]), 4)
+            with self.sessions() as db:
+                c = db.get(Character, 1)
+                self.assertEqual(c.energy, 70)
+                self.assertTrue(db.scalar(select(Collection).where(Collection.key == code)))
+                if code == "heron":
+                    self.assertEqual(c.intimacy, 15)
+                elif code == "conch":
+                    self.assertEqual(c.coins, before + 15)
+                else:
+                    self.assertEqual(c.mood, 20)
+                self.assertEqual(result["character"].message, bundle("zh")["encounter"][code][3])
+        with self.sessions() as db:
+            self.assertEqual(len(db.scalars(select(Achievement).where(Achievement.code == "four_roads")).all()), 1)
+
     def test_other_encounters_and_energy_limit(self):
         for code, stat, delta in (
             ("lost", "intimacy", 5),

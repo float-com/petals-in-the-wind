@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react'
+import { memo, useId, type ReactNode } from 'react'
 
 // Shared sticker palette and rounded, uneven contours. All labels live in
 // the surrounding translated card, so these drawings are decorative.
@@ -9,10 +9,26 @@ const gold = '#ffcf77'
 const jade = '#88b6a0'
 
 function Sticker({ children }: { children: ReactNode }) {
+  const id = 'sticker' + useId().replace(/:/g, '')
   return <svg viewBox="0 0 104 104" className="item-art" aria-hidden="true" fill="none"
     stroke={ink} strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round">
-    <ellipse cx="52" cy="92" rx="36" ry="5" fill="#a6593633" stroke="none"/>
-    {children}
+    <defs>
+      <linearGradient id={id+'-gloss'} x1=".15" x2=".62" y2="1">
+        <stop stopColor="#fffcbd" stopOpacity=".52"/>
+        <stop offset=".32" stopColor="#fff1bd" stopOpacity=".04"/>
+        <stop offset=".59" stopColor="#ee7651" stopOpacity=".02"/>
+        <stop offset=".85" stopColor="#992f30" stopOpacity=".18"/>
+        <stop offset="1" stopColor="#572433" stopOpacity=".36"/>
+      </linearGradient>
+      <radialGradient id={id+'-shadow'}><stop stopColor="#7e362f" stopOpacity=".4"/><stop offset="1" stopColor="#a65936" stopOpacity="0"/></radialGradient>
+      <mask id={id+'-mask'} style={{maskType:'alpha'}}><use href={'#'+id+'-base'}/></mask>
+    </defs>
+    <ellipse cx="52" cy="92" rx="42" ry="7" fill={'url(#'+id+'-shadow)'} stroke="none"/>
+    <g id={id+'-base'}>{children}</g>
+    <g mask={'url(#'+id+'-mask)'} stroke="none">
+      <path d="M0 0H104V104H0Z" fill={'url(#'+id+'-gloss)'}/>
+      <path d="M0 31L63 0H85L0 50ZM0 53L100 0 0 59Z" fill="#fff9d3" opacity=".14"/>
+    </g>
   </svg>
 }
 
@@ -179,6 +195,47 @@ const goods: Record<string, ReactNode> = {
 // Souvenirs echo their story: a paper wish, a firefly lamp, a golden
 // letter, bird tracks and the folding fan that almost got away.
 const badges: Record<string, [string, ReactNode]> = {
+  windbell: ['#f6c79c', <>
+    <path d="M50 0V18M51 60V89" stroke="#bf4552" strokeWidth="4"/>
+    <circle cx="50" cy="18" r="5" fill={gold}/>
+    <path d="M16 55Q21 17 50 18T86 55Z" fill="#72acac"/>
+    <path d="M26 50Q28 24 52 24L40 50Z" fill="#b9efd6" stroke="none"/>
+    <path d="M23 40Q29 24 40 23" stroke="#fffbea" strokeWidth="4"/>
+    <ellipse cx="51" cy="55" rx="35" ry="8" fill="#f3c06c"/>
+    <ellipse cx="51" cy="55" rx="26" ry="4" fill="#96503e" strokeWidth="1.4"/>
+    <Plum x={59} y={36} size={.57}/>
+    <circle cx="51" cy="59" r="6" fill={berry}/>
+    <path d="M43 70L61 67 73 96 54 100Z" fill={cream}/>
+    <path d="M53 75L61 91M60 77L64 85" stroke={berry}/>
+  </>],
+  heron: ['#c7deaa', <>
+    <path d="M4 84Q15 60 31 63M86 79Q91 50 97 54M30 91Q38 74 49 73" stroke="#689153" strokeWidth="5"/>
+    <path d="M20 88H87" stroke="#77b7ac" strokeWidth="6"/>
+    <path d="M51 60L48 84 41 86M64 62L73 80 68 83" strokeWidth="4"/>
+    <path d="M12 65Q24 37 50 43C65 45 64 40 57 31Q42 9 72 9L81 20C70 22 66 24 72 35Q87 54 64 68 42 78 26 63Z" fill={cream}/>
+    <path d="M76 16L101 25 76 24Z" fill={gold}/>
+    <path d="M53 47Q32 46 19 66L28 64 22 71Q55 69 60 52" fill="#d6e9dc"/>
+    <path d="M64 12L46 10" stroke="#4a5456" strokeWidth="4"/>
+    <circle cx="70" cy="18" r="2.8" fill={ink} stroke="none"/>
+  </>],
+  conch: ['#9bd9ce', <>
+    <path d="M11 73L29 56 34 24 52 12 72 18 84 34 82 49 95 56 74 67 57 89 42 76 25 85Z" fill="#f3a474"/>
+    <path d="M43 74Q9 46 41 23C59 10 82 28 75 47Q68 66 47 56C29 47 50 27 60 40Q67 48 54 48" fill="#ffdfa0"/>
+    <path d="M60 82Q41 74 33 61L12 74 24 87Z" fill="#fff2d4"/>
+    <path d="M55 16L54 24M69 23L65 29M81 38L74 40M39 30L32 24M27 38L35 40" stroke="#ba604d" strokeWidth="2"/>
+    <path d="M38 39Q41 29 53 29" stroke="#fffaf0" strokeWidth="4"/>
+    <Spark x={84} y={22}/><Spark x={17} y={44} size={.72}/>
+  </>],
+  lotus: ['#59749a', <>
+    <circle cx="53" cy="32" r="25" fill="#ffe49b" strokeWidth="2"/>
+    <path d="M37 34Q37 18 52 15" stroke="#fff9d9" strokeWidth="3"/>
+    <ellipse cx="51" cy="81" rx="44" ry="11" fill={jade}/>
+    <path d="M52 80Q20 81 13 44L32 57 31 29 50 45 76 27 73 56 93 42Q88 78 52 80Z" fill="#f38a9c"/>
+    <path d="M51 76Q23 61 51 24Q79 59 51 76Z" fill="#ffd2c7"/>
+    <path d="M51 77Q24 75 24 52Q43 54 51 67Q59 51 78 51Q77 73 51 77Z" fill="#fff2da"/>
+    <ellipse cx="51" cy="64" rx="9" ry="4" fill={gold}/>
+    <Spark x={17} y={18} size={.7}/><Spark x={86} y={22} size={.56}/>
+  </>],
   granny: ['#ffdaae', <>{skewer}<Plum x={27} y={74} size={.62} color={cream}/></>],
   lost: ['#b4c3df', <Ghost/>],
   petal: ['#ffdad1', <>
@@ -247,7 +304,9 @@ export const ItemArt = memo(function ItemArt({ code }: { code: string }) {
     {badge ? <>
       <circle cx="52" cy="51" r="45" fill="#ffe5a2"/>
       <circle cx="52" cy="51" r="39" fill={badge[0]} strokeWidth="2"/>
-      <g transform="translate(12 11) scale(.77)" strokeWidth="3.2">{badge[1]}</g>
+      <path d="M17 50Q20 26 41 20M66 19L73 23" stroke="#fff8ce" strokeWidth="3.5" opacity=".78"/>
+      <path d="M35 89Q73 104 89 61" stroke="#c37743" strokeWidth="2"/>
+      <g transform="translate(17.5 16.5) scale(.67)" strokeWidth="3.3">{badge[1]}</g>
     </> : goods[key] ?? <Plum x={52} y={52} size={2}/>}
     {key !== code && <g>
       <path d="M71 75l-3 20 10-4 7 6 3-20" fill={berry}/>

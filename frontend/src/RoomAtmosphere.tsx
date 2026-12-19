@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Atmosphere, BackgroundId } from './api'
+import { CottageOrnaments } from './CottageOrnaments'
+import { paintCottage, paintDistance } from './cottageLight'
 import { windowPainter } from './windowSky'
 import './cottage-atmosphere.css'
 
@@ -30,12 +32,12 @@ const rooms = {
 
 const cottageGlass = {
   hall: 'M404 218 H448 V174 H1222 V218 H1267 V423 H1222 V461 H450 V423 H404 Z',
-  cyber: 'M210 79 H559 Q569 135 600 162 V219 H170 V162 Q191 133 210 79',
+  cyber: 'M456 171H1213Q1235 293 1301 354V476H369V354Q419 289 456 171Z',
   greenhouse: 'M355 226H1317V505H355Z',
 }
 const cottageArt = {
   hall: { w: 1672, h: 941, split: 600, lamps: [[191, 178, 111], [1346, 178, 111]] },
-  cyber: { w: 770, h: 433, split: 269, lamps: [[112, 144, 72], [1424, 144, 72], [211, 370, 63], [1321, 370, 63]] },
+  cyber: { w: 1672, h: 941, split: 586, lamps: [[112, 144, 72], [1424, 144, 72], [211, 370, 63], [1321, 370, 63]] },
   greenhouse: { w: 1672, h: 941, split: 611, lamps: [[192, 278, 85], [1344, 278, 85]] },
 }
 
@@ -61,11 +63,11 @@ function clipGlass(ctx: Paint, scene: BackgroundId, inCottage = false) {
     ctx.clip(area)
     if (scene !== 'hall') {
       const lattice = new Path2D()
-      const cols = scene === 'cyber' ? [240, 310, 385, 458, 529] :
+      const cols = scene === 'cyber' ? [521, 675, 835, 998, 1148] :
         [422, 495, 577, 666, 751, 835, 919, 1002, 1088, 1173, 1250]
-      const rows = scene === 'cyber' ? [120, 163, 191] : [303, 388]
-      const edge = scene === 'cyber' ? 3.5 : 4
-      const rail = scene === 'cyber' ? 2 : 4
+      const rows = scene === 'cyber' ? [261, 355] : [303, 388]
+      const edge = scene === 'cyber' ? 7 : 4
+      const rail = scene === 'cyber' ? 5 : 4
       let lastX = 0
       for (const x of [...cols, w]) {
         let lastY = 0
@@ -255,9 +257,11 @@ export function WeatherLayer({ a, scene = 'hall', cottage = false }: {
   cottage?: boolean
 }) {
   const lightLayer = useRef<HTMLCanvasElement>(null)
+  const indoor = useRef<HTMLCanvasElement>(null)
   const glassLayer = useRef<HTMLCanvasElement>(null)
   const { period, weather, season } = a ?? {}
   useLayoutEffect(() => {
+    const room = indoor.current?.getContext('2d')
     const lamps = lightLayer.current?.getContext('2d')
     const glass = glassLayer.current?.getContext('2d')
     if (!period || !weather || !season || !lamps || !glass) return
@@ -274,6 +278,10 @@ export function WeatherLayer({ a, scene = 'hall', cottage = false }: {
       glass.save()
       const elapsed = (now - start) / 1000
       paintSky?.(elapsed)
+      if (cottage && room) {
+        paintDistance(glass, scene, sky, elapsed)
+        paintCottage(room, scene, sky, elapsed)
+      }
       paintWeather(glass, sky, elapsed)
       glass.restore()
     }
@@ -317,6 +325,10 @@ export function WeatherLayer({ a, scene = 'hall', cottage = false }: {
   if (!a) return null
   return <div className="weather-layer" data-cottage={cottage || undefined} data-weather={weather} data-period={period} aria-hidden="true">
     <canvas ref={lightLayer} width={width} height={height} />
-    <canvas ref={glassLayer} width={cottage ? 1440 : 960} height={cottage ? 810 : 640} />
+    <canvas ref={glassLayer} width={cottage ? 1672 : 960} height={cottage ? 941 : 640} />
+    {cottage && <>
+      <canvas className="cottage-light" ref={indoor} width={1672} height={941}/>
+      <CottageOrnaments scene={scene}/>
+    </>}
   </div>
 }

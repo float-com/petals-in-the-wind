@@ -245,7 +245,7 @@ async function arrival({ page, first, lang, followQuest, element, write, get, pr
 }
 
 async function collector({ page, first, followQuest, element, write, get, press, go, shot, balance }) {
-  assert.equal(first.character.atmosphere.collected, 31)
+  assert.equal(first.character.atmosphere.collected, 35)
   const writes = []
   const record = req => { if (req.method() !== 'GET') writes.push(new URL(req.url()).pathname) }
   page.on('request', record)
@@ -261,7 +261,7 @@ async function collector({ page, first, followQuest, element, write, get, press,
   await go('/diary')
   assert.equal(await page.locator('.medal-card.earned').count(), 23)
   await go('/collection')
-  await element('.collection-count progress[value="31"]').waitFor()
+  await element('.collection-count progress[value="35"]').waitFor()
   await press(page.locator('.stamp-selection button').last())
   await element('.stamp-actions a[href="/wardrobe"]').waitFor()
   await shot('almost', '.stamp-book')
@@ -279,10 +279,10 @@ async function collector({ page, first, followQuest, element, write, get, press,
   await balance(coins)
   await shot('closet', bunny + '.equipped-chip')
   await go('/collection')
-  await element('.collection-count progress[value="32"]').waitFor()
+  await element('.collection-count progress[value="36"]').waitFor()
   const tabs = page.locator('.scrap-tabs button')
   let gifts = 0
-  for (const [i, count] of [12, 7, 5, 8].entries()) {
+  for (const [i, count] of [12, 7, 5, 12].entries()) {
     await press(tabs.nth(i))
     assert.equal(await page.locator('.scrap-card:enabled').count(), count)
     const tile = page.locator('.scrap-card').last()
@@ -366,7 +366,7 @@ async function collector({ page, first, followQuest, element, write, get, press,
     assert.equal(seed.character.coins, coins)
     await element('[data-equipped=golden_wisp]').waitFor()
     const book = await get('collection/status')
-    assert.equal(book.collected, 32)
+    assert.equal(book.collected, 36)
     assert.equal(Object.values(book.milestones).flat().filter(stamp => stamp.claimed_on).length, 12)
   }
 }

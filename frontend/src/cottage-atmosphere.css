@@ -2,3 +2,17 @@
 .weather-layer[data-cottage] canvas {
   object-fit: fill;
 }
+
+.weather-layer .cottage-detail { position: absolute; display: block; pointer-events: none; }
+.cottage-detail.censer {
+  left: 65.61%;
+  top: 41.45%;
+  width: 6.34%;
+  height: 9.35%;
+}
+.cottage-detail.neon-sign {
+  left: 64.82%;
+  top: 54.26%;
+  width: 14.62%;
+  height: 6.82%;
+}

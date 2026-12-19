@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 const ink = '#754031'
 const cream = '#fff6db'
 const sun = '#ffce71'
@@ -269,17 +271,34 @@ function Emblem({ code }: { code: string }) {
 }
 
 export function AchievementBadge({ code }: { code: string }) {
+  const id = 'medal' + useId().replace(/:/g, '')
   const ribbon = ['first_outing', 'harvest10', 'photo10', 'study_trio', 'four_roads', 'snow_ink_gift', 'pair_sleuth'].includes(code) ? '#66a794'
     : ['ghost3', 'story5', 'wardrobe4', 'wisp_stack', 'nine_secrets', 'three_books', 'three_portraits'].includes(code) ? '#a67796' : ruby
   return <svg viewBox="0 0 120 126" width="100%" height="100%" aria-hidden="true" fill="none"
     stroke={ink} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M30 79 18 115l19-6 10 13 15-34 13 34 10-14 18 6-14-37Z" fill={ribbon}/>
+    <defs>
+      <linearGradient id={id+'-rim'} x1=".14" x2=".78" y2="1">
+        <stop stopColor="#fff4b2"/><stop offset=".29" stopColor="#eeab55"/>
+        <stop offset=".52" stopColor="#ffe887"/><stop offset=".83" stopColor="#d9793b"/><stop offset="1" stopColor="#a94831"/>
+      </linearGradient>
+      <linearGradient id={id+'-silk'} x1="0" x2="1" y2=".26">
+        <stop stopColor={ribbon}/><stop offset=".35" stopColor="#733b44"/><stop offset=".68" stopColor={ribbon}/><stop offset="1" stopColor="#8c4644"/>
+      </linearGradient>
+      <radialGradient id={id+'-enamel'} cx=".36" cy=".31" r=".76">
+        <stop stopColor="#fffcef"/><stop offset=".72" stopColor="#ffedbd"/><stop offset="1" stopColor="#ebad68"/>
+      </radialGradient>
+    </defs>
+    <path d="M30 79 18 115l19-6 10 13 15-34 13 34 10-14 18 6-14-37Z" fill={'url(#'+id+'-silk)'}/>
+    <path d="M32 91L24 110 36 104M84 92L96 109 86 105" stroke="#ffc69c" strokeWidth="1.8"/>
     <path d="M40 91 34 104m47-13 5 12" stroke={sun} strokeWidth="4"/>
-    <path d="M61 4C75 1 86 16 97 21c5 13 18 22 14 36-3 13-9 27-20 35-13 8-26 15-41 11-16-4-30-13-35-28C5 61 6 45 15 31 25 15 42 5 61 4Z" fill="#edaa53"/>
+    <path d="M61 4C75 1 86 16 97 21c5 13 18 22 14 36-3 13-9 27-20 35-13 8-26 15-41 11-16-4-30-13-35-28C5 61 6 45 15 31 25 15 42 5 61 4Z" fill={'url(#'+id+'-rim)'}/>
     <path d="M16 48Q22 17 52 12" stroke="#fff0a3" strokeWidth="5"/>
-    <circle cx="60" cy="54" r="42" fill="#ffe9b4" strokeWidth="2"/>
-    <path d="M27 27q25-27 62-4L27 75Q15 47 27 27Z" stroke="none" fill="#fff5da"/>
-    <Emblem code={code}/>
+    <circle cx="60" cy="54" r="42" fill={'url(#'+id+'-enamel)'} strokeWidth="2"/>
+    <circle cx="60" cy="54" r="45.3" stroke="#fff4ac" strokeWidth="2" strokeDasharray="1.1 5.4"/>
+    <path d="M26 39Q41 6 78 23M82 25l2 2" stroke="#fffbed" strokeWidth="3"/>
+    <g transform="translate(7.2 6.48) scale(.88)"><Emblem code={code}/></g>
+    <path d="M21 48Q26 15 67 15L33 80Q19 65 21 48Z" stroke="none" fill="#fff7d6" opacity=".12"/>
+    <path d="M87 85Q109 67 102 42" stroke="#fff1a5" strokeWidth="2.1"/>
     <path d="M96 12q1 8 10 10-7 1-10 10-2-9-10-10 8-2 10-10Z" fill={cream} strokeWidth="2"/>
     <path d="m54 97 7-6 6 6-6 6Z" strokeWidth="2" fill={ribbon}/>
   </svg>

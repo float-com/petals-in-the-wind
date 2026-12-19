@@ -119,7 +119,7 @@ class AlmanacTests(unittest.TestCase):
             self.assertEqual(c.coins, balance)
             self.assertEqual(len(s.scalars(select(Achievement)).all()), 9)
         catalog = almanac.collection_status("en")
-        self.assertEqual((catalog["collected"], catalog["total"]), (32, 32))
+        self.assertEqual((catalog["collected"], catalog["total"]), (36, 36))
         self.assertEqual(len(ACHIEVEMENTS), 26)
         self.assertEqual(len(EVENTS), 7)
         for group in catalog["groups"].values():
@@ -132,4 +132,4 @@ class AlmanacTests(unittest.TestCase):
         almanac.set_preferences(almanac.LanguageChoice(language="zh"))
         self.assertEqual(almanac.preferences()["language"], "zh")
         for locale in ("zh", "en"):
-            self.assertEqual(sum(len(lookup(locale, p)) for p in LINE_COUNTS), 228)
+            self.assertEqual(sum(len(lookup(locale, p)) for p in LINE_COUNTS), 276)

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { Group } from '../collectionStamps'
 
 const rose = '#e47872'
@@ -90,10 +91,23 @@ const motifs = {
 }
 
 export function CollectionStamp({ group, tier }: { group: Group; tier: number }) {
+  const id = 'stamp' + useId().replace(/:/g, '')
+  const edge = ['#e3916e', '#6ba995', '#e59e43'][tier]
   return <svg className="collection-stamp" viewBox="0 0 64 64" aria-hidden="true"
     stroke="#7c493e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="32" cy="32" r="30" fill={['#ebb089', '#b1d7c4', '#f6cc76'][tier]}/>
-    <circle cx="32" cy="32" r="25.5" fill="#fffae8" strokeDasharray="3 3" strokeWidth="1.3"/>
-    {motifs[group][tier]}
+    <defs>
+      <linearGradient id={id+'-foil'} x1=".08" x2=".74" y2="1">
+        <stop stopColor={edge}/><stop offset=".26" stopColor="#fff0b1"/><stop offset=".55" stopColor={edge}/>
+        <stop offset=".81" stopColor={edge}/><stop offset="1" stopColor="#ac6445"/>
+      </linearGradient>
+      <radialGradient id={id+'-paper'} cx=".38" cy=".35" r=".68">
+        <stop stopColor="#fffcf5"/><stop offset=".82" stopColor="#fff4d4"/><stop offset="1" stopColor="#edc795"/>
+      </radialGradient>
+    </defs>
+    <circle cx="32" cy="32" r="30" fill={'url(#'+id+'-foil)'}/>
+    <circle cx="32" cy="32" r="27.8" stroke="#fffae8" fill="none" strokeWidth="1.5" strokeDasharray=".3 4.3"/>
+    <circle cx="32" cy="32" r="25.5" fill={'url(#'+id+'-paper)'} strokeDasharray="3 3" strokeWidth="1.3"/>
+    <path d="M13 20Q21 10 32 10M37 10l2 .7" stroke="#fffeef" strokeWidth="2.5" fill="none"/>
+    <g transform="translate(2.88 2.88) scale(.91)">{motifs[group][tier]}</g>
   </svg>
 }

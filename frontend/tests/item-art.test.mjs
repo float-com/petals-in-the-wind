@@ -34,9 +34,9 @@ function checkArt(component, name, codes) {
   return drawings
 }
 
-test('illustrated goods, homemade recipes, shifts and eight souvenirs all have distinct artwork', () => {
+test('illustrated goods, homemade recipes, shifts and twelve souvenirs all have distinct artwork', () => {
   const stock = ['seed','plum','sugar','water','hawthorn','welcome','books','patrol']
-  const encounters = ['granny','lost','petal','friend']
+  const encounters = ['granny','lost','petal','friend','windbell','heron','conch','lotus']
   for (const language of [pack.en, pack.zh]) {
     for (const code of stock) assert.ok(language.gardenUI[code])
     for (const code of encounters) assert.ok(language.tripsUI[code])
@@ -58,8 +58,8 @@ test('all garden stages have distinct silhouettes with bilingual labels', () => 
   checkArt(GardenPot, 'stage', stages)
 })
 
-test('the four bilingual postcard locations render independent vector landscapes', () => {
-  const places = ['gate','market','trail','river']
+test('the eight bilingual postcard locations render independent vector landscapes', () => {
+  const places = ['gate','market','trail','river','inn','terraces','cliffs','pool']
   for (const key of places) assert.ok(pack.zh.tripsUI[key] && pack.en.tripsUI[key])
   for (const svg of checkArt(TripScene, 'place', places)) {
     assert.match(svg, /viewBox="0 0 680 320"/)

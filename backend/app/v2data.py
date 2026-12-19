@@ -11,8 +11,8 @@ LINE_COUNTS = {
     **{f"time.{key}": 5 for key in ("morning", "afternoon", "evening", "late")},
     **{f"weather.{key}": 4 for key in ("sun", "rain", "snow", "petals")},
     **{f"season.{key}": 10 for key in ("spring", "summer", "autumn", "winter")},
-    **{f"outing.{key}": 8 for key in ("gate", "market", "trail", "river")},
-    **{f"encounter.{key}": 4 for key in ("granny", "lost", "petal", "friend")},
+    **{f"outing.{key}": 8 for key in ("gate", "market", "trail", "river", "inn", "terraces", "cliffs", "pool")},
+    **{f"encounter.{key}": 4 for key in ("granny", "lost", "petal", "friend", "windbell", "heron", "conch", "lotus")},
     **{f"homemade.{key}": 3 for key in ("plum_cake", "plum_tea", "tanghulu", "snow_plum")},
     **{f"work.{key}": 6 for key in ("welcome", "books", "patrol")},
     "ghost.daily": 20,
@@ -67,7 +67,7 @@ def validate_pair(en, zh, path=""):
 UI_KEYS = {
     "common2": "seasonNames weatherNames periodNames seasonCard nav categories collection seasonEvents awards",
     "gardenUI": "garden kitchen work gardenTip kitchenTip workTip ingredient seed sugar water hawthorn plum seedInfo sugarInfo waterInfo hawthornInfo plum_cake plum_tea tanghulu plum_cakeInfo plum_teaInfo tanghuluInfo welcome books patrol welcomeInfo booksInfo patrolInfo plant harvest cook start claim done busy finished plot empty sprout bud ripe dry buy feed need invalid inUse early missing unavailable cooking plantQuest harvestQuest cookQuest homemadeQuest workQuest wait retry loading stove collected store",
-    "tripsUI": "title hint gate market trail river gateEvent marketEvent trailEvent riverEvent gateAction marketAction trailAction riverAction replay granny lost petal friend go left wait empty energy today choose ghost name rename save close feed cookie cake fed full money missing play lock done rules won continue finish invalid expired retry bonus",
+    "tripsUI": "title preview browse back hint gate market trail river inn terraces cliffs pool innEvent terracesEvent cliffsEvent poolEvent innAction terracesAction cliffsAction poolAction windbell heron conch lotus gateEvent marketEvent trailEvent riverEvent gateAction marketAction trailAction riverAction replay granny lost petal friend go left wait empty energy today choose ghost name rename save close feed cookie cake fed full money missing play lock done rules won continue finish invalid expired retry bonus",
     "albumUI": "title camera remaining saved empty favorite unstar remove confirm close full stars missing local storage moods chapters choices names wall locked blocked medal collect trueLine finished again unknown",
 }
 

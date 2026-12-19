@@ -40,7 +40,11 @@ class CollectionStampTests(unittest.TestCase):
             self.collect(group, targets[-1])
         en = collection_status("en")
         zh = collection_status("zh")
-        self.assertEqual(en["collected"], 32)
+        self.assertEqual((en["collected"], en["total"]), (32, 36))
+        self.collect("encounter", 12)
+        extended = collection_status("en")
+        self.assertEqual(extended["collected"], 36)
+        self.assertEqual(extended["milestones"], en["milestones"])
         start = game.get_character("en").coins
         credited = 0
         for group, targets in TARGETS.items():

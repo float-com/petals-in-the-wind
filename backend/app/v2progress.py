@@ -40,7 +40,7 @@ COLLECTION = {
         "homemade_snow_plum",
     ),
     "ghost": tuple(map(str, range(1, 6))),
-    "encounter": ("granny", "lost", "petal", "friend", *SEASONS),
+    "encounter": ("granny", "lost", "petal", "friend", *SEASONS, "windbell", "heron", "conch", "lotus"),
 }
 TOTAL = sum(map(len, COLLECTION.values()))
 

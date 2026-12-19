@@ -546,6 +546,46 @@
         "我的袖口差点下河游泳啦！",
         "鱼儿能倒着猜灯谜吗？",
         "岸边最亮的位置留给你啦。"
+      ],
+      "inn": [
+        "上来歇歇。最好的两张凳子，刚好够看江面。",
+        "树冠下面的船这么小，像两片刚落的茶叶。",
+        "叮！补上最后一声，连厨房里的勺子都跟着响了。",
+        "等饭菜的工夫，咱们给楼下每条路起个名吧。",
+        "我数到了第七层台阶，就被杏仁的香气拐跑了。",
+        "靠在栏杆上闭会儿眼，风会替你看好帽子。",
+        "客栈把灯挂在树上，难怪夜里会结出星星。",
+        "这一桌留给晚霞。咱们挪一点，给它腾个座。"
+      ],
+      "terraces": [
+        "轻策庄把秋天一层一层铺在山坡上。",
+        "嘘，左脚、右脚。白鹭点头了，咱们学得挺像！",
+        "你看，一整座云彩就盛在这块小水田里。",
+        "稻穗朝你弯腰呢。回个礼再走吧。",
+        "风跑过田埂，金色的浪一阶一阶往下跳。",
+        "水车吱呀转，我来唱上句，青蛙替你接下句。",
+        "这条田埂拐了七次弯，最后还是把咱们带到了花田。",
+        "我想把这一小段蛙声装进回家的口袋。"
+      ],
+      "cliffs": [
+        "孤云阁的石峰伸得笔直，像给大海写的几笔字。",
+        "浪花刚才追了我的鞋尖一路，最后认输啦。",
+        "喂——咦，海风替你把我的名字喊回来了。",
+        "这边有块平石头，坐下就能看白帆换班。",
+        "海面晃得亮闪闪，谁打翻了星星罐子？",
+        "这阵风好咸，像是海给云朵加了点调料。",
+        "小螃蟹横着走得真快。它肯定知道近路。",
+        "咱们把脚印留在这儿，潮水会收好它们。"
+      ],
+      "pool": [
+        "渌华池有这么多月亮，挑一枚送给你吧。",
+        "今晚连石头都轻声说话，怕吵醒水下的星星。",
+        "轻轻一点，月亮碎成小鱼，转眼又游到一起了。",
+        "我把手指放在水边，等月光自己爬上来。",
+        "你看远处那盏灯，像不像星星忘了回天上？",
+        "坐近一点，咱们的倒影就能挤进同一个月亮。",
+        "池水一层蓝，一层绿。谁把画笔搁在这里了？",
+        "今晚的诗就写两行，剩下半张纸留给月光。"
       ]
     },
     "encounter": {
@@ -572,6 +612,30 @@
         "老熟人招手太卖力，把扇子都甩飞啦。",
         "熟人拦下咱们，专门讲了个新笑话。",
         "熟人说咱俩连走路的步子都一样啦。"
+      ],
+      "windbell": [
+        "给风铃换根红绳，它又肯唱啦。",
+        "风铃绳结松了。你扶着，我来系，好不好？",
+        "掌柜听见铃声，笑着往咱们碗里多盛了一勺。",
+        "我打了个梅花结。听，风把它认出来了！"
+      ],
+      "heron": [
+        "迷路了？跟上那只白鹭，它认得回家的田埂。",
+        "白鹭站在岔路口，特意等咱俩并肩走来。",
+        "咱们一牵手，那位长腿向导就放心飞走啦。",
+        "白鹭替你找了块干石头。我扶着你过水吧。"
+      ],
+      "conch": [
+        "帮拾贝人分好空螺和小蟹的家，得了一袋谢礼！",
+        "把住着寄居蟹的壳送回水边。拾贝人请咱们喝茶。",
+        "一大一小两枚螺壳凑成对。拾贝人给了跑腿钱。",
+        "捡起礁石缝的贝篮，失主把谢礼塞进了我的袖子。"
+      ],
+      "lotus": [
+        "一滴露珠托住了一整个月亮，我俩都看愣啦。",
+        "莲花刚开，月光就跑进花心躲猫猫。",
+        "那朵白莲摇了两下。准是听懂了你的愿望。",
+        "咱们等到莲叶上的月亮圆了才舍得走。"
       ]
     },
     "ghost": {
@@ -662,7 +726,26 @@
       "invalid": "名字长度应为 1–16 个字符。",
       "expired": "本局已结束。",
       "retry": "重试",
-      "bonus": "每次投喂增加 2 亲密度和 10 幽灵经验。"
+      "bonus": "每次投喂增加 2 亲密度和 10 幽灵经验。",
+      "inn": "望舒客栈露台",
+      "innEvent": "檐下的风铃少了一声",
+      "innAction": "替风补上最后一拍",
+      "windbell": "换绳的风铃 · 心情 +10",
+      "terraces": "轻策庄梯田",
+      "terracesEvent": "白鹭走在水田的倒影里",
+      "terracesAction": "学白鹭轻轻迈步",
+      "heron": "田埂引路鹭 · 亲密度 +5",
+      "cliffs": "孤云阁海崖",
+      "cliffsEvent": "一只空螺壳装了整片海",
+      "cliffsAction": "听听海螺回声",
+      "conch": "拾贝人的谢礼 · 金币 +15",
+      "pool": "渌华池夜月",
+      "poolEvent": "月光在莲叶上打了个滚",
+      "poolAction": "轻点水面",
+      "lotus": "莲心月影 · 心情 +10",
+      "preview": "风景预览",
+      "back": "回到今日",
+      "browse": "八处风景"
     }
   },
   "en": {
@@ -1212,6 +1295,46 @@
         "My sleeve almost went for a swim!",
         "Can a fish read a lantern riddle upside down?",
         "I saved you the brightest spot on the bank."
+      ],
+      "inn": [
+        "Rest here. The best two stools have a view of the river.",
+        "Those boats below the canopy look like floating tea leaves.",
+        "Ting! Our last note set the spoons singing in the kitchen.",
+        "While we wait for dinner, let’s name the roads below us.",
+        "I counted seven steps before the scent of almonds led me astray.",
+        "Lean on the rail and close your eyes. I’ll mind your hat.",
+        "Lanterns grow on this tree. No wonder it bears stars by night.",
+        "Sunset has a booking. Scoot over and give it a seat."
+      ],
+      "terraces": [
+        "Qingce spreads autumn over the hills, one step at a time.",
+        "Left foot, right foot. The heron nodded! We got it just right.",
+        "A whole cloud fits inside that little rice paddy.",
+        "The rice bows to you. Bow back before we go.",
+        "Wind runs over the banks. Gold waves skip down the steps.",
+        "I sing to the turning waterwheel. A frog sings your part.",
+        "Seven turns along this bank and here we are, among flowers.",
+        "Let me tuck a little of that frog song in my pocket."
+      ],
+      "cliffs": [
+        "The peaks of Guyun write a few bold strokes across the sea.",
+        "The foam chased my shoes all the way here. I won.",
+        "Hello! Oh, the sea breeze called my name back for you.",
+        "This flat rock is perfect for watching the sails change shifts.",
+        "Who tipped a jar of stars all over the water?",
+        "Salty breeze! The sea must be seasoning the clouds.",
+        "That little crab is quick sideways. It knows a shortcut.",
+        "Leave our footprints here. The tide will keep them safe."
+      ],
+      "pool": [
+        "So many moons in Luhua Pool. Pick one to keep.",
+        "Even the stones whisper tonight. The stars below are asleep.",
+        "One tap! The moon breaks into tiny fish and swims back together.",
+        "I’ll wait here for moonlight to climb up my finger.",
+        "That distant light looks like a star that forgot the way home.",
+        "Sit closer. Our reflections can share the same moon.",
+        "A layer of blue, a layer of green. Who left a paintbrush here?",
+        "Two lines of poetry tonight. The rest of the page is for moonlight."
       ]
     },
     "encounter": {
@@ -1238,6 +1361,30 @@
         "That old friend waved so hard their fan flew off.",
         "A friend stopped us just to tell us a new joke.",
         "Our friend says we even walk in step now."
+      ],
+      "windbell": [
+        "A new red cord, and the chime sings again.",
+        "The knot came loose. Hold the bell while I tie it?",
+        "The innkeeper heard the chime and slipped us an extra spoonful.",
+        "I tied a plum knot. Listen, the wind knows it!"
+      ],
+      "heron": [
+        "Lost? Follow the heron. It knows the bank that leads home.",
+        "Our heron waited at the fork until we were side by side.",
+        "Once we joined hands, our long-legged guide flew away.",
+        "The heron found a dry stone. Take my hand across the water."
+      ],
+      "conch": [
+        "We sorted empty shells from crab homes and earned a little purse!",
+        "We returned a hermit crab to shore. The shell collector paid for tea.",
+        "Two shells, a big one and a small one. A fine pair for our finder’s fee.",
+        "We rescued a shell basket. Its owner tucked a reward in my sleeve."
+      ],
+      "lotus": [
+        "A drop of dew held the whole moon. We both stopped to stare.",
+        "The lotus opened. Moonlight slipped inside to hide.",
+        "The white lotus nodded twice. It heard your wish.",
+        "We stayed until the moon on the lotus leaf was round again."
       ]
     },
     "ghost": {
@@ -1328,7 +1475,26 @@
       "invalid": "Enter a name with 1–16 characters.",
       "expired": "This round is over.",
       "retry": "Try again",
-      "bonus": "Each snack adds 2 bond and 10 ghost XP."
+      "bonus": "Each snack adds 2 bond and 10 ghost XP.",
+      "inn": "Wangshu Inn Terrace",
+      "innEvent": "A wind chime misses a note",
+      "innAction": "Chime in",
+      "windbell": "A mended chime · +10 mood",
+      "terraces": "Qingce Terraces",
+      "terracesEvent": "A heron crosses the sky in the water",
+      "terracesAction": "Step like a heron",
+      "heron": "A heron guide · +5 bond",
+      "cliffs": "Guyun Sea Cliffs",
+      "cliffsEvent": "A little shell holds the sea",
+      "cliffsAction": "Listen to the shell",
+      "conch": "Shell collector’s thanks · +15 coins",
+      "pool": "Moon over Luhua Pool",
+      "poolEvent": "Moonlight tumbles on a lotus leaf",
+      "poolAction": "Ripple the moon",
+      "lotus": "Moonlit lotus · +10 mood",
+      "preview": "Scenic preview",
+      "back": "Back to today",
+      "browse": "Eight destinations"
     }
   }
 }

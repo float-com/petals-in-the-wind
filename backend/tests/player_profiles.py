@@ -87,7 +87,7 @@ def verify(profiles):
             if name == "collector":
                 assert count(Item) == len(OUTFITS) and character.outfit == "bunny"
                 assert count(Achievement) == len(ACHIEVEMENTS) == 26
-                assert count(Collection) == 32 and count(GameRecord) == 1
+                assert count(Collection) == 36 and count(GameRecord) == 1
                 marks = db.scalar(select(Progress.milestones).where(Progress.user_id == uid))
                 assert len([key for key in marks if key.startswith("collection.")]) == 12
                 assert count(PlayerTitle) == 1

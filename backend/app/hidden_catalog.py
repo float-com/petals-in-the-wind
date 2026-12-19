@@ -92,7 +92,7 @@ SEALS = {
     "four_roads": Seal(
         40,
         ("四方邮戳", "Four Postmarks"),
-        ("外出到过全部四个地点。", "Visit all four outing destinations."),
+        ("外出到过任意四个不同地点。", "Visit four different outing destinations."),
         ("明信片的四个角还可以盖邮戳。", "There’s room for a postmark in each corner."),
         ("四方带路人", "Postcard Guide"),
     ),

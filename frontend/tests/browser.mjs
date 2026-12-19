@@ -935,6 +935,25 @@ async function check(browser, viewport, lang, code) {
     }
     // Keep a view of every landing page before opening dialogs or playing.
     await capture(page, route === '/' ? 'room' : route.slice(1))
+    if (route === '/outing') {
+      const cards = page.locator('.trip-strip button')
+      assert.equal(await cards.count(), 8)
+      const before = await page.request.get('/api/outing/today').then(r => r.json())
+      for (const place of ['inn', 'terraces', 'cliffs', 'pool']) {
+        await page.locator('[data-place=' + place + ']').click()
+        const preview = page.locator('.trip-preview[open]')
+        await preview.locator('canvas').waitFor()
+        assert.ok(await preview.locator('.trip-scene').isVisible())
+        assert.ok(await preview.locator('canvas').evaluate(el => {
+          const data = el.getContext('2d').getImageData(0, 0, el.width, el.height)
+          return data.data.some((n, i) => i % 4 === 3 && n > 0)
+        }))
+        await preview.locator('button').click()
+        await preview.waitFor({ state: 'hidden' })
+      }
+      const after = await page.request.get('/api/outing/today').then(r => r.json())
+      assert.deepEqual(after.cards, before.cards)
+    }
     if (route === '/shop') await receiptRetry(page)
     if (route === '/chat') {
       await chatViewport(page)

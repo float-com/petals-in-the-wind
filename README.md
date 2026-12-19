@@ -12,6 +12,12 @@ You stop at the door of Wangsheng Hall to look at a plum blossom. By the time yo
 
 **Petals in the Wind** is a single-player 2D browser game about keeping Little Hu Tao company. Tap the floor and she’ll walk over. Tap the tea table and she’ll tell you which cup she saved for you. Play in English or Simplified Chinese on your phone or computer.
 
+## 5.4.0 · Eight places to wander
+
+Preview all eight landscapes on the [Outings](http://localhost:5173/outing) page. A preview uses no energy or walk. Four new walks lead to Wangshu Inn Terrace, the Qingce Terraces, the Guyun Sea Cliffs and moonlit Luhua Pool. Watch for a mended wind chime, a guiding heron, a shell collector and a moonlit lotus. The collection grows to 36, retaining old stamps and their thresholds. Four different destinations still earn Four Postmarks.
+
+The room camera catches the lantern-lit train and reflections, swaying bamboo and incense, or butterflies in shafts of greenhouse light. Reduced motion and background tabs pause the moving layers. Cards, goods, all 26 medals, 12 stamps and seven curios have new highlights.
+
 ## 5.3.0 · A voice at the window
 
 Open **Chat voice** beside the [Chat](http://localhost:5173/chat) heading or in [Our memories](http://localhost:5173/diary#memories) → Settings. The default is **Off**. **Chimes** makes little melodic syllables locally with Web Audio. **Server voice** requires explicit selection for this save and tab. It sends only new assistant replies to a configured speech provider on a cache miss. The provider may charge the operator. Tap the stop button to interrupt. Muting, leaving chat or hiding the page clears the queue. The weather grows quieter as each line plays. Unavailable speech falls back to chimes.
@@ -248,7 +254,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | Where | What you can do |
 | --- | --- |
 | Room | The greeting follows the server time zone (Beijing by default). Morning starts at 06:00, afternoon at 12:00, evening at 18:00 and late night at 22:00. One weather draw lasts all day. Sunshine adds 2 mood and rain takes 2. Spring petals, summer fireflies, autumn leaves and winter snow follow the month. Each season adds one event to the three year-round events. Your first morning care interaction earns 5 extra XP. Late-night rest restores 45 energy. |
-| Outings · `/outing` | Spend 10 energy on a walk to one of four locations. Take three walks per day with 30 minutes between them. Each walk has a 30% encounter chance until the daily encounter is found. Read the postcard, journal entry and chat message afterwards. |
+| Outings · `/outing` | Spend 10 energy on a walk to one of eight locations. Take three walks per day with 30 minutes between them. Each walk has a 30% encounter chance until the daily encounter is found. Read the postcard, journal entry and chat message afterwards. |
 | Ghost companion · room corner | Tap your ghost to chat, rename it, or feed it. A biscuit costs 5 coins. A plum cake uses one from your bag. Three feeds per day each grant 2 bond and 10 ghost XP. The companion starts at 70 XP. Every 100 XP gives a level. From level 3, find it five times in 30 seconds for 30 coins and 20 character XP, once a day. |
 | Plum garden · `/garden` | Plant a 20-coin seed in any of three beds. A plant matures in 12 hours, or as little as nine if watered each stage. Harvest three blossoms at full bloom or one after it wilts 24 hours after planting. |
 | Kitchen · `/kitchen` | Make plum cake with two blossoms and one sugar, plum tea with one blossom and hot water, tanghulu with two hawthorns and one sugar, or a Snow Plum Puff with three blossoms, one sugar and one hawthorn. Sugar, water and hawthorn cost 5, 3 and 5 coins. All four recipes finish after ten seconds. Feed homemade treats from your bag to hear their special lines. |
@@ -259,7 +265,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | *Fireflies on Wuwang Hill* · `/story` | Follow four illustrated acts and six paths. Look for a sign, a bell and a lampshade. Each clue links to local chat and suggests a choice for the true ending. Swipe, use arrows, or jump with Home and End. Reduced motion freezes the fireflies. |
 | *A Lantern Rite Promise* · `/story` | Follow the last ferry through four illustrated acts. Collect three keepsakes and follow the hints to unlock Lantern Zero, 60 coins and the Quayside Lamplighter title. |
 | *The 77th Letter* · `/story` | Start this fan-written side story anytime, or tap Hu Tao three times in the room for a shortcut. Each of the three episodes has two paths. Your latest answer in each shapes the epilogue. Find the three glints in the illustrations for a postscript. |
-| Collection · `/collection` | Tap the meter above the room for 32 entries across outfits (12), food (7), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
+| Collection · `/collection` | Tap the meter above the room for 36 entries across outfits (12), food (7), ghost forms (5) and encounters (12). Discoveries reveal artwork and acquisition dates. |
 | Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall has 26 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
 
 </details>
@@ -384,7 +390,7 @@ Nine new illustrations set the scene for the main story and *The 77th Letter*. S
 
 The 3.1 cottage and wardrobe previews use WebP backgrounds in [frontend/public/art/cottage](frontend/public/art/cottage). Mini-games still use [frontend/public/art/rooms](frontend/public/art/rooms). Character art is in [frontend/public/assets/hutao](frontend/public/assets/hutao). Story pages use full illustrations, wardrobe cards use single portraits, and the original collages appear on the art wall. If you change the composition of a default interactive pose, update its silhouette in [frontend/src/art](frontend/src/art).
 
-The shared [everyday dialogue library](backend/app/data/hutao_lines_2.json) contains 228 lines per language, along with interface text, choices and captions. [Homecomings and room activities](frontend/src/lifeLines.ts) add 246 bilingual lines in 41 groups. Run these checks from the project root with Node.js 22.6+ and the Python 3.12 environment active.
+The shared [everyday dialogue library](backend/app/data/hutao_lines_2.json) contains 276 lines per language, along with interface text, choices and captions. [Homecomings and room activities](frontend/src/lifeLines.ts) add 246 bilingual lines in 41 groups. Run these checks from the project root with Node.js 22.6+ and the Python 3.12 environment active.
 
 ```sh
 npm --prefix frontend run build
@@ -426,6 +432,12 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 《风中落梅》是一款中英双语的单人 2D 网页养成游戏。点一下地面，小胡桃就会走过去。点亮窗边的灯笼，她会告诉你，这盏灯是给谁留的。至于那把椅子，第一次见面的故事里有答案。
 
 [看 15 秒实机演示](#a-light-for-wisp) · 从茶桌走到灯下，小胡桃还抽空换了条缀满星星的裙子。
+
+### 5.4.0 · 三间小屋，八处风景
+
+在[散步页](http://localhost:5173/outing)点开任一风景就能预览，不耗精力和次数。新增望舒客栈露台、轻策庄梯田、孤云阁海崖和渌华池夜月，分别能遇见风铃、白鹭、拾贝人和月下白莲。图鉴扩到 36 项，已有邮票和门槛不变，到过任意四地仍可获得「四方邮戳」。
+
+赛博夜景有轻轨、窗上雨痕和霓虹倒影，往生堂有竹影、炉烟和落梅，温室有随时间转向的光束、浮尘与蝴蝶。相机能拍下这些光影。减弱动态和后台标签页会停止动画。道具、26 枚勋章、12 枚邮票及七件奇物同步修饰。
 
 ### 5.3.0 · 听她接话
 
@@ -657,7 +669,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 | 入口 | 玩法与规则 |
 | --- | --- |
 | 养成房间 | 游戏时区（默认北京时间）06、12、18、22 点分别进入早上、下午、晚上和深夜。每天抽一次天气，晴天心情 +2，雨天 −2。春季飘梅花、夏季有萤火虫、秋季落叶、冬季飘雪。每季有一个限定事件加入当日事件池。早上首次养成互动额外 +5 经验，深夜休息恢复 45 精力。 |
-| 出门散步 `/outing` | 每次消耗 10 精力，随机到四个地点之一。每天 3 次，间隔 30 分钟。遇到当天首个奇遇前，每次散步有 30% 几率遇到糖葫芦奶奶、迷路幽灵、梅瓣或熟人。地点和经历会出现在明信片、日记和聊天记录里。 |
+| 出门散步 `/outing` | 每次消耗 10 精力，随机到八个地点之一。每天 3 次，间隔 30 分钟。遇到当天首个奇遇前，每次散步有 30% 几率遇到该地点的奇遇。地点和经历会出现在明信片、日记和聊天记录里。 |
 | 房间角落的小幽灵 | 点击阿飘可改名、看台词、喂食。5 金币买小饼干，也可用背包里的梅花糕。每天喂 3 次，每次 +2 亲密度、+10 幽灵经验。初始 70 经验，满 100 升级。3 级起每天可一起捉迷藏一次，30 秒找出 5 次，得 30 金币和 20 角色经验。 |
 | 梅花园 `/garden` | 三块花圃，种子每颗 20 金币。正常生长 12 小时成熟，三阶都浇水最快 9 小时。盛开时收 3 朵，播种满 24 小时枯萎后只能收 1 朵。 |
 | 厨房 `/kitchen` | 两朵梅花和一份糖做梅花糕，一朵梅花和一份热水泡梅花茶，两份山楂和一份糖做糖葫芦，三朵梅花、一份糖和一份山楂做幽幽雪梅酥。糖、热水、山楂价格分别为 5、3、5 金币。制作需 10 秒。成品进背包，自制食物有专属投喂台词。 |
@@ -668,7 +680,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 | 同人外传《无妄坡的萤火》 · `/story` | 四幕六分支。找路牌、铜铃、灯罩，按线索重选路线解锁真结局。信物可带入本地聊天。支持左右滑动、方向键和 Home、End，减弱动态时萤火静止。 |
 | 同人外传《海灯节的约定》 · `/story` | 跟随末班船读完四幕。找齐三件信物，按提示选择路线。真结局可获得勋章「第零盏灯」、60 金币和「渡口燃灯人」称谓。 |
 | 同人外传《第七十七封信》 · `/story` | 随时可读，也可以在房间点三下小胡桃，找到外传入口。三话各有两条分支，每一话最后一次的选择共同决定尾声。找齐画中的三处闪光，信末还会多出一段附言。 |
-| 图鉴 `/collection` | 从首页完成度进入。共 32 项，包括 12 套服装、7 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
+| 图鉴 `/collection` | 从首页完成度进入。共 36 项，包括 12 套服装、7 种食物、5 种幽灵形态、12 种奇遇。收集后显示插画和日期。 |
 | 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 26 项，包括首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、任意四套服装和亲密度 100。 |
 
 更多基础数值见[功能清单](功能清单.md)。
@@ -795,7 +807,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 
 3.1 小屋和换装页预览使用 [frontend/public/art/cottage](frontend/public/art/cottage) 里的 WebP 背景，小游戏仍使用 [frontend/public/art/rooms](frontend/public/art/rooms)。角色素材在 [frontend/public/assets/hutao](frontend/public/assets/hutao)。剧情插画展示整张图，换装卡使用单角色图，原始拼图放在展示墙。替换默认互动姿势时，如果构图变化，请同步调整 [frontend/src/art](frontend/src/art) 里的轮廓。
 
-前后端共用的[生活台词包](backend/app/data/hutao_lines_2.json)包含中英文各 228 条配对台词，以及界面文案、事件选项和照片配文。[回家迎接与房间日常](frontend/src/lifeLines.ts)另有 41 组、246 对中英台词。使用 Node.js 22.6 或更高版本并激活后端的 Python 3.12 环境后，在项目根目录运行以下检查。
+前后端共用的[生活台词包](backend/app/data/hutao_lines_2.json)包含中英文各 276 条配对台词，以及界面文案、事件选项和照片配文。[回家迎接与房间日常](frontend/src/lifeLines.ts)另有 41 组、246 对中英台词。使用 Node.js 22.6 或更高版本并激活后端的 Python 3.12 环境后，在项目根目录运行以下检查。
 
 ```sh
 npm --prefix frontend run build

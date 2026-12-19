@@ -326,6 +326,27 @@ async function album(page, photo) {
   await offline.close()
 }
 
+async function fireflyBook(page) {
+  await page.locator('[data-chapter="10"]').click()
+  await page.locator('.story-auto[aria-pressed=true]').click()
+  await page.locator('.reader-painting canvas').waitFor()
+  await page.locator('.reader-paper h1').click()
+  await page.keyboard.press('ArrowRight')
+  await page.locator('.reader-nav span').filter({ hasText: '2 /' }).waitFor()
+  await capture(page, 'fireflies')
+  const note = await submit(page, '.story-hotspot', 'story/books/fireflies')
+  assert.deepEqual((await note.json()).secrets, [10])
+  await page.locator('.story-note[open] a').waitFor()
+  await capture(page, 'firefly-note')
+  await page.keyboard.press('Escape')
+  await page.locator('.story-skip').click()
+  const reply = await submit(page, '.story-branch[data-choice=b]', 'story/books/fireflies')
+  assert.deepEqual((await reply.json()).unlocked, [10, 11])
+  await page.locator('.story-back').click()
+  await page.locator('[data-chapter="11"]:enabled').waitFor()
+  await capture(page, 'story')
+}
+
 async function games(page) {
   await page.locator('.arcade-card.arcade-rhythm button').click()
   await page.locator('.lantern-modes [data-level=calm]').waitFor()
@@ -622,6 +643,7 @@ async function check(browser, viewport, lang, code) {
     }
     if (route === '/chat') await poetry(page)
     if (route === '/games') await games(page)
+    if (route === '/story') await fireflyBook(page)
     if (route === '/collection') {
       await page.locator('.scrap-tabs button').nth(1).click()
       const receipt = await submit(page, '.collection-claim', 'collection/claim')

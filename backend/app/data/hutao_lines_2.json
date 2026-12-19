@@ -405,6 +405,13 @@
       "嗯，带着新故事来。",
       "我会在第一朵花下面等你。"
     ],
+    "fireflyDiary": {
+      "10": "在无妄坡读过《倒着走的路牌》",
+      "11": "在无妄坡读过《桥洞里的第三声》",
+      "12": "在无妄坡读过《借走一盏黑》",
+      "13": "读完外传《无妄坡的萤火》",
+      "hidden": "解开《无妄坡的萤火》真结局《一条路，两头家》"
+    },
     "letterDiary": {
       "6": "读完了外传《不肯眨眼的猫》",
       "7": "读完了外传《帽檐里的一针》",
@@ -1057,6 +1064,13 @@
       "Yes. Bring a new story.",
       "I’ll wait under the very first flower."
     ],
+    "fireflyDiary": {
+      "10": "Read “The Sign Facing Home” on Wuwang Hill",
+      "11": "Read “A Third Knock” on Wuwang Hill",
+      "12": "Read “Borrowing the Dark” on Wuwang Hill",
+      "13": "Finished “Fireflies on Wuwang Hill”",
+      "hidden": "Found the true ending of “Fireflies on Wuwang Hill” — “Home at Both Ends”"
+    },
     "letterDiary": {
       "6": "Finished the side story “The Cats Who Never Blink”",
       "7": "Finished the side story “A Stitch in the Brim”",

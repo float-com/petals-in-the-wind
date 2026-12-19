@@ -13,7 +13,7 @@ import './study.css'
 type Action = 'start' | 'pause' | 'resume' | 'stop' | 'finish'
 type Clock = { timer: StudyTimer; received: number }
 
-export function Study({ game, close, ghostLevel = 1 }: { game: GameControls; close: () => void; ghostLevel?: number }) {
+export function Study({ game, close, ghostLevel = 1 }: { game: GameControls; close: (completed?: boolean) => void; ghostLevel?: number }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { language } = useLanguage()
   const { play } = useSound()
@@ -81,7 +81,7 @@ export function Study({ game, close, ghostLevel = 1 }: { game: GameControls; clo
   }, [timer, remaining, failed, busy])
 
   function end() {
-    if (done || failed || !timer) close()
+    if (done || failed || !timer) close(done)
     else if (!busy) void send('stop')
   }
 

@@ -73,10 +73,10 @@ test('ground fixtures overlap only when their footprints intersect and stay appr
   assert.deepEqual(dock({ ...bed, flipped: true }), { x: 34, y: 75 })
 })
 
-test('twelve bilingual tales have timed lines and respect their scene, weather, time, and memory conditions', () => {
+test('twenty-four bilingual tales have timed lines and respect their scene, weather, time, and memory conditions', () => {
   const selectable = (ctx = context, away = 0, seen = []) => eligibleTales(ctx, away, seen).map(tale => tale.id)
-  assert.equal(tales.length, 12)
-  assert.equal(new Set(tales.map(tale => tale.id)).size, 12)
+  assert.equal(tales.length, 24)
+  assert.equal(new Set(tales.map(tale => tale.id)).size, 24)
   assert.deepEqual(selectable(), ['bookmark', 'grow', 'cup'])
   assert.deepEqual(selectable({ ...context, furniture: [] }), [])
   assert.deepEqual(selectable(context, 0, ['bookmark']), ['grow', 'cup'])
@@ -90,9 +90,23 @@ test('twelve bilingual tales have timed lines and respect their scene, weather, 
     ['petal', { scene: 'greenhouse' }, 0],
     ['stars', { scene: 'cyber' }, 0],
     ['return', {}, 180],
+    ['rest-eyes', { justStudied: true }, 0], ['frame', { framed: true }, 0],
+    ['two-colors', { flowerTable: 'wooden_table' }, 0], ['fifth-light', { ghostLevel: 5 }, 0],
+    ...Object.entries({ parasol: 'jade', clue: 'detective', bottle: 'sailor', icing: 'patisserie',
+      potion: 'witch', arcade: 'neon', chimes: 'pajamas', moon: 'gothic' }).map(([id, outfit]) => [id, { outfit }, 0]),
   ]
   for (const [id, overrides, away] of alternatives) {
-    assert.ok(selectable({ ...context, ...overrides }, away).includes(id), id)
+    const current = { ...context, ...overrides }
+    assert.ok(selectable(current, away).includes(id), id)
+    assert.ok(!selectable(current, away, [id]).includes(id))
+    const sequence = scriptFor(tales.find(t => t.id === id), current)
+    if (overrides.flowerTable) assert.ok(sequence.every(b => b.furniture === current.flowerTable))
+    if (overrides.outfit) {
+      for (const beat of sequence) {
+        const art = roomPoseImage(overrides.outfit, beat.action)
+        assert.ok(readFileSync(new URL('../public' + art, import.meta.url)).length > 500, art)
+      }
+    }
   }
   for (const tale of tales) {
     const beats = scriptFor(tale, context)

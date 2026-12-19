@@ -41,6 +41,10 @@ export type RoomContext = {
   furniture: Furnishing[]
   status: LifeStatus
   poses: RoomAction[]
+  justStudied?: boolean
+  framed?: boolean
+  flowerTable?: 'wooden_table' | 'tea_table'
+  ghostLevel?: number
 }
 
 const focus = { x: 50, y: 91 }

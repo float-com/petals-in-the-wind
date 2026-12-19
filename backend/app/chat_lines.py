@@ -3,6 +3,30 @@ from .i18n import Locale
 # Each pair keeps both languages stocked with the same range of reactions.
 # The words are Little Hu Tao's, so the Chinese lines needn't be literal translations.
 LINE_PAIRS = {
+    "signpost": (
+        ("A sign with two faces! One for the trip out, one for the trip home. Which would you paint first?",
+         "路牌有两面，出发画一面，回家画一面。你想先画哪面？"),
+        ("That downhill arrow has a little thumbprint on it. Mine fits over it now, with room to spare.",
+         "下坡的箭头旁边有枚小指印。我刚比了比，现在我的拇指都能把它盖住了。"),
+        ("I’d put a sign on the back of our door too. It would say, “Take an umbrella, silly.”",
+         "我也要在门背后挂个牌子，写上“笨蛋，记得带伞”。"),
+    ),
+    "bridge_bell": (
+        ("Listen for the space after the second knock. The bridge has a very soft voice.",
+         "听第二声后面的空当。那座桥呀，说话特别轻。"),
+        ("A chip gives a bell its very own accent. I could pick that voice out in a whole market.",
+         "铃铛磕出个缺口，倒有了自己的口音。丢进闹市里我也认得这声儿。"),
+        ("Two taps from you and one from me. That’s a whole conversation without a single word.",
+         "你敲两下，我回一下。没说一个字，咱们就聊完一整句了。"),
+    ),
+    "blue_lamp": (
+        ("I thought that cloth was black. Then dawn came, and it was the blue of a kingfisher’s wing.",
+         "我还以为那块布是黑的。天一亮才看清，是翠鸟翅膀上那种蓝。"),
+        ("Put the shade down and let your eyes adjust. See the tiny green lamps beside your shoe?",
+         "把灯罩放下，等眼睛慢慢习惯。瞧见鞋边那几盏小绿灯了吗？"),
+        ("One lamp takes a break and a hundred little ones take its shift. Quite the night crew!",
+         "一盏大灯歇班，一百盏小灯来接班。今晚值夜的可真多！"),
+    ),
     "friends": (
         (
             "Big G came to check on Meng, his old playmate. Imagine going all that way for a friend and getting mistaken for a haunting!",

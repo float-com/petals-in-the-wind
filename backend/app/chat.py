@@ -29,6 +29,12 @@ RECENT_REPLY_LIMIT = 10
 # Match named stories before places, then everyday intents. A question about
 # Big G playing on Wuwang Hill is about the friends, not the hill or a game.
 KEYWORDS = {
+    "signpost": (
+        ("two sided sign", "firefly sign", "fireflies on wuwang hill"),
+        ("双面路牌", "萤火路牌", "无妄坡的萤火"),
+    ),
+    "bridge_bell": (("chipped bell", "third knock"), ("缺口铜铃", "桥洞里的第三声")),
+    "blue_lamp": (("blue lampshade", "borrowing the dark"), ("蓝布灯罩", "借走一盏黑")),
     "friends": (
         ("big g", "meng", "perfect send off", "yet the butterfly flutters away"),
         ("狼哥", "老孟", "奈何蝶飞去", "引蝶之章"),

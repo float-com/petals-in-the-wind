@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from sqlalchemy import create_engine, schema, select
 from sqlalchemy.orm import sessionmaker
 
-from app import albumstory, game, gardenwork, minigames, rhythm, shop
+from app import albumstory, game, gardenwork, minigames, rhythm, shop, side_stories
 from app.gallery import WallRequest
 from app.models import Character, FlowerBox, GardenPlot, WallGallery
 from app.v2progress import Collection
@@ -48,7 +48,7 @@ class ConcurrentActions(unittest.TestCase):
 
         self.addCleanup(drop)
         self.sessions = sessionmaker(engine, expire_on_commit=False)
-        for module in (game, albumstory, gardenwork, minigames, shop):
+        for module in (game, albumstory, gardenwork, minigames, shop, side_stories):
             self.enterContext(patch.object(module, "SessionLocal", self.sessions))
         with self.sessions.begin() as session:
             self.uid = game.load_game(session).user_id
@@ -87,6 +87,21 @@ class ConcurrentActions(unittest.TestCase):
             self.assertEqual(s.scalar(select(Character.intimacy)), before.intimacy + 3)
             self.assertEqual(s.scalars(select(Collection.key).where(Collection.type == "bouquet")).all(),
                              ["red_snow"])
+
+    def test_competing_firefly_bookmarks_and_true_ending(self):
+        def turn(n, action, revision):
+            return side_stories.save_turn("fireflies", side_stories.Turn(
+                chapter=n, action=action, revision=revision), "en")
+
+        results = self.race(lambda i: turn(10, "ab"[i % 2], 0))
+        self.assertEqual(results.count(409), 4)
+        state = side_stories.get_book("fireflies")
+        self.assertEqual(state.revision, 1)
+        for n, action in enumerate("bab", 10):
+            state = turn(n, action, state.revision)
+            state = turn(n, "secret", state.revision)
+        results = self.race(lambda _: turn(13, "finish", state.revision))
+        self.assertTrue(all(r.true_ending and r.revision == state.revision + 1 for r in results))
 
     def test_rhythm_start_tap_and_settle_once(self):
         start = minigames.StartRound(game_type="rhythm", difficulty="flurry", request_id=uuid4())

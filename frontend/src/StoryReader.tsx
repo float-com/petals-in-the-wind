@@ -9,7 +9,9 @@ import { useLanguage } from './i18n'
 import { useSound } from './Sound'
 import type { Choice, Line, Note, Paths } from './letterBook'
 import { storyText } from './storyText'
-import { storyLineDelay, storyPlaybackAction } from './storyPlayback'
+import { BookPainting } from './art/BookPainting'
+import { bookUI } from './sideBooks'
+import { readerKey, swipeStep, storyLineDelay, storyPlaybackAction } from './storyPlayback'
 
 const autoKey = 'hutao.story.autoplay'
 const speedKey = 'hutao.story.speed'
@@ -26,6 +28,9 @@ export interface StoryPage {
   outro?: Line[]
   seen?: Choice[]
   note?: Note
+  place?: string
+  volume?: string
+  finale?: boolean
 }
 
 function StoryDialog({ name, close, children, kind }: {
@@ -64,6 +69,7 @@ interface ReaderProps {
   page: StoryPage
   next?: StoryPage
   art: string
+  nextArt?: string
   index: number
   branch?: Choice
   found: boolean
@@ -80,13 +86,15 @@ interface ReaderProps {
 }
 
 export default function StoryReader({
-  page, next, art, index, branch, found, allNotes, busy, error, noteOpen,
+  page, next, art, nextArt, index, branch, found, allNotes, busy, error, noteOpen,
   onOpen, onStep, onChoose, onInspect, onRechoose, onFinish,
 }: ReaderProps) {
   const { copy, language, number } = useLanguage()
   const { play } = useSound()
   const story = expansionCopy[language].story
   const words = storyText(language)
+  const volume = bookUI(language)
+  const touch = useRef<{ x: number; y: number; time: number; index: number }>()
   const [log, setLog] = useState(false)
   const [auto, setAuto] = useState(() => localStorage.getItem(autoKey) !== 'off')
   const [speed, setSpeed] = useState(() => {
@@ -106,9 +114,9 @@ export default function StoryReader({
   const line = lines[pos]
   const last = pos === lines.length - 1
   const deciding = !!paths && !chosen
-  const claimable = !page.finished && (id <= 3 || id === 9)
+  const claimable = !page.finished && (id <= 3 || id === 9 || !!page.finale)
   const speaker = { hutao: copy.characterName, you: story.narrator, scene: words.scene }
-  const action = id === 9 ? words.finish : story.claim
+  const action = page.finale ? volume.finish : id === 9 ? words.finish : story.claim
 
   function toggleAuto() {
     localStorage.setItem(autoKey, auto ? 'off' : 'on')
@@ -161,22 +169,35 @@ export default function StoryReader({
 
   useEffect(() => {
     function navigate(event: KeyboardEvent) {
-      if (event.target instanceof Element && event.target.matches('input, select, textarea')) return
-      if (busy || event.altKey || event.metaKey || event.ctrlKey || document.querySelector(modalSelector)) return
-      if (event.key === 'ArrowLeft' && pos > 0) onStep(pos - 1)
-      else if (event.key === 'ArrowRight' && !last) onStep(pos + 1)
-      else return
+      if (event.defaultPrevented || event.repeat || event.isComposing || busy || event.altKey || event.metaKey ||
+          event.ctrlKey || document.querySelector(modalSelector)) return
+      if (event.target instanceof Element && (event.target.closest('input, select, textarea, [contenteditable]') ||
+          (event.key === ' ' && event.target.closest('button, a')))) return
+      const index = readerKey(event.key, pos, lines.length)
+      if (index === undefined) return
       event.preventDefault()
+      if (index !== pos) onStep(index)
     }
     window.addEventListener('keydown', navigate)
     return () => window.removeEventListener('keydown', navigate)
-  }, [busy, last, onStep, pos])
+  }, [busy, lines.length, onStep, pos])
+
+  // Only warm the next unlocked bitmap. Vector scenes are already in the chapter bundle.
+  useEffect(() => {
+    if (!nextArt || hidden) return
+    const upcoming = new Image()
+    upcoming.decoding = 'async'
+    upcoming.fetchPriority = 'low'
+    upcoming.src = nextArt
+    void upcoming.decode?.().catch(() => {})
+    return () => { if (!upcoming.complete) upcoming.removeAttribute('src') }
+  }, [nextArt, hidden])
 
   return <div className="reader-wrap">
     <div className="reader-tools">
-      <button className="story-back" disabled={busy} onClick={() => onOpen()}><ArrowLeft size={17}/>{story.back}</button>
-      <button className="story-auto" type="button" aria-label={words.autoPlay} aria-pressed={auto} onClick={toggleAuto}>
-        {auto ? <Pause size={16}/> : <Play size={16}/>} {auto ? words.pause : words.autoPlay}
+      <button className="story-back" title={story.back} aria-label={story.back} disabled={busy} onClick={() => onOpen()}><ArrowLeft size={17}/><span>{story.back}</span></button>
+      <button className="story-auto" type="button" aria-label={words.autoPlay} title={auto ? words.pause : words.autoPlay} aria-pressed={auto} onClick={toggleAuto}>
+        {auto ? <Pause size={16}/> : <Play size={16}/>}<span>{auto ? words.pause : words.autoPlay}</span>
       </button>
       <select className="story-speed" aria-label={words.speed} value={speed} onChange={event => {
         localStorage.setItem(speedKey, event.target.value)
@@ -184,16 +205,32 @@ export default function StoryReader({
       }}>
         {[1, 1.5, 2].map(rate => <option key={rate} value={rate}>{number(rate)}×</option>)}
       </select>
-      <button className="story-transcript" onClick={() => setLog(true)}><BookOpenText size={16}/>{words.transcript}</button>
-      <button className="story-skip" disabled={last || busy} onClick={() => onStep(lines.length - 1)}>
-        <ChevronsRight size={17}/>{deciding ? words.skip : words.toEnd}
+      <button className="story-transcript" aria-label={words.transcript} title={words.transcript} onClick={() => setLog(true)}><BookOpenText size={16}/><span>{words.transcript}</span></button>
+      <button className="story-skip" title={deciding ? words.skip : words.toEnd} aria-label={deciding ? words.skip : words.toEnd} disabled={last || busy} onClick={() => onStep(lines.length - 1)}>
+        <ChevronsRight size={17}/><span>{deciding ? words.skip : words.toEnd}</span>
       </button>
     </div>
-    <article className="story-reader" aria-labelledby="chapter-title">
+    <article className="story-reader" aria-labelledby="chapter-title" data-act={id}
+      onTouchStart={event => {
+        const point = event.touches[0]
+        touch.current = event.touches.length === 1 && !(event.target as Element).closest('button, a, select')
+          ? { x: point.clientX, y: point.clientY, time: event.timeStamp, index: pos } : undefined
+      }}
+      onTouchCancel={() => { touch.current = undefined }}
+      onTouchEnd={event => {
+        const from = touch.current
+        touch.current = undefined
+        if (!from || busy || from.index !== pos || event.touches.length || document.querySelector(modalSelector)) return
+        const point = event.changedTouches[0]
+        const delta = swipeStep(point.clientX - from.x, point.clientY - from.y, event.timeStamp - from.time)
+        if (delta && pos + delta >= 0 && pos + delta < lines.length) onStep(pos + delta)
+      }}>
       <div className="reader-picture">
         <div className="reader-painting">
-          <img src={art} alt={page.title + ' · ' + words.art} width="1200" height="800" />
-          <span className="tale-label"><MapPin size={14}/>{words.places[id - 1]}</span>
+          {page.volume ? <BookPainting id={id} title={page.title} active bright={allNotes}
+            shot={pos < 3 ? 0 : pos >= page.intro.length || (page.finale && pos > 6) ? 2 : 1}/> :
+            <img src={art} alt={page.title + ' · ' + words.art} width="1200" height="800" decoding="async" />}
+          <span className="tale-label"><MapPin size={14}/>{page.place ?? words.places[id - 1]}</span>
           {note && <button type="button" title={found ? note.name : words.inspect}
             className={'story-hotspot' + (found ? ' found' : '')} style={{ left: note.x + '%', top: note.y + '%' }}
             disabled={busy} onClick={onInspect} aria-label={found ? note.name : words.inspect}>
@@ -202,7 +239,7 @@ export default function StoryReader({
         </div>
       </div>
       <div className="reader-paper">
-        <div className="reader-caption">{id >= 6 ? words.featured : words.main}<i/>{page.label}</div>
+        <div className="reader-caption">{page.volume ?? (id >= 6 ? words.featured : words.main)}<i/>{page.label}</div>
         <h1 id="chapter-title">{page.title}</h1>
         <div className="reader-rule"><Flower2 size={16}/></div>
         <div className="reader-speech" aria-live="polite" aria-atomic="true">
@@ -225,7 +262,7 @@ export default function StoryReader({
               <Check size={16}/>{action}
             </button>
           </> : <>
-            <span className="completed-tag"><Check size={16}/>{chosen?.ending ?? (id === 9 ? words.saved : story.finished)}</span>
+            <span className="completed-tag"><Check size={16}/>{chosen?.ending ?? (page.finale ? volume.saved : id === 9 ? words.saved : story.finished)}</span>
             <button className="primary-button" disabled={busy} onClick={() => onOpen(next?.id)}>
               {next ? id >= 6 ? words.nextEpisode : words.nextChapter : story.back}<ArrowRight size={16}/>
             </button>
@@ -244,6 +281,7 @@ export default function StoryReader({
     {(note || id === 9) && <p className="reader-tip">
       <Sparkles size={15}/>{!note ? allNotes ? words.all : words.missing : !found ? words.tip : words.note + ' · ' + note.name}
     </p>}
+    <p className="reader-glide">{volume.swipe}</p>
     {log && <StoryDialog name={words.transcript} kind="log" close={() => setLog(false)}>
       <ol>{lines.slice(0, pos + 1).map((item, i) =>
         <li key={i} className={'voice-' + item.speaker}><strong>{speaker[item.speaker]}</strong>{item.text}</li>)}</ol>

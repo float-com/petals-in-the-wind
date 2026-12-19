@@ -85,6 +85,78 @@ export const tales: Tale[] = [
     [['我也眨一下。', 'I’ll wink back.'], 'glance', undefined, 'peek'],
     [['呀，整条街都亮啦！', 'Oh! Now the whole street is awake!'], 'welcome'],
   ] },
+  { id: 'rest-eyes', title: ['下课铃', 'The Quiet Bell'], when: r => !!r.justStudied, beats: [
+    [['刚才那一页，{ghost}看了二十五分钟。', '{ghost} spent twenty-five minutes on that page.'], 'read', undefined, 'peek'],
+    [['它说，最后一行有个错字。', 'It says the last line has a typo.'], 'glance'],
+    [['我凑近一瞧……是一粒芝麻。', 'On closer inspection… a sesame seed.'], 'tiptoe'],
+    [['好了，错字吃掉啦。抬头看看远处吧。', 'Typo eaten! Let’s look out into the distance.'], 'window', undefined, 'follow'],
+  ] },
+  { id: 'frame', title: ['照片外面', 'Outside the Frame'], when: r => !!r.framed, beats: [
+    [['照片里少了一个人。', 'Someone is missing from that photo.'], 'glance'],
+    [['在镜头后头，笑得眼睛都眯起来那个。', 'The one grinning behind the camera.'], 'tiptoe'],
+    [['{ghost}，下次请你按快门。', 'Next time, {ghost}, you press the shutter.'], 'reach', undefined, 'peek'],
+    [['只许拍一张。上回你把整面墙都拍满了！', 'Just one! Last time you filled the wall!'], 'welcome', undefined, 'orbit'],
+  ] },
+  { id: 'two-colors', title: ['一枝借一枝', 'A Borrowed Petal'], when: r => !!r.flowerTable, beats: [
+    [['咦，两种颜色的花挤在一块儿。', 'Two colors snuggled up together.'], 'glance'],
+    [['一朵掉了花瓣，另一朵正好接住。', 'One drops a petal. The other catches it.'], 'reach'],
+    [['我来给它们换一点水。', 'A little fresh water for you both.'], 'water', undefined, 'table'],
+    [['今天谁也不用一个人开花啦。', 'Nobody has to bloom alone today.'], 'rise'],
+  ] },
+  { id: 'fifth-light', title: ['第五颗星', 'The Fifth Star'], when: r => r.ghostLevel === 5, beats: [
+    [['从前{ghost}只能飘到这么高。', '{ghost} could only float this high once.'], 'glance', undefined, 'hide'],
+    [['现在呢？给我看看你的绝招。', 'And now? Show us your best trick.'], 'welcome', undefined, 'orbit'],
+    [['呀，头顶上多了一片星空。', 'Oh! A whole sky full of stars.'], 'tiptoe', undefined, 'peek'],
+    [['第五颗最亮，就留给你当夜灯。', 'Keep the brightest one as a night-light.'], 'window', undefined, 'follow'],
+  ] },
+  { id: 'parasol', title: ['晴天小雨', 'A Very Local Shower'], when: r => r.outfit === 'jade', beats: [
+    [['这把伞专门用来挡晴天里的雨。', 'This parasol is for rain on sunny days.'], 'parasol'],
+    [['不信？{ghost}，预备。', 'Don’t believe me? Ready, {ghost}?'], 'fan', undefined, 'peek'],
+    [['三、二、一……花瓣雨！', 'Three, two, one… a shower of petals!'], 'dance', undefined, 'orbit'],
+    [['喏，落在伞上的送你。', 'The ones that landed here are yours.'], 'lotus'],
+  ] },
+  { id: 'clue', title: ['失物招领', 'Lost and Found'], when: r => r.outfit === 'detective', beats: [
+    [['门锁没坏，窗也关着。', 'Lock intact. Windows shut.'], 'inspect'],
+    [['偏偏有一把多出来的钥匙。', 'Yet here we have an extra key.'], 'clue'],
+    [['原来是我昨天给明天的自己留的。', 'Ah! I left it for my future self.'], 'notes'],
+    [['结案。明天的我可真聪明！', 'Case closed. Tomorrow me is brilliant!'], 'case'],
+  ] },
+  { id: 'bottle', title: ['瓶装海风', 'Bottled Breeze'], when: r => r.outfit === 'sailor', beats: [
+    [['报告船长，远处有一朵白云。', 'Captain! One white cloud ahead.'], 'salute'],
+    [['白云正在逆风飞行。', 'It’s flying against the wind.'], 'scope', undefined, 'orbit'],
+    [['白云还会打喷嚏。', 'Our cloud just sneezed.'], 'shell', undefined, 'peek'],
+    [['{ghost}，下次躲好尾巴呀。', 'Hide your tail next time, {ghost}.'], 'boat'],
+  ] },
+  { id: 'icing', title: ['奶油山峰', 'Cream Peaks'], when: r => r.outfit === 'patisserie', beats: [
+    [['奶油打到什么程度才算好？', 'How long should we whip the cream?'], 'whisk'],
+    [['提起来，尖尖的，像座小山。', 'Lift it. A tiny mountain peak!'], 'pipe'],
+    [['山上长了一颗草莓。', 'A berry grows on the summit.'], 'berry'],
+    [['啊呜。现在该给这座山下雪啦。', 'Chomp! Time for a dusting of snow.'], 'taste'],
+  ] },
+  { id: 'potion', title: ['变猫药水', 'The Cat Potion'], when: r => r.outfit === 'witch', beats: [
+    [['先放三滴月光。', 'Three drops of moonlight.'], 'potion'],
+    [['再念一句咒语……喵？', 'And the magic word… meow?'], 'spell'],
+    [['成功啦！等等，猫本来就在这儿。', 'Success! Wait, the cat was here already.'], 'cat'],
+    [['那刚才是谁喵了一声？', 'Then who just meowed?'], 'crystal', undefined, 'hide'],
+  ] },
+  { id: 'arcade', title: ['多一条命', 'One More Life'], when: r => r.outfit === 'neon', beats: [
+    [['最后一关，让我来。', 'Last stage. Let me try.'], 'playpad'],
+    [['左、右、跳！', 'Left, right, jump!'], 'beat'],
+    [['哎呀，掉下去了。', 'Whoops. Down I go.'], 'paw', undefined, 'peek'],
+    [['你给我续了一条命？那就双人玩！', 'You gave me a life? Let’s play co-op!'], 'peace'],
+  ] },
+  { id: 'chimes', title: ['摇一签好运', 'A Little Luck'], when: r => r.outfit === 'pajamas', beats: [
+    [['手心里藏一个愿望。', 'Hide a wish in your palm.'], 'pray'],
+    [['铃响之前不能偷看。', 'No peeking till the bell rings.'], 'bell'],
+    [['抽到一张空白的签。', 'We drew a blank slip.'], 'fortune'],
+    [['太好啦！今天的好运，自己写。', 'Perfect! Write your own good luck today.'], 'bow'],
+  ] },
+  { id: 'moon', title: ['月亮的口袋', 'A Pocket for the Moon'], when: r => r.outfit === 'gothic', beats: [
+    [['今晚的月亮有点沉。', 'The moon feels heavy tonight.'], 'moon'],
+    [['抖一抖裙摆，看看掉出什么。', 'Let’s give this skirt a shake.'], 'twirl'],
+    [['一颗、两颗……原来装满了星星！', 'One, two… it was full of stars!'], 'star'],
+    [['给你一颗，赶路时用。', 'Take one for the road.'], 'wink'],
+  ] },
   { id: 'return', title: ['你终于回来啦', 'There You Are'], when: (_, away) => away >= 180, beats: [
     [['我跟{ghost}打了个赌。', 'I made a bet with {ghost}.'], 'glance', undefined, 'hide'],
     [['谁先听到你的脚步，谁就赢。', 'First to hear your footsteps wins.'], 'tiptoe', undefined, 'follow'],
@@ -100,9 +172,10 @@ export function eligibleTales(ctx: RoomContext, away: number, seen: string[]) {
 
 export function scriptFor(tale: Tale, ctx: RoomContext): Cue[] {
   return tale.beats.map(([line, action, furniture, wisp], i) => {
-    const item = ctx.furniture.find(f => f.code === furniture)
+    const station = tale.id === 'two-colors' ? ctx.flowerTable : furniture
+    const item = ctx.furniture.find(f => f.code === station)
     const point = item ? approach(item) : i === 0 ? { x: 50, y: 66 } : undefined
-    return { line, action, furniture, point, wisp, title: tale.title, savedCake: tale.id === 'cake',
+    return { line, action, furniture: station, point, wisp, title: tale.title, savedCake: tale.id === 'cake',
       carry: tale.id === 'bookmark' && i === 1, ms: 4300 }
   })
 }

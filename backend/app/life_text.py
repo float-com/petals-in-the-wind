@@ -26,6 +26,18 @@ LETTER_TITLES = {
     "8secret": ("渡过溪流的蝶", "Across the Water"),
     "9": ("第七十七封信", "The 77th Letter"),
 }
+STORY_TITLES = {
+    "10a": ("顺着流光", "Following the Lights"),
+    "10b": ("指向山下", "Pointing Downhill"),
+    "11a": ("留一拍空白", "A Beat of Silence"),
+    "11b": ("桥的回声", "Under the Arch"),
+    "12a": ("折一只渡船", "A Folded Ferry"),
+    "12b": ("一盏黑", "A Little Darkness"),
+    "10secret": ("双面路牌", "The Two-Sided Sign"),
+    "11secret": ("缺口铜铃", "The Chipped Bell"),
+    "12secret": ("蓝布灯罩", "The Blue Lampshade"),
+    "13": ("无妄坡的萤火", "Fireflies on Wuwang Hill"),
+}
 MILESTONES = {
     "meet": ("初次相遇", "The day we met"),
     "bond50": ("亲密度初达 50", "Our first 50 bond"),
@@ -57,6 +69,8 @@ def label(kind, key, locale):
     if kind == "letter" and key in LETTER_TITLES:
         return say(locale, *LETTER_TITLES[key])
     if kind == "story":
+        if key in STORY_TITLES:
+            return say(locale, *STORY_TITLES[key])
         if key in ("1", "2", "3"):
             return CHAPTERS[int(key)].title.in_locale(locale)
         if key in ("4a", "4b", "5a", "5b"):

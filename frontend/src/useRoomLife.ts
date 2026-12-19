@@ -298,7 +298,7 @@ export function useRoomLife(options: Options) {
       if (now >= state.storyAt && now - state.log.last >= 180_000) {
         const pool = eligibleTales(ctx, state.away, state.log.seen)
         if (pool.length) {
-          const tale = pool[Math.floor(Math.random() * pool.length)]
+          const tale = pool.find(item => item.id === 'rest-eyes') ?? pool[Math.floor(Math.random() * pool.length)]
           state.tale = tale.id
           start(scriptFor(tale, ctx), 'tale')
           return

@@ -103,6 +103,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const availableFood = catalog.data?.items.filter(item => item.item_type === 'food' && item.owned > 0) ?? []
   const layout = useRoomFurniture(bootstrap?.layout)
   const [studying, setStudying] = useState(false)
+  const [studyDay, setStudyDay] = useState<string>()
   const [decorating, setDecorating] = useState(hash === '#decorate')
   const [choosingFood, setChoosingFood] = useState(hash === '#snacks')
   const [dialogue, setDialogue] = useState<Dialogue>(0)
@@ -124,6 +125,8 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const life = useRoomLife({
     context: character && companion.status && a && !layout.loading ? {
       outfit: character.outfit, scene, atmosphere: a, stats: character,
+      justStudied: studyDay === a.day, framed: !!(layout.wall?.left || layout.wall?.right),
+      flowerTable: layout.bouquet?.table, ghostLevel,
       furniture: layout.placed, status: { ...companion.status, first_tea_pending: offerTea },
       poses: getRoomActions(character.outfit, language).map(p => p.id),
     } : undefined,
@@ -281,7 +284,10 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
     <div className="room-page" data-tea={havingTea || undefined}
       onPointerDownCapture={e => { if (!havingTea) takeControl(e.target) }}
       onClickCapture={e => { if (!e.detail || havingTea) takeControl(e.target) }}>
-      {studying && <Study game={game} ghostLevel={ghostLevel} close={() => setStudying(false)} />}
+      {studying && <Study game={game} ghostLevel={ghostLevel} close={complete => {
+        if (complete) setStudyDay(a?.day)
+        setStudying(false)
+      }} />}
       <section className="room-heading">
         <div>
           <h1>{room.title}<span className="heading-flower" aria-hidden="true">✦</span></h1>

@@ -11,7 +11,9 @@ import { letterBook, type Choice, type LetterState, type Line, type Paths } from
 import { interludes, storyText } from './storyText'
 import StoryReader, { NoteDialog, type StoryPage } from './StoryReader'
 import './album.css'
+import { TrailBook } from './TrailBook'
 import './story.css'
+import './bookPainting.css'
 
 interface Endings { unlocked: number[]; endings: string[]; true_ending: boolean }
 const pictures = ['door', 'market', 'rain', 'blossom', 'promise', 'lions', 'brim', 'hill', 'letter']
@@ -43,7 +45,7 @@ export default function Story({ game }: { game: GameControls }) {
   const busy = saving || !!game.pending
 
   useEffect(() => {
-    if (id) window.scrollTo(0, 0)
+    if (id) window.scrollTo({ top: 0, behavior: 'instant' })
   }, [id])
 
   function open(chapter = 0) {
@@ -151,7 +153,7 @@ export default function Story({ game }: { game: GameControls }) {
 
   if (page) return <>
     <StoryReader key={page.id}
-      page={page} art={art(id)} next={next} index={index} branch={branch} busy={busy}
+      page={page} art={art(id)} nextArt={next && art(next.id)} next={next} index={index} branch={branch} busy={busy}
       found={state.secrets.includes(id)} allNotes={allNotes} noteOpen={!!noteDialog}
       error={failure || finishFailed ? errorMessage(failure, language) : ''}
       onOpen={open} onFinish={finish} onInspect={inspect}
@@ -196,7 +198,12 @@ export default function Story({ game }: { game: GameControls }) {
     </button>
   }
 
-  return <div className="story-shelf">
+  return <div className={id >= 10 ? 'book-reading' : 'story-shelf'}>
+    <TrailBook locked={busy} position={reading} turn={value => {
+      if (params.has('letter')) setParams({}, { replace: true })
+      setReading({ ...beginReading(value.id), ...value })
+    }}/>
+    {id < 10 && <>
     <section className="letter-cover">
       <img src={art(9)} alt="" width="1200" height="800" />
       <div className="cover-copy">
@@ -238,5 +245,6 @@ export default function Story({ game }: { game: GameControls }) {
       <p>{routes.true_ending ? ui.medal + ' · ' + ui.trueLine : ui.collect}</p>
     </section>
     {noteDialog}
+    </>}
   </div>
 }

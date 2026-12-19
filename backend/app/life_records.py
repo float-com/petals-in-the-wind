@@ -218,7 +218,7 @@ def _inherit(session: Session, profile: LifeProfile, c: Character):
             continue
         active(row.created_at, "story")
         key = str(row.chapter) + ("" if row.branch == "finish" else row.branch)
-        save("letter" if row.chapter >= 6 else "story", key, row.created_at)
+        save("letter" if 6 <= row.chapter <= 9 else "story", key, row.created_at)
 
     # Only exact, successful action notes count. The index preserves ordering within a date.
     actions = {

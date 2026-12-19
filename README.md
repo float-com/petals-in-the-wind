@@ -35,13 +35,13 @@ The prettier cup is yours. For Wisp, Hu Tao slips into her starry dress and ligh
 
 ![Hu Tao reading with Wisp in the new parlor, captured in-game](docs/screenshots/cottage-reading-zh.png)
 
-Pull back to see the whole cottage. Hu Tao can fetch a book, settle into her chair, or leave the tea to cool while she watches the window. Wisp follows along, and twelve little scenes can play out in the room as the weather, time, or furnishings change.
+Pull back to see the whole cottage. Hu Tao can fetch a book, settle into her chair, or leave the tea to cool while she watches the window. Wisp follows along, and 24 four-line scenes respond to the weather, time, furniture, study breaks, framed photos, bouquets, level-five Wisp and outfits.
 
 Leave the [room](http://localhost:5173/) open after the welcome. With the tea table out, the first little scene can start in about a minute. Take over at any time. After ten quiet seconds, she’ll go back to her own plans.
 
 - All twelve outfits have six transparent walking frames and three new poses for sitting, lying down and sipping tea. Tap the floor to guide her around the furniture.
 - The Plum Quilt Bed, Cushioned Chair and Round Tea Table come free with every save. The game places them where there is room, and you can move or store them in **Decorate**. Up to eight pieces share a layout across all three themes.
-- Main chapters and *The 77th Letter* play automatically at 1×, 1.5× or 2×. Choose the replies yourself. The reader saves the ending or claims the first-time reward, then opens the next unlocked chapter in the same series.
+- The main story and both side stories play automatically at 1×, 1.5× or 2×. Choose the replies yourself. The reader saves the ending or claims the first-time reward, then opens the next unlocked chapter in the same series.
 
 ## 3.0 · A life of her own
 
@@ -72,7 +72,7 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0015` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0016` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
 
 ### 4.0.0 · Framed photos, window skies and bouquets
 
@@ -188,6 +188,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | Album · `/album` | Use the camera in the room to take up to five photos a day. View, enlarge, delete and star up to three favorites. Open the room or album on the original browser to sync legacy images. Export the album as a self-contained bilingual HTML file. PostgreSQL stores its caption ID, date, outfit, weather, scene and favorite status. The first meeting and the dates you reached 50 and 80 bond each earn an anniversary greeting and 50 coins on their yearly return. |
 | Main story · `/story` | Auto-play, pause, look back or fast-forward. Chapters 1–3 open at 20, 50 and 80 bond. Each offers two responses. These choices last only for this reading and leave rewards unchanged. |
 | Endings · `/story` | At 100 bond, read *Plum Blossoms*. Finish chapter 4 and reach a seven-day check-in streak for *Our Promise*. Revisit choices to collect four branch endings. Reading all four opens the true ending and the 100-coin *Every Secret* medal on the endings wall. |
+| *Fireflies on Wuwang Hill* · `/story` | Follow four illustrated acts and six paths. Look for a sign, a bell and a lampshade. Each clue links to local chat and suggests a choice for the true ending. Swipe, use arrows, or jump with Home and End. Reduced motion freezes the fireflies. |
 | *The 77th Letter* · `/story` | Start this fan-written side story anytime, or tap Hu Tao three times in the room for a shortcut. Each of the three episodes has two paths. Your latest answer in each shapes the epilogue. Find the three glints in the illustrations for a postscript. |
 | Collection · `/collection` | Tap the meter above the room for 32 entries across outfits (12), food (7), ghost forms (5) and encounters (8). Discoveries reveal artwork and acquisition dates. |
 | Quests and achievements | The daily draw still has three tasks. The 18-task pool includes planting, harvesting, cooking, feeding a homemade treat and completing a shift. The achievement wall now has 12 coin-paying milestones, including the first outing, level-three ghost, ten harvested blossoms, five cooked treats, three consecutive workdays, ten photos, chapter five, any four outfits and 100 bond. |
@@ -258,6 +259,7 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | GET | `/api/quests/today` | Read today's three quests, progress, and reward status. |
 | POST | `/api/quests/claim` | Claim a completed quest by `code`, optionally including its `date`. |
 | GET | `/api/story` | List chapter metadata and unlocked dialogue. |
+| GET / POST | `/api/story/books/fireflies` | Read progress, then send `revision`, `chapter` and `action`. For 10–12 use `a`, `b` or `secret`. Finish 13 with `finish`. Up to 48 changes of path per day. |
 | GET | `/api/story/letters` | Read unlocked episodes, paths visited, latest choices, hidden finds and epilogue progress. |
 | POST | `/api/story/letters` | Send `chapter` 6–8 with `action` set to `a`, `b` or `secret`. Use chapter 9 with `finish` to mark the epilogue read. |
 | POST | `/api/story/finish` | Collect the first-time reward by `chapter` number. |
@@ -346,13 +348,13 @@ python -m unittest discover -s tests -v
 
 ![小胡桃和阿飘一起看书 · 3.1 实机画面](docs/screenshots/cottage-reading-zh.png)
 
-镜头拉远，整间屋子都看得见。小胡桃取了书，找张椅子坐下。茶还热着，她已经走到窗边去看雨了。阿飘也跟过去，屋里的十二段小剧场会随着天气、时段和家具慢慢上演。
+镜头拉远，整间屋子都看得见。小胡桃取了书，找张椅子坐下。茶还热着，她已经走到窗边去看雨了。阿飘也跟过去，屋里的 24 段小剧场会随天气、时段、家具、自习、挂画、花束、阿飘 5 级和服装上演。
 
 [回到房间](http://localhost:5173/)，摆好茶几。迎接结束后等半分钟到一分钟，就有机会遇上第一场小剧场。随时可以接管角色，闲下来十秒钟，她又会自己找点事做。
 
 - 十二套衣服各有六帧透明走路动作，以及坐下、躺下、喝茶三个新姿势。点一下地面，她会绕过挡路的家具走过去。
 - 梅纹小床、软垫椅和圆茶几随存档免费赠送，有空位就自动摆好。在「装饰」里可以移动或收回，三个场景共用同一份布局，最多摆八件。
-- 主线和《第七十七封信》默认自动播放，可选 1×、1.5× 或 2×，遇到分支等你选。读完自动保存或领取首次奖励，再续播同系列已解锁的下一章。
+- 主线和两部外传默认自动播放，可选 1×、1.5× 或 2×，遇到分支等你选。读完自动保存或领取首次奖励，再续播同系列已解锁的下一章。
 
 ## 3.0 · 她也有自己的生活
 
@@ -385,7 +387,7 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0015` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0016` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
 
 ### 4.0.0 · 小屋相框、窗外天色与花艺台
 
@@ -495,6 +497,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 | 相册 `/album` | 房间右下角可拍照，每天 5 张。照片卡可放大、删除、最多收藏 3 张置顶。回到拍摄时使用的浏览器，打开房间或相册自动同步旧图。可一键导出离线双语 HTML 纪念册。数据库保存日期、台词编号、场景、天气、服装和收藏状态。初见、亲密度首次到 50 和 80 的周年当天分别送台词和 50 金币。 |
 | 主线剧情 `/story` | 支持自动播放、暂停、回看和快进。前三章在亲密度 20、50、80 时依次解锁，每章各有一次二选一。重读时可以换个回答，这些选择不另存，也不影响奖励。 |
 | 分支剧情 `/story` | 亲密度 100 解锁第四章《梅花开了》。完成第四章且连续签到 7 天解锁第五章《我们的约定》。重读可改选另一个分支，四个小结局都读过可得真结局，并在结局墙获得「全都知道了」勋章和 100 金币。 |
+| 同人外传《无妄坡的萤火》 · `/story` | 四幕六分支。找路牌、铜铃、灯罩，按线索重选路线解锁真结局。信物可带入本地聊天。支持左右滑动、方向键和 Home、End，减弱动态时萤火静止。 |
 | 同人外传《第七十七封信》 · `/story` | 随时可读，也可以在房间点三下小胡桃，找到外传入口。三话各有两条分支，每一话最后一次的选择共同决定尾声。找齐画中的三处闪光，信末还会多出一段附言。 |
 | 图鉴 `/collection` | 从首页完成度进入。共 32 项，包括 12 套服装、7 种食物、5 种幽灵形态、8 种奇遇。收集后显示插画和日期。 |
 | 每日任务与成就 | 任务池扩大到 18 项，每天仍抽 3 项。新增播种、收花、做点心、喂自制点心和完成打工。成就墙共 12 项，新增首次出门、幽灵 3 级、收获 10 朵、制作 5 份、连续打工 3 天、累计 10 张照片、读完第五章、任意四套服装和亲密度 100。 |
@@ -567,6 +570,7 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | GET | `/api/quests/today` | 查看今天的三项任务、进度和领奖状态。 |
 | POST | `/api/quests/claim` | 按 `code` 领取已完成任务的奖励，可附带 `date`。 |
 | GET | `/api/story` | 查看章节信息和已解锁对话。 |
+| GET / POST | `/api/story/books/fireflies` | 读取书签，写入时带 `revision`、`chapter`、`action`。10–12 传 `a`、`b` 或 `secret`，第 13 传 `finish`。每日最多变更路线 48 次。 |
 | GET | `/api/story/letters` | 读取外传解锁进度、已读分支、各话最新选择、彩蛋和尾声状态。 |
 | POST | `/api/story/letters` | `chapter` 为 6–8 时，`action` 可传 `a`、`b` 或 `secret`。传 9 和 `finish` 标记尾声已读。 |
 | POST | `/api/story/finish` | 按章节编号 `chapter` 领取首次读完奖励。 |

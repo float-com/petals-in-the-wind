@@ -224,6 +224,19 @@ class WallGallery(Base):
     edits: Mapped[int] = mapped_column(default=0)
 
 
+class StoryTrail(Base):
+    __tablename__ = "story_trails"
+    __table_args__ = (CheckConstraint(
+        "revision >= 0 AND changes BETWEEN 0 AND 48", name="story_trail_limits"
+    ),)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    book: Mapped[str] = mapped_column(String(20), primary_key=True)
+    choices: Mapped[str] = mapped_column(String(3))
+    revision: Mapped[int]
+    day: Mapped[date]
+    changes: Mapped[int]
+
+
 class StoryEnding(Base):
     __tablename__ = "story_endings"
     __table_args__ = (UniqueConstraint("user_id", "chapter", "branch"),)

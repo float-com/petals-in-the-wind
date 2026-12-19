@@ -14,10 +14,10 @@ from .secret_awards import STUDY_NOTE
 from .v2progress import award
 from .db import Base, SessionLocal
 from .game import load_game, snapshot
-from .game_clock import local_date
+from .game_clock import local_date, utc
 from .game_text import say
 from .i18n import RequestLocale
-from .life_records import participate, utc
+from .life_records import participate
 from .rewards import change_stats, gain_experience, record_activity
 
 router = APIRouter(prefix="/api/focus", tags=["study"])

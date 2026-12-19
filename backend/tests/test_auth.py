@@ -1,9 +1,11 @@
 import os
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import sessionmaker
@@ -163,6 +165,87 @@ class InviteAccessTest(unittest.TestCase):
             self.assertEqual(auth.login_window.reserve("another")[1], 0)
         with patch.object(auth, "monotonic", return_value=160.0):
             self.assertEqual(self.login(self.issue()).status_code, 200)
+
+    def test_reservations_include_inflight_calls_and_expire_on_the_exact_boundary(self):
+        window = auth.LoginWindow()
+        ready = Barrier(16)
+
+        def attempt(_):
+            ready.wait(timeout=10)
+            return window.reserve("friend")[1]
+
+        with patch.object(auth, "monotonic", return_value=1.25) as clock:
+            with ThreadPoolExecutor(max_workers=16) as pool:
+                waits = list(pool.map(attempt, range(16)))
+            self.assertCountEqual(waits, [0] * 10 + [60] * 6)
+            window.release("friend", 1.25)
+            self.assertEqual(window.reserve("friend")[1], 0)
+            clock.return_value = 61.249
+            self.assertEqual(window.reserve("friend")[1], 1)
+            clock.return_value = 61.25
+            self.assertEqual(window.reserve("friend")[1], 0)
+            self.assertEqual(len(window.windows["friend"]), 1)
+
+    def test_bounded_window_keeps_recent_peers_and_allows_late_release(self):
+        window = auth.LoginWindow()
+        for peer in range(4096):
+            window.reserve(str(peer))
+        window.reserve("0")
+        window.reserve("another")
+        self.assertIn("0", window.windows)
+        self.assertNotIn("1", window.windows)
+        window.release("1", 0.0)
+        self.assertEqual(len(window.windows), 4096)
+
+    def test_origins_and_invalid_json_never_create_a_session(self):
+        code = self.issue()
+        for origin in ("null", "not-a-url", "https://game.test:bad", "https://game.test:0",
+                       "https://game.test:444", "https://game.test/path"):
+            with self.subTest(origin=origin):
+                r = self.client.post("/api/auth/login", json={"code": code}, headers={"Origin": origin})
+                self.assertEqual(r.status_code, 403)
+        r = self.client.post("/api/auth/login", content=b"{", headers={"content-type": "application/json"})
+        self.assertEqual(r.status_code, 400)
+        with self.sessions() as db:
+            self.assertIsNone(db.scalar(select(PlayerSession)))
+        self.assertEqual(self.client.post("/api/auth/login", json={"code": code},
+                                         headers={"Origin": "https://game.test:443"}).status_code, 200)
+
+    def test_a_session_revoked_between_the_request_and_player_lock_cannot_write(self):
+        self.login(self.issue())
+        identity = auth.resolve_identity(auth.token_hash(self.client.cookies[auth.COOKIE_NAME]))
+        self.assertIsNotNone(identity)
+        auth.manage_invite("revoke", "friend")
+        for value in (identity, None):
+            marker = auth.request_identity.set(value)
+            try:
+                with self.sessions.begin() as db, self.assertRaises(HTTPException) as error:
+                    lock_player(db)
+                self.assertEqual(error.exception.status_code, 401)
+            finally:
+                auth.request_identity.reset(marker)
+
+    def test_invite_cannot_unlock_the_reserved_local_save(self):
+        code = self.issue()
+        with self.sessions.begin() as db:
+            db.scalar(select(User)).username = auth.LOCAL_USERNAME
+        self.assertEqual(self.login(code).status_code, 401)
+        with patch.dict(os.environ, HUTAO_MODE="local"):
+            for path in ("login", "logout"):
+                self.assertEqual(self.client.post("/api/auth/" + path).json(), auth.auth_status(False))
+        with patch.dict(os.environ, HUTAO_COOKIE_SECURE="sometimes"):
+            with self.assertRaisesRegex(RuntimeError, "HUTAO_COOKIE_SECURE"):
+                auth.secure_cookie()
+
+    def test_invite_manager_validates_arguments_and_does_not_replace_by_accident(self):
+        code = self.issue()
+        for action, name in (("issue", " "), ("issue", "a" * 65), ("issue", auth.LOCAL_USERNAME),
+                             ("invent", "friend"), ("rotate", "missing"), ("issue", "friend")):
+            with self.assertRaises(ValueError):
+                auth.manage_invite(action, name)
+        self.assertEqual(self.login(code).status_code, 200)
+        for _ in range(2):
+            self.assertIsNone(auth.manage_invite("revoke", "friend"))
 
     def test_unknown_mode_does_not_serve_local_game(self):
         with patch.dict(os.environ, HUTAO_MODE="unknown"):

@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import side_stories, weekly
+from . import events, side_stories, wardrobe, weekly
 from . import bootstrap, albumstory, blessings, auth, feedback, focus, gardenwork, letters, life, poetry, seasons, titles, trips, almanac
 from .chat import router as chat_router
 from .db import engine
@@ -26,11 +26,13 @@ if auth.invite_required():
 app = FastAPI(
     title="Little Hu Tao / 小胡桃养成所",
     description="A cozy single-player virtual pet game. / 单人陪伴养成游戏。",
-    version="4.7.0",
+    version="4.8.0",
 )
 app.middleware("http")(auth.authenticate)
 app.include_router(auth.router)
 app.include_router(game_router)
+app.include_router(wardrobe.router)
+app.include_router(events.router)
 app.include_router(chat_router)
 app.include_router(minigames_router)
 app.include_router(quests_router)

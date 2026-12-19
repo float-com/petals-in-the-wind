@@ -12,10 +12,9 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from .auth import invite_required
 from .db import Base, SessionLocal
 from .game import lock_player
-from .game_clock import ZONE, as_local, clock
+from .game_clock import ZONE, as_local, clock, utc
 from .game_text import say
 from .i18n import Locale, RequestLocale
-from .life_records import utc
 
 router = APIRouter(prefix="/api/blessings", tags=["friends"])
 DAILY_LIMIT = 3

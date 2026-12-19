@@ -64,21 +64,12 @@ def validate_pair(en, zh, path=""):
         raise ValueError(f"Empty or invalid text at {path}")
 
 
-validate_pair(DATA["en"], DATA["zh"])
-for key, count in LINE_COUNTS.items():
-    if len(lookup("en", key)) != count:
-        raise ValueError(f"Expected {count} lines at {key}")
-
 UI_KEYS = {
     "common2": "seasonNames weatherNames periodNames seasonCard nav categories collection seasonEvents awards",
     "gardenUI": "garden kitchen work gardenTip kitchenTip workTip ingredient seed sugar water hawthorn plum seedInfo sugarInfo waterInfo hawthornInfo plum_cake plum_tea tanghulu plum_cakeInfo plum_teaInfo tanghuluInfo welcome books patrol welcomeInfo booksInfo patrolInfo plant harvest cook start claim done busy finished plot empty sprout bud ripe dry buy feed need invalid inUse early missing unavailable cooking plantQuest harvestQuest cookQuest homemadeQuest workQuest wait retry loading stove collected store",
     "tripsUI": "title hint gate market trail river gateEvent marketEvent trailEvent riverEvent gateAction marketAction trailAction riverAction replay granny lost petal friend go left wait empty energy today choose ghost name rename save close feed cookie cake fed full money missing play lock done rules won continue finish invalid expired retry bonus",
     "albumUI": "title camera remaining saved empty favorite unstar remove confirm close full stars missing local storage moods chapters choices names wall locked blocked medal collect trueLine finished again unknown",
 }
-
-for section, required in UI_KEYS.items():
-    for key in required.split():
-        lookup("en", f"{section}.{key}")
 
 UI_LENGTHS = {
     "common2.seasonNames": 4,
@@ -96,6 +87,16 @@ UI_LENGTHS = {
     "albumUI.names": 5,
     "albumUI.finished": 3,
 }
-for key, expected in UI_LENGTHS.items():
-    if len(lookup("en", key)) != expected:
-        raise ValueError(f"Expected {expected} interface entries at {key}")
+
+
+def validate_catalog():
+    validate_pair(DATA["en"], DATA["zh"])
+    for section, required in UI_KEYS.items():
+        for key in required.split():
+            lookup("en", f"{section}.{key}")
+    for key, count in (LINE_COUNTS | UI_LENGTHS).items():
+        if len(lookup("en", key)) != count:
+            raise ValueError(f"Expected {count} entries at {key}")
+
+
+validate_catalog()

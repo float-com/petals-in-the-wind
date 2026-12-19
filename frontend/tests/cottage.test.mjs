@@ -55,6 +55,15 @@ test('an impassable row returns the closest reachable spot rather than crossing 
   assert.deepEqual(path.at(-1), { x: 38, y: 80 })
 })
 
+test('furniture docking respects wall clearance and uses the opposite bedside when blocked', () => {
+  assert.deepEqual(approach({ code: 'bed', x: 12, y: 80 }), { x: 24, y: 80 })
+  assert.deepEqual(approach({ code: 'bed', x: 90, y: 80, flipped: true }), { x: 78, y: 80 })
+  assert.deepEqual(dock({ code: 'chair', x: 63, y: 72 }), { x: 63, y: 71 })
+  assert.deepEqual(dock({ code: 'wooden_table', x: 33, y: 72 }), { x: 33, y: 69 })
+  assert.deepEqual(dock({ code: 'plum_bonsai', x: 79, y: 70 }), { x: 69, y: 71 })
+  assert.deepEqual(dock({ code: 'red_lantern', x: 5, y: 37 }), { x: floorBounds.left, y: 72 })
+})
+
 test('ground fixtures overlap only when their footprints intersect and stay approachable', () => {
   const bed = { code: 'bed', x: 30, y: 76 }
   assert.deepEqual(obstacle(bed), { left: 19, right: 41, top: 71, bottom: 81 })
@@ -183,4 +192,44 @@ test('all twelve outfits have nine independent WebP pose files', () => {
     }
   }
   assert.equal(images.size, 108)
+})
+
+test('old layouts with trapped or fully covered floors return safe endpoints', () => {
+  const bed = furnished.find(item => item.code === 'bed')
+  const trapped = floorMap([bed])
+  const path = trapped.route(bed, { x: 50, y: 92 })
+  assert.deepEqual(path[0], trapped.nearest(bed))
+  assert.ok(path.every(p => clearSegment(p, p, trapped.blocks)))
+  const dense = []
+  for (let x = 12; x <= 92; x += 20) for (let y = 65; y <= 95; y += 10) dense.push({ ...bed, x, y })
+  assert.deepEqual(floorMap(dense).route(bed, { x: 40, y: 83 }), [])
+})
+
+test('legacy intimacy is locked and cake memories are matched by item and kind at the desk', () => {
+  const letter = tales.find(tale => tale.id === 'unsent')
+  assert.equal(letter.when({ ...context, stats: {} }), false)
+  for (const [kind, key, matched] of [['cook', 'plum_cake', true], ['food', 'rice', false], ['gift', 'plum_cake', false]]) {
+    const ctx = { ...context, status: { memories: [{ kind, key }] } }
+    assert.equal(furnitureScript(furnished[0], ctx)[2].savedCake, matched)
+  }
+})
+
+test('evening activities respect mood, hunger, rest and the three most recent actions', () => {
+  const ctx = { ...context, furniture: furnished.slice(0, 2), atmosphere: { weather: 'sun', period: 'evening' } }
+  for (const mood of [15, 87]) {
+    const room = { ...ctx, stats: { ...ctx.stats, mood, energy: 15, hunger: 20 } }
+    const choices = new Set()
+    for (let i = 0; i < 128; i++) {
+      const play = chooseActivity(room, ['walk', 'pose', 'clock'], () => i / 128)
+      choices.add(play.name)
+      assert.ok(activityScript(room, play).length)
+    }
+    assert.deepEqual(choices, new Set(['write', 'lamp', 'window', 'hungry', 'nap', mood > 80 ? 'happy' : 'quiet']))
+    assert.notEqual(chooseActivity({ ...room, atmosphere: { ...room.atmosphere, period: 'late' } }, [], () => 0).name, 'happy')
+  }
+  const bare = { ...context, furniture: [] }
+  for (const action of ['clock', 'pose', 'window', 'walk']) {
+    const others = ['clock', 'pose', 'window', 'walk'].filter(name => name !== action)
+    assert.equal(chooseActivity(bare, others, () => .99).name, action)
+  }
 })

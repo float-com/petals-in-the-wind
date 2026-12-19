@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app import weekly
+from app import game_clock, weekly
 from app.db import Base
 from app.inventory import PRODUCTS
 from app.life_records import BondDay
@@ -52,7 +52,7 @@ class DigestTests(TestCase):
             Diary(user_id=1, date=first - timedelta(days=1), notes=["给小胡桃准备了点心"], content="old"),
             Diary(user_id=2, date=today, notes=["给小胡桃准备了点心"], content="foreign"),
         ])
-        with patch.object(weekly, "ZONE", zone):
+        with patch.object(game_clock, "ZONE", zone):
             result = weekly.digest(self.db, 1, today)
         self.assertEqual(len(result["days"]), 7)
         self.assertEqual([d["date"] for d in result["days"] if d["together"]], [today])

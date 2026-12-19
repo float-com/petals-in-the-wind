@@ -1,3 +1,4 @@
+import { drawWeek } from '../src/weeklyCard.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -79,6 +80,7 @@ test('the scrapbook in each language offers only unlocked stories, earned verses
 test('long words, curly quotes and CJK punctuation wrap without losing the excerpt', () => {
   const sample = '“小梅”，茶香绕过「小木桌」。 Wisp’s VeryVeryVeryLongWord'
   const width = value => Array.from(value).length
+  assert.deepEqual(cards.wrapLines('', 10, width), [])
   const lines = cards.wrapLines(sample, 10, width)
   assert.ok(lines.every(line => line && width(line) <= 10))
   assert.equal(lines.join('').replaceAll(' ', ''), sample.replaceAll(' ', ''))
@@ -130,4 +132,26 @@ test('three distinct hand-drawn borders also work without a network image or poe
     return JSON.stringify(curves)
   })
   assert.equal(new Set(styles).size, 3)
+})
+
+test('the dated keepsake carries the original day under the photograph', () => {
+  const { pen, text } = painter()
+  cards.pictureWindow(pen, 'plum', { naturalWidth: 1100, naturalHeight: 500 }, '2026-12-19')
+  assert.deepEqual(text.find(t => t.value === '2026-12-19'), { value: '2026-12-19', x: 818, y: 815 })
+})
+
+test('the weekly card draws day markers and both languages with or without a photo', () => {
+  const days = Array.from({ length: 7 }, (_, index) => ({ date: '2026-12-' + (10 + index), together: index % 2 === 0 }))
+  const report = { days, games: 12, messages: 15, awards: 3, photos: 1, outfit: null,
+    food: { zh: '梅花糕', en: 'Plum cake', count: 8 } }
+  for (const photo of [null, { naturalWidth: 440, naturalHeight: 830 }]) {
+    const { pen, pictures, text } = painter()
+    drawWeek(pen, report, photo, photo ? days[0].date : undefined)
+    assert.equal(pictures.length, photo ? 1 : 0)
+    assert.deepEqual(text.filter(item => item.y === 986).map(item => item.value), days.map(day => day.date.slice(-2)))
+    assert.deepEqual(text.filter(item => item.y === 1060).map(item => item.value), ['15', '12', '3', '1'])
+    for (const label of ['梅花糕 × 8', 'Plum cake × 8', '尚无记录', 'No entries yet']) {
+      assert.ok(text.some(item => item.value === label))
+    }
+  }
 })

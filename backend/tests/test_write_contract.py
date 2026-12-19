@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 from uuid import uuid4
 
-import httpx
+import httpx2
 from sqlalchemy import func, select
 
 from app import auth, game, gardenwork, merge_game, minigames, quest_rules, shop, trips, v2progress
@@ -56,7 +56,7 @@ class WriteContract(IsolatedPostgres):
     async def visit(self):
         code = auth.manage_invite("issue", "player")
         origin = "https://game.test"
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=origin,
+        async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url=origin,
                                      headers={"origin": origin}) as self.client:
             await self.concurrent("auth/login", {"code": code})
             await self.concurrent("preferences", {"language": "zh"})

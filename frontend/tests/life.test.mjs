@@ -161,3 +161,9 @@ test('recall never invents a memory, reveals a secret, or assumes a favorite out
     assert.ok(!activities(memoryRoom(memories, 2)).has('recall'))
   }
 })
+
+test('a short warm return can end without a reply prompt', () => {
+  const cues = greetingScript(room(), { kind: 'warm', minutes_away: 65, delta_minutes: null }, () => .75)
+  assert.equal(cues.at(-1).ask, false)
+  assert.equal(cues.at(-1).ms, 3450)
+})

@@ -27,3 +27,8 @@ test('swapping, replacing, hanging and removing each submit one revision and nev
   assert.deepEqual(arrange(wall, { side: 'left', photo: null }), { ...result, left: null })
   assert.deepEqual(arrange({ ...wall, left: null }, { side: 'left', photo: wall.right }), { ...result, left: 2, right: null })
 })
+
+test('hanging the first photo in an empty cottage leaves the other peg free', () => {
+  const wall = { left: null, right: null, rail: 'beam', revision: 0 }
+  assert.deepEqual(arrange(wall, { side: 'left', photo: { id: 7 } }), { ...wall, left: 7 })
+})

@@ -5,9 +5,9 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .game_clock import local_date
+from .game_clock import local_date, utc
 from .inventory import ShopItem, inventory_item
-from .life_records import remember, utc
+from .life_records import remember
 from .models import Character, Cooking
 from .quest_rules import track_quest
 from .v2progress import mark

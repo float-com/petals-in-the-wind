@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 
+from .game_clock import utc
 from .db import SessionLocal
 from .game import lock_player
 from .game_text import say
@@ -18,7 +19,6 @@ from .life_records import (
     participate,
     profile_for,
     remember,
-    utc,
 )
 from .life_text import memories_for
 from .models import Character

@@ -4,10 +4,11 @@ from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy import create_engine
@@ -115,12 +116,33 @@ class PhotoStorageTests(unittest.TestCase):
             Image.new("RGBA", (8, 6), (40, 12, 75, 80)).save(buffer, "WEBP", lossless=lossless)
             photo_store.validate_webp(buffer.getvalue(), "zh")
         frame = webp()[12:]
-        for chunks in (frame[:5], frame[:-2], frame * 2,
+        for chunks in (frame[:5], frame[:-2], frame * 2, b"NONE" + bytes(4),
                        b"VP8X" + (10).to_bytes(4, "little") + bytes(10) + frame):
             data = b"RIFF" + (len(chunks) + 4).to_bytes(4, "little") + b"WEBP" + chunks
             with patch.object(photo_store.Image, "open") as decoder:
                 self.assertEqual(self.upload(self.shot, data).status_code, 422)
                 decoder.assert_not_called()
+        self.assertEqual(self.client.get("/api/photos/list").json()["taken"], 0)
+
+    def test_right_frame_is_cleared_when_its_photo_is_deleted(self):
+        photo = self.upload(self.shot, webp()).json()["photo"]
+        body = {"left": None, "right": photo["id"], "rail": "sides", "revision": 0}
+        self.assertEqual(self.client.post("/api/room/wall", json=body).status_code, 200)
+        self.assertEqual(self.client.delete(f"/api/photos/{photo['id']}").status_code, 200)
+        wall = self.client.get("/api/photos/list").json()["wall"]
+        self.assertEqual((wall["right"], wall["revision"]), (None, 2))
+
+    def test_unexpected_storage_links_and_decoder_failure_keep_the_slot_free(self):
+        data = webp()
+        with patch.object(Path, "is_symlink", return_value=True):
+            self.assertFalse(photo_store.has_image(SimpleNamespace(id=3, user_id=1)))
+        with patch.object(photo_store.Image, "open") as decoder:
+            decoder.return_value.__enter__.return_value.size = (photo_store.MAX_SIDE + 1, 1)
+            with self.assertRaises(HTTPException) as oversized:
+                photo_store.validate_webp(data, "en")
+            self.assertEqual(oversized.exception.status_code, 422)
+            decoder.side_effect = OSError("decoder failed")
+            self.assertEqual(self.upload(self.shot, data).status_code, 422)
         self.assertEqual(self.client.get("/api/photos/list").json()["taken"], 0)
 
     def test_migrate_then_delete(self):

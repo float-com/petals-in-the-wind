@@ -5,11 +5,12 @@ from random import choice
 
 from sqlalchemy import select
 
+from .game_clock import as_local, utc
 from .catalog import OUTFITS
 from .chapters import CHAPTERS
 from .game_text import say
 from .inventory import PRODUCTS
-from .life_records import LifeMemory, LifeProfile, utc
+from .life_records import LifeMemory, LifeProfile
 from .models import Character
 from .v2data import bundle
 from .v2progress import ZONE, Progress
@@ -283,11 +284,7 @@ def memory_reply(session, c: Character, message, locale, recent):
     if topic is None:
         return None
     if topic == "meet":
-        met = (
-            c.created_at.astimezone(ZONE)
-            if c.created_at.tzinfo
-            else utc(c.created_at).astimezone(ZONE)
-        )
+        met = as_local(c.created_at)
         return say(
             locale,
             f"我记着呢，{met.year} 年 {met.month} 月 {met.day} 日！",

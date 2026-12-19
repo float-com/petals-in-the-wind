@@ -48,6 +48,13 @@ class BlessingTests(unittest.TestCase):
     def read(self):
         return self.client.get("/api/blessings")
 
+    def test_template_expansion_must_fit_both_languages_before_a_slip_is_spent(self):
+        self.login("visitor")
+        for zh, en in (("花" * 25, "plum"), ("梅", "a" * 81)):
+            with patch.object(blessings, "public_note", return_value={"zh": zh, "en": en}):
+                self.assertEqual(self.submit().status_code, 422)
+        self.assertEqual(self.submit().status_code, 200)
+
     def test_invite_required_for_read_and_write_and_local_route_is_closed(self):
         self.assertEqual(self.read().status_code, 401)
         self.assertEqual(self.submit().status_code, 401)

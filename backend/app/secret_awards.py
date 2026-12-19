@@ -2,11 +2,12 @@
 
 from sqlalchemy import func, select
 
+from .arcade_rules import DAILY_LIMITS
 from .models import Diary, GameRecord, Outing, Photo, StoryEnding
 from .v2progress import Collection, award, profile
 
 STUDY_NOTE = "一起专注自习了二十五分钟"
-GAME_SET = {"ghost", "rps", "blossom", "memory", "rhythm", "merge"}
+GAME_SET = frozenset(DAILY_LIMITS)
 
 
 def round_codes(kind, score, details):

@@ -169,11 +169,18 @@ export function chooseActivity(ctx: RoomContext, previous: string | string[], ra
   const { stats, furniture, atmosphere, poses, status } = ctx
   const recent = typeof previous === 'string' ? [previous] : previous.slice(0, 3)
   const candidates: { name: string; weight: number; cue: Cue }[] = []
+  const night = atmosphere.period === 'late'
+  function family(name: string) {
+    if (name === 'nap' || name === 'sleep' || (night && name === 'clock')) return 'rest'
+    if (name === 'quiet' || name === 'window') return 'look'
+    if (name === 'read' || name === 'write') return 'books'
+    return name
+  }
+  const previousFamily = family(recent[0])
   function add(name: string, weight: number, cue: Cue) {
-    if (!recent.includes(name)) candidates.push({ name, weight, cue })
+    if (!recent.includes(name) && family(name) !== previousFamily) candidates.push({ name, weight, cue })
   }
   const { weather, period } = atmosphere
-  const night = period === 'late'
   const location = { x: 10 + random() * 80, y: 64 + random() * 29 }
   if ((stats.energy < 30 || night) && !furniture.some(f => f.code === 'bed' || f.code === 'rug')) add('nap', 10, { action: 'doze', group: stats.energy < 30 ? 'tired' : 'nap', ms: 15000, point: bed(ctx) })
   if (stats.hunger < 35) add('hungry', 15, { group: 'hungry', ms: 6200, point: focus })
@@ -201,18 +208,15 @@ export function chooseActivity(ctx: RoomContext, previous: string | string[], ra
         { group: period, action: 'sip', point, ms: 4200 }); break
     }
   }
-  // The floor, window, clock and outfit ribbon always provide four choices.
-  // Also avoid following a bed nap with a rug nap or another late-night doze.
-  function family(name: string) {
-    if (name === 'nap' || name === 'sleep' || (night && name === 'clock')) return 'rest'
-    if (name === 'quiet' || name === 'window') return 'look'
-    if (name === 'read' || name === 'write') return 'books'
-    return name
+  // The four permanent activities have distinct families. At most three are
+  // excluded by the previous family and two other recent activities.
+  let pick = random() * candidates.reduce((sum, item) => sum + item.weight, 0)
+  let index = 0
+  while (index < candidates.length - 1 && pick >= candidates[index].weight) {
+    pick -= candidates[index].weight
+    index++
   }
-  const different = candidates.filter(item => family(item.name) !== family(recent[0]))
-  const pool = different.length ? different : candidates
-  let pick = random() * pool.reduce((sum, item) => sum + item.weight, 0)
-  return pool.find(item => (pick -= item.weight) < 0) ?? pool[0]
+  return candidates[index]
 }
 
 export function furnitureScript(item: Furnishing, ctx: RoomContext, manual = false): Cue[] {

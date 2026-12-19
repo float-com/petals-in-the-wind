@@ -472,7 +472,8 @@ async def send_chat(body: ChatInput, locale: RequestLocale) -> ChatReply:
         await asyncio.sleep(uniform(0.3, 0.8))
         return await run_in_threadpool(save_turn, body.message, locale)
     except SQLAlchemyError as error:
-        logger.exception("Could not complete chat turn")
+        # Driver errors can include bound chat text. Keep the type, not the SQL or payload.
+        logger.error("Could not complete chat turn (%s)", type(error).__name__)
         detail = (
             "这段聊天没能存下来，请再试一次。"
             if locale == "zh"

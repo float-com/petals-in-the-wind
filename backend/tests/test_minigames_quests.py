@@ -6,15 +6,14 @@ from uuid import uuid4
 from app import game, minigames, quests  # Register all feature tables.
 from app.db import Base
 from app.main import app  # noqa: F401 - register feature tables before creating the fixture
-from app.minigames import (
+from app.arcade_rules import (
     ROUND_DURATION_SECONDS,
-    GameRecord,
     resolve_rps,
     resolve_targets,
     target_schedule,
-    today_limits,
 )
-from app.models import Character, User
+from app.minigames import today_limits
+from app.models import Character, GameRecord, User
 from app.quests import QUESTS, DailyQuest, quest_rows, track_quest
 from fastapi import HTTPException
 from sqlalchemy import create_engine

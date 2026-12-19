@@ -9,10 +9,11 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import DateTime, ForeignKey, Index, String, select, text, update
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from .game_clock import utc
 from .db import Base
 from .game_text import say
 from .i18n import Locale
-from .life_records import LifeProfile, remember, utc
+from .life_records import LifeProfile, remember
 
 RETURN_AFTER = timedelta(minutes=30)
 

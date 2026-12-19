@@ -107,10 +107,12 @@ def same_origin_write(request: Request) -> bool:
         if source.scheme not in {"http", "https"}:
             return False
         default_port = 443 if source.scheme == "https" else 80
+        source_port = default_port if source.port is None else source.port
+        target_port = default_port if target.port is None else target.port
         return (
             source.scheme == target.scheme
             and source.hostname == target.hostname
-            and (source.port or default_port) == (target.port or default_port)
+            and 0 < source_port == target_port
             and source.username is None
             and not (source.path or source.query or source.fragment)
         )

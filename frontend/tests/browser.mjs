@@ -54,6 +54,16 @@ function monitor(page) {
   })
 }
 
+// Collect before the renderer destroys a document. A single stop at context
+// close can lose the executed ranges of earlier lazy-loaded routes.
+async function openPage(page, url) {
+  if (coverage && page.url() !== 'about:blank') {
+    await coverage.collect(page)
+    await coverage.start(page)
+  }
+  return url === undefined ? page.reload() : page.goto(url)
+}
+
 async function layout(page, lang, route) {
   await page.locator('main ' + pages[route]).first().waitFor()
   await page.locator('main h1').first().waitFor()
@@ -95,7 +105,7 @@ async function menu(page) {
 }
 
 async function login(page, lang, code) {
-  await page.goto(origin)
+  await openPage(page, origin)
   await page.locator('.access-form input').waitFor()
   const locale = lang === 'zh' ? 'zh-CN' : 'en'
   const toggle = page.locator('.access-screen .language-switch')
@@ -190,7 +200,7 @@ async function decorate(page) {
     assert.equal(response.status(), 200)
   }
   assert.equal((await page.request.post('/api/character/signin')).status(), 200)
-  await page.reload()
+  await openPage(page)
   await page.locator('.tea-replay').waitFor()
   const fortune = await (await submit(page, '.furniture-red_lantern', 'calendar/fortune')).json()
   assert.ok(Number.isInteger(fortune.atmosphere.keepsakes.fortune))
@@ -214,6 +224,7 @@ async function room(page, lang) {
   await sound(page)
   await tea(page)
   await decorate(page)
+  await careLayout(page)
   await submit(page, '.action-grid button', 'character/feed')
   const award = page.locator('.award-dialog[open]')
   await award.locator('button:focus').waitFor()
@@ -489,7 +500,43 @@ async function quickPaths(page, lang) {
   await page.locator('.camera-shutter[data-aim]').waitFor({ state: 'hidden' })
 }
 
+async function careLayout(page) {
+  const stats = page.locator('.status-panel [role=progressbar]')
+  assert.equal(await stats.count(), 5)
+  for (const bar of await stats.all()) {
+    assert.equal(await bar.getAttribute('aria-valuetext'), (await bar.getAttribute('aria-valuenow')) + ' / 100')
+  }
+  const cost = page.locator('.action-grid .action-cost')
+  if (await cost.count()) {
+    const price = await cost.boundingBox()
+    const icon = await page.locator('.action-grid .action-icon').first().boundingBox()
+    assert.ok(price.y >= icon.y + icon.height || price.x >= icon.x + icon.width, 'Keep the feed price off the icon')
+  }
+}
+
+async function handResult(page) {
+  await page.locator('.arcade-card.arcade-rps button').click()
+  await submit(page, '.arcade-move', 'games/play')
+  await page.locator('.arcade-result').waitFor()
+  const before = page.viewportSize()
+  if (phone(page)) await page.setViewportSize({ ...before, width: 320 })
+  const result = page.locator('.arcade-result')
+  await result.scrollIntoViewIfNeeded()
+  assert.ok(await result.evaluate(el => {
+    const rect = el.getBoundingClientRect()
+    return document.documentElement.scrollWidth === innerWidth &&
+      [...el.querySelectorAll('.arcade-hutao, .arcade-result-moves > div, button')].every(child => {
+        const box = child.getBoundingClientRect()
+        return box.left >= rect.left && box.right <= rect.right
+      })
+  }), 'Keep result moves, portrait and both actions inside the card')
+  await page.setViewportSize(before)
+  await capture(page, 'hand-result')
+  await result.locator('.arcade-back').click()
+}
+
 async function games(page) {
+  await handResult(page)
   await mergePuzzle(page)
   await page.locator('.arcade-card.arcade-rhythm button').click()
   await page.locator('.lantern-modes [data-level=calm]').waitFor()
@@ -605,7 +652,7 @@ async function card(page) {
 }
 
 async function checkLighting(page) {
-  await page.goto('/')
+  await openPage(page, '/')
   await page.locator('.tea-replay').waitFor()
   await page.locator('.lighting-trigger:visible').first().click()
   await page.locator('.light-dialog [data-mode=candle]').click()
@@ -709,7 +756,7 @@ async function framePhotos(page, first) {
     await route.continue()
   })
   const migrated = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith(path))
-  await page.reload()
+  await openPage(page)
   await page.locator('.album-image img[src^="data:image/webp"]').waitFor()
   release()
   assert.equal((await migrated).status(), 200)
@@ -792,7 +839,7 @@ async function wallRoom(page) {
   await page.locator('.wall-photo[data-side=right]').click()
   await submit(page, '.wall-view[open] .wall-remove', 'room/wall')
   await page.locator('.wall-photo[data-side=right]').waitFor({ state: 'detached' })
-  await page.goto('/album')
+  await openPage(page, '/album')
   await page.locator('.album-image img').first().evaluate(img => img.decode())
   await page.locator('.album-image').first().click()
   await page.locator('.album-view[open] img').evaluate(img => img.decode())
@@ -809,6 +856,7 @@ async function check(browser, viewport, lang, code) {
   }
   let context = await browser.newContext(options)
   let page = await context.newPage()
+  await coverage?.start(page)
   page.setDefaultTimeout(12000)
   await page.addInitScript(() => {
     window.AudioContext = class extends window.AudioContext {
@@ -821,15 +869,17 @@ async function check(browser, viewport, lang, code) {
   // Restore only the session and settings. No local photo cache survives.
   const state = await context.storageState()
   assert.ok(!state.origins.some(site => site.localStorage.some(e => e.name.startsWith('hutao.photo.'))))
+  await coverage?.collect(page)
   await context.close()
   context = await browser.newContext({ ...options, storageState: state })
   page = await context.newPage()
+  await coverage?.start(page)
   page.setDefaultTimeout(12000)
   monitor(page)
   await checkLighting(page)
   await quickPaths(page, lang)
   for (const route of Object.keys(pages)) {
-    await page.goto(route)
+    await openPage(page, route)
     await layout(page, lang, route)
     if (route === '/') {
       await page.locator('.room-scene .scene-art').first().evaluate(img => img.decode())
@@ -883,7 +933,7 @@ async function check(browser, viewport, lang, code) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0)
     assert.deepEqual(issues, [])
   }
-  await page.goto('/')
+  await openPage(page, '/')
   await page.locator('.player-title[data-equipped=first_feed]').waitFor()
   await layout(page, lang, '/')
   await capture(page, 'equipped')
@@ -900,7 +950,7 @@ async function check(browser, viewport, lang, code) {
   })
   for (sky of [['cyber','late','sun'], ['greenhouse','morning','snow'], ['hall','afternoon','cloud'],
     ['greenhouse','evening','petals'], ['hall','late','rain']]) {
-    await page.goto('/')
+    await openPage(page, '/')
     await page.locator('.stage-' + sky[0] + ' .weather-layer[data-period=' + sky[1] + '][data-weather=' + sky[2] + ']').waitFor()
     await page.locator('.room-scene .scene-art').first().evaluate(img => img.decode())
     await page.locator('.wall-photo[data-rail=beam]').first().waitFor()
@@ -908,17 +958,21 @@ async function check(browser, viewport, lang, code) {
     await capture(page, sky[0] === 'cyber' ? 'late' : sky[0] + '-' + sky[1])
     assert.deepEqual(issues, [])
   }
-  await page.goto('/#rainy-night')
+  await openPage(page, '/#rainy-night')
   await page.locator('.rain-preview').waitFor()
   if (await page.locator('html').getAttribute('lang') !== (lang === 'zh' ? 'zh-CN' : 'en')) {
     await page.locator('.rain-language').click()
   }
   await capture(page, 'rain')
   await offlineNotice(page)
+  await coverage?.collect(page)
   await context.close()
   console.log(viewport.width + '×' + viewport.height, lang, Object.keys(pages).length, 'routes passed')
 }
 
+const coverage = process.env.E2E_COVERAGE_DIR
+  ? new (await import('./browserCoverage.mjs')).BrowserCoverage(process.env.E2E_COVERAGE_DIR)
+  : null
 const browser = await chromium.launch({ headless: true, executablePath })
 try {
   let index = 0
@@ -926,6 +980,7 @@ try {
     for (const lang of ['en', 'zh']) await check(browser, viewport, lang, codes[index++])
   }
   assert.deepEqual(issues, [])
+  coverage?.report(['Room.tsx', 'Games.tsx', 'Album.tsx'])
 } finally {
   if (issues.length) console.error(issues)
   await browser.close()

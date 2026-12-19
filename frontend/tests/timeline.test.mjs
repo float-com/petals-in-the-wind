@@ -60,3 +60,11 @@ test('all award notes contain distinct paired text', () => {
     assert.equal(new Set(Object.values(awardStories).map(pair => pair[lang])).size, 25)
   }
 })
+
+test('legacy days without activity arrays and unknown memory labels remain searchable', () => {
+  const days = timeline([{ date: '2024-05-01', content: 'Old tea' }],
+    [{ ...memory, kind: 'unknown' }], () => '2024-05-01')
+  assert.deepEqual(days[0].activities, [])
+  assert.equal(filterDays(days, '', '', 'old TEA', {})[0].content, 'Old tea')
+  assert.equal(filterDays(days, '', '', 'cake', {})[0].moments[0].label, 'Plum Cake')
+})

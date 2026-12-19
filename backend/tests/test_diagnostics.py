@@ -106,6 +106,36 @@ class DiagnosticsTests(unittest.TestCase):
                     ["idea", labels[1], "1"], ["other", labels[2], "2"],
                 ])
 
+    def test_diagnostics_report_unreadable_folders_and_preserve_non_image_files(self):
+        self.root.mkdir()
+        (self.root / "notes").write_text("user data", encoding="utf-8")
+        (self.root / "7").write_bytes(b"not a directory")
+        (self.root / "old.webp").write_bytes(b"orphan")
+        (self.root / "not-a-file.webp").mkdir()
+        result = diagnostics.check_storage(self.root, set(), "zh")
+        self.assertEqual((result.orphaned, result.unreadable), (1, 2))
+        self.assertEqual((self.root / "notes").read_text(encoding="utf-8"), "user data")
+        diagnostics.check_image(self.root / "missing.webp", True, result, "en")
+        self.assertEqual(result.unreadable, 3)
+        with patch.object(Path, "lstat", side_effect=PermissionError):
+            blocked = diagnostics.check_storage(self.root, set(), "zh")
+            self.assertEqual((blocked.photo_dir, blocked.unreadable), ("unreadable", 1))
+
+    def test_single_private_folder_access_error_does_not_hide_the_rest(self):
+        (self.root / "1").mkdir(parents=True)
+        (self.root / "2").mkdir()
+        (self.root / "2" / "3.webp").write_bytes(b"orphan")
+        original = Path.iterdir
+
+        def listing(path):
+            if path.name == "1":
+                raise PermissionError
+            return original(path)
+
+        with patch.object(Path, "iterdir", listing):
+            result = diagnostics.check_storage(self.root, set(), "en")
+        self.assertEqual((result.unreadable, result.orphaned), (1, 1))
+
     def test_missing_legacy_image_does_not_create_a_directory(self):
         self.add_cards()
         report = json.loads(self.run_cli(expected=1))

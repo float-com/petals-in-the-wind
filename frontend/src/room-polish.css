@@ -316,8 +316,16 @@
   .room-page .action-icon { flex-basis: 33px; width: 35px; height: 35px; }
   .room-page .action-icon svg { width: 27px; height: 27px; }
   .room-page .action-info strong { font-size: 13px; }
-  .room-page .action-info small { font-size: 9px; line-height: 1.25; }
-  .room-page .action-cost, .room-page .action-timer { z-index: 1; top: 3px; right: 3px; }
+  .room-page .action-info small { font-size: 10px; line-height: 1.25; }
+  .room-page .action-cost, .room-page .action-timer {
+    position: static;
+    margin-top: auto;
+    min-height: 18px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
 }
 @media (max-width: 360px) {
   .room-page .status-panel .stats { gap: 9px; }

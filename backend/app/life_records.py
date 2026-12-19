@@ -9,7 +9,7 @@ from sqlalchemy.orm import Mapped, Session, mapped_column
 from .catalog import OUTFITS
 from .chapters import StoryProgress
 from .db import Base
-from .game_clock import ZONE, as_local
+from .game_clock import ZONE, as_local, utc
 from .inventory import PRODUCTS
 from .models import (
     Character, Chat, Cooking, Diary, Event, GameRecord, GardenPlot,
@@ -71,10 +71,6 @@ class BondDay(Base):
     )
     day: Mapped[date] = mapped_column(primary_key=True)
     activities: Mapped[list[str]] = mapped_column(JSON, default=list)
-
-
-def utc(at: datetime) -> datetime:
-    return at.astimezone(UTC) if at.tzinfo else at.replace(tzinfo=UTC)
 
 
 def stage_for(days: int, categories: int) -> int:

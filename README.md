@@ -336,6 +336,15 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 
+**Coverage.** Use Node.js 24 and the development requirements above. Start again in the repository root with the virtual environment in `.venv`. Point `DATABASE_URL` and `TEST_UPGRADE_URL` at disposable local PostgreSQL databases for the concurrency and migration tests. Never point the tests at a live save. Node measures the TypeScript modules loaded by the unit tests. To measure page code too, run the [browser suite](backend/tests/browser_check.py) with `E2E_COVERAGE=1`. It builds a temporary preview with hidden source maps and reports the TS/TSX lines reached in Chromium separately. An original line counts once if any mapped segment ran.
+
+```sh
+npm --prefix frontend run coverage
+cd backend
+python -W error -m coverage run --branch --source=app --data-file=../.venv/petals.coverage -m unittest discover -s tests
+python -m coverage report --data-file=../.venv/petals.coverage --precision=2
+```
+
 </details>
 
 ---
@@ -672,6 +681,15 @@ npm --prefix frontend test
 cd backend
 python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
+```
+
+**覆盖率。** 使用 Node.js 24 和上面的开发依赖。回到项目根目录，将 Python 虚拟环境放在 `.venv`。并发和迁移测试的 `DATABASE_URL`、`TEST_UPGRADE_URL` 都应指向独立的本机测试库，切勿使用正式存档。Node 统计单测实际加载的 TypeScript 模块。测页面时，设置 `E2E_COVERAGE=1` 再运行[浏览器回归](backend/tests/browser_check.py)。临时预览包附带隐藏源码映射，单独报告 Chromium 触达的 TS 和 TSX 行。源代码一行中任一映射片段执行过，就计为触达一行。
+
+```sh
+npm --prefix frontend run coverage
+cd backend
+python -W error -m coverage run --branch --source=app --data-file=../.venv/petals.coverage -m unittest discover -s tests
+python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 ```
 
 </details>

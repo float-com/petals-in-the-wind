@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from . import life_records, secret_awards, v2progress
 from .auth import LOCAL_USERNAME, invite_required, request_identity, valid_session
-from .catalog import ACHIEVEMENTS, ACTION_LINES, BACKGROUNDS, COOLDOWNS, EVENTS, OUTFITS
+from .catalog import ACHIEVEMENTS, ACTION_LINES, COOLDOWNS
 from .chapters import unlock_chapters
 from .cooking import settle_cooking
 from .db import SessionLocal
@@ -17,7 +17,7 @@ from .game_clock import ZONE as LOCAL_ZONE
 from .game_clock import local_date
 from .game_text import localized_diary, say
 from .i18n import Locale, RequestLocale
-from .models import Achievement, Character, Diary, Event, Item, User
+from .models import Achievement, Character, Diary, Item, User
 from .quest_rules import track_quest
 from .rewards import (
     achievement_view,
@@ -29,16 +29,8 @@ from .rewards import (
 )
 from .schemas import (
     AchievementView,
-    BackgroundView,
     CharacterView,
     DiaryView,
-    EquipRequest,
-    EventChoiceRequest,
-    EventOptionView,
-    EventView,
-    OutfitView,
-    UnlockRequest,
-    WardrobeView,
 )
 
 router = APIRouter(prefix="/api")
@@ -400,166 +392,6 @@ def sign_in(locale: RequestLocale) -> CharacterView:
         )
 
 
-def owned_outfits(session: Session, user_id: int) -> set[str]:
-    return set(
-        session.scalars(
-            select(Item.name).where(
-                Item.user_id == user_id,
-                Item.item_type == "outfit",
-                Item.owned.is_(True),
-            )
-        )
-    )
-
-
-@router.get("/outfits")
-def get_outfits(locale: RequestLocale) -> WardrobeView:
-    with SessionLocal.begin() as session:
-        character = load_game(session)
-        owned = owned_outfits(session, character.user_id)
-        return WardrobeView(
-            outfits=[
-                OutfitView(
-                    id=key,
-                    name=spec.name.in_locale(locale),
-                    description=spec.description.in_locale(locale),
-                    price=spec.price,
-                    level=spec.level,
-                    owned=key in owned,
-                )
-                for key, spec in OUTFITS.items()
-            ],
-            backgrounds=[
-                BackgroundView(
-                    id=key,
-                    name=name.in_locale(locale),
-                    description=description.in_locale(locale),
-                )
-                for key, (name, description) in BACKGROUNDS.items()
-            ],
-        )
-
-
-@router.post("/outfits/unlock")
-def unlock_outfit(request: UnlockRequest, locale: RequestLocale) -> CharacterView:
-    spec = OUTFITS.get(request.outfit)
-    if spec is None:
-        raise HTTPException(
-            404,
-            say(locale, "衣柜里没有这件衣服。", "That outfit isn't in the wardrobe."),
-        )
-    with SessionLocal.begin() as session:
-        character = load_game(session)
-        item = session.scalar(
-            select(Item).where(
-                Item.user_id == character.user_id,
-                Item.item_type == "outfit",
-                Item.name == request.outfit,
-            )
-        )
-        if item is not None and item.owned:
-            return snapshot(
-                session,
-                character,
-                locale=locale,
-                message=say(
-                    locale,
-                    "这件衣服已经在衣柜里啦。",
-                    "That outfit is already in your wardrobe.",
-                ),
-            )
-        if character.level < spec.level:
-            raise HTTPException(
-                409,
-                say(
-                    locale,
-                    f"达到 Lv.{spec.level} 才能解锁这件衣服。",
-                    f"Reach level {spec.level:,} to unlock this outfit.",
-                ),
-            )
-        if character.coins < spec.price:
-            raise HTTPException(
-                409,
-                say(
-                    locale,
-                    f"解锁这件衣服需要 {spec.price} 枚金币。",
-                    f"You'll need {spec.price:,} coins to unlock this outfit.",
-                ),
-            )
-
-        character.coins -= spec.price
-        if item is None:
-            session.add(
-                Item(user_id=character.user_id, item_type="outfit", name=request.outfit)
-            )
-        else:
-            item.owned = True
-        v2progress.mark(session, character, "outfit", request.outfit, locale)
-        life_records.participate(session, character.user_id)
-        record_activity(session, character, f"解锁了「{spec.name.zh}」")
-        return snapshot(
-            session,
-            character,
-            locale=locale,
-            message=say(
-                locale,
-                f"「{spec.name.zh}」收进衣柜啦！",
-                f"{spec.name.en} is now in your wardrobe!",
-            ),
-        )
-
-
-@router.post("/outfits/equip")
-def equip(request: EquipRequest, locale: RequestLocale) -> CharacterView:
-    with SessionLocal.begin() as session:
-        character = load_game(session)
-        if request.outfit is not None and request.outfit not in owned_outfits(
-            session, character.user_id
-        ):
-            raise HTTPException(
-                409,
-                say(
-                    locale,
-                    "先解锁这件衣服再穿上它吧。",
-                    "Unlock this outfit before putting it on.",
-                ),
-            )
-        if request.background is not None and request.background not in BACKGROUNDS:
-            raise HTTPException(
-                404,
-                say(locale, "没有找到这个背景。", "That background couldn't be found."),
-            )
-
-        if request.outfit is not None and request.outfit != character.outfit:
-            character.outfit = request.outfit
-            life_records.participate(session, character.user_id)
-            life_records.remember(session, character.user_id, "outfit", request.outfit)
-            track_quest(session, character.user_id, "outfit")
-            record_activity(
-                session,
-                character,
-                f"给小胡桃换上了「{OUTFITS[request.outfit].name.zh}」",
-            )
-        if (
-            request.background is not None
-            and request.background != character.background
-        ):
-            character.background = request.background
-            life_records.participate(session, character.user_id)
-            track_quest(session, character.user_id, "background")
-            record_activity(
-                session,
-                character,
-                f"和小胡桃去了「{BACKGROUNDS[request.background][0].zh}」",
-            )
-        return snapshot(
-            session,
-            character,
-            locale=locale,
-            message=say(locale, "换好啦，快来看看！", "All done! Come take a look!"),
-        )
-
-
 @router.get("/diary")
 def get_diary(locale: RequestLocale) -> list[DiaryView]:
     with SessionLocal.begin() as session:
@@ -597,113 +429,3 @@ def get_achievements(locale: RequestLocale) -> list[AchievementView]:
         return [
             achievement_view(code, unlocked.get(code), locale) for code in ACHIEVEMENTS
         ]
-
-
-def today_event(session: Session, user_id: int) -> Event | None:
-    return session.scalar(
-        select(Event).where(Event.user_id == user_id, Event.day == local_date())
-    )
-
-
-def event_result(event: Event, locale: Locale) -> str | None:
-    selection = EVENTS[event.event_code].choices.get(event.choice or "")
-    return selection.result.in_locale(locale) if selection else event.result
-
-
-@router.post("/events/trigger")
-def trigger_event(locale: RequestLocale) -> EventView:
-    with SessionLocal.begin() as session:
-        character = load_game(session)
-        return event_view(session, character, locale)
-
-
-def event_view(session: Session, character: Character, locale: Locale) -> EventView:
-    event = today_event(session, character.user_id)
-    if event is None:
-        event = Event(
-            user_id=character.user_id,
-            event_code=choice(
-                (
-                    "snack",
-                    "joke",
-                    "lantern",
-                    "season_" + v2progress.season_at(v2progress.clock()),
-                )
-            ),
-            day=local_date(),
-        )
-        session.add(event)
-        if event.event_code.startswith("season_"):
-            v2progress.mark(
-                session, character, "season", event.event_code[7:], locale
-            )
-        record_activity(
-            session, character, f"遇到了「{EVENTS[event.event_code].title.zh}」"
-        )
-
-    spec = EVENTS[event.event_code]
-    return EventView(
-        event_code=event.event_code,
-        title=spec.title.in_locale(locale),
-        description=spec.description.in_locale(locale),
-        choices=[
-            EventOptionView(id=key, label=option.label.in_locale(locale))
-            for key, option in spec.choices.items()
-        ],
-        choice=event.choice,
-        result=event_result(event, locale),
-    )
-
-
-@router.post("/events/choose")
-def choose_event(request: EventChoiceRequest, locale: RequestLocale) -> CharacterView:
-    with SessionLocal.begin() as session:
-        character = load_game(session)
-        event = today_event(session, character.user_id)
-        if event is None:
-            raise HTTPException(
-                404,
-                say(
-                    locale,
-                    "今天的小事件还没发生。",
-                    "Today's little surprise hasn't happened yet.",
-                ),
-            )
-        if event.choice is not None:
-            if event.choice == request.choice:
-                return snapshot(
-                    session,
-                    character,
-                    locale=locale,
-                    message=event_result(event, locale),
-                )
-            raise HTTPException(
-                409,
-                say(
-                    locale,
-                    "今天的小事件已经有结果啦。",
-                    "You've already settled today's little surprise.",
-                ),
-            )
-        option = EVENTS[event.event_code].choices.get(request.choice)
-        if option is None:
-            raise HTTPException(
-                422,
-                say(
-                    locale,
-                    "这个选项不属于今天的小事件。",
-                    "That choice doesn't belong to today's surprise.",
-                ),
-            )
-
-        event.choice = request.choice
-        event.result = option.result.zh
-        change_stats(character, option.changes)
-        return finish_action(
-            session,
-            character,
-            option.result.zh,
-            option.result.in_locale(locale),
-            locale=locale,
-            activity="event",
-        )

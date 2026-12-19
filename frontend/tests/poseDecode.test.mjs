@@ -83,3 +83,43 @@ test('switching outfits cancels the idle decode queue before it can fetch the ne
   await scheduled()
   assert.equal(requested.length, 1)
 })
+
+test('a hidden tab pauses fallback timers and resumes one image at a time without idle callbacks', async t => {
+  const requested = []
+  const callbacks = []
+  globalThis.window = { matchMedia: () => ({ matches: true }), clearTimeout() {},
+    setTimeout(fn) { callbacks.push(fn); return callbacks.length } }
+  globalThis.document = Object.assign(new EventTarget(), { hidden: true })
+  globalThis.Image = class {
+    decode() { requested.push(this.src); return requested.length === 1 ? Promise.reject(new Error('skip')) : Promise.resolve() }
+  }
+  t.after(() => {
+    delete globalThis.window
+    delete globalThis.document
+    delete globalThis.Image
+  })
+  const stop = warmOutfit('bunny')
+  callbacks.shift()()
+  await callbacks.shift()()
+  assert.deepEqual(callbacks, [])
+  assert.deepEqual(requested, [])
+  document.hidden = false
+  document.dispatchEvent(new Event('visibilitychange'))
+  const images = everydayImages('bunny', true)
+  for (const src of images) {
+    assert.equal(callbacks.length, 1)
+    await callbacks.shift()()
+    assert.equal(requested.at(-1), src)
+  }
+  assert.equal(callbacks.length, 0)
+  stop()
+  for (let i = 0; i < 18; i++) await decodePose('outfit-' + i)
+  await decodePose(images.at(-1))
+  assert.equal(requested.length, images.length + 19)
+})
+
+test('data saver opts out of all optional pose downloads', t => {
+  Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } })
+  t.after(() => { delete navigator.connection })
+  assert.equal(warmOutfit('jade'), undefined)
+})

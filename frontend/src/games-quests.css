@@ -236,6 +236,10 @@
 .arcade-rps.arcade-play {
   background-image: radial-gradient(ellipse at 50% 40%, var(--shell), transparent);
 }
+.arcade-rps.arcade-play, .arcade-play:has(.arcade-result) {
+  max-width: 780px;
+  margin-inline: auto;
+}
 
 .arcade-play .arcade-rps {
   display: grid;
@@ -247,7 +251,7 @@
 }
 
 .arcade-hutao { width: min(100%, 175px); margin-inline: auto; }
-.arcade-rps .arcade-hutao { width: 132px; }
+.arcade-rps > .arcade-hutao { width: min(100%, 132px); }
 .arcade-countdown { color: var(--arcade-accent); font-size: 36px; line-height: 1; }
 .arcade-moves, .arcade-result-moves { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .arcade-move { min-width: 74px; min-height: 56px; }
@@ -266,14 +270,16 @@
 
 .arcade-result {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(100px, 220px);
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 27%);
   align-items: center;
-  gap: 20px;
+  column-gap: 20px;
   padding: clamp(12px, 4vw, 24px);
   border-radius: 15px;
   background: linear-gradient(115deg, var(--arcade-tint), var(--paper) 76%);
 }
 
+.arcade-result .arcade-hutao { grid-area: 1 / 2 / 3 / 3; }
+.arcade-result button { min-height: 44px; }
 .arcade-result-caption { color: var(--soft-ink); font-size: 13px; font-weight: 750; }
 .arcade-result h3 { font-size: clamp(22px, 4vw, 30px); font-weight: 850; }
 .arcade-result p { color: var(--soft-ink); font-size: 14px; margin: 5px 0 13px; }
@@ -338,7 +344,16 @@
 @media (max-width: 540px) {
   .arcade-card-grid { grid-template-columns: 1fr; }
   .arcade-play { padding: 12px; }
-  .arcade-result { gap: 6px; grid-template-columns: minmax(0, 1fr) minmax(60px, 24%); }
+  .arcade-result { gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(60px, 27%); }
+  .arcade-result .arcade-hutao { grid-row: 1; }
+  .arcade-details { grid-column: 1 / -1; }
+  .arcade-result-moves > div { flex: 1 1 95px; padding: 8px; gap: 6px; }
+  .arcade-result-moves span { display: grid; gap: 1px; font-size: 12px; }
+  .arcade-result-moves strong { font-size: 14px; }
+  .arcade-result-moves .arcade-hand { width: 30px; flex-shrink: 0; }
+  .arcade-summary p { margin-bottom: 2px; }
+  .arcade-rewards { gap: 8px; }
+  .arcade-rewards > div { min-width: 60px; }
   .quest-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px; }
   .quest-row > button { grid-column: 2 / -1; justify-self: start; }
   .quest-row h2 { font-size: 15px; }

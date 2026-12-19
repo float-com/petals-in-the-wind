@@ -1,11 +1,11 @@
 import { requestId } from './requestId'
 import { useEffect, useRef, useState } from 'react'
-import { Apple, Armchair, BookOpen, CalendarHeart, ChevronRight, Coffee, Coins, Gift, Heart, Image, Mail, MapPin, Smile, Sparkles, X, Zap } from 'lucide-react'
+import { Armchair, BookOpen, CalendarHeart, ChevronRight, CloudRain, Coffee, Gift, Image, Mail, MapPin, Sparkles } from 'lucide-react'
 import { RoomInvite } from './RoomInvite'
 import { roomLetter } from './letterBook'
 import { Link, useLocation } from 'react-router-dom'
-import { CloudRain } from 'lucide-react'
-import { PlayerTitle } from './PlayerTitle'
+import { CarePanel } from './CarePanel'
+import { RoomStatus } from './RoomStatus'
 import { PlumBranch } from './PlumBranch'
 import { PromisePanel, PromiseScenery } from './PromisePanel'
 import { SeasonOrnament, drawLantern } from './Seasons'
@@ -29,7 +29,6 @@ import { useLocalizedData, type RoomLayout, type ShopCatalog } from './expansion
 import { expansionCopy } from './expansionCopy'
 import { DecorationPanel, FurnitureDuets, RoomFurniture, useRoomFurniture } from './RoomFurniture'
 import { QuestSummary } from './Quests'
-import { RoomSticker } from './art/RoomStickers'
 
 import { useV2 } from './v2'
 import { Almanac, timeLines, WeatherLayer } from './Life'
@@ -41,21 +40,6 @@ import { dock } from './roomGeometry'
 import { CottageBackdrop } from './RoomAtmosphere'
 import { useWispFlight } from './useWispFlight'
 import './cottage.css'
-
-const stats = [
-  { id: 'mood', Icon: Smile, tone: 'rose' },
-  { id: 'hunger', Icon: Apple, tone: 'orange' },
-  { id: 'energy', Icon: Zap, tone: 'gold' },
-  { id: 'intimacy', Icon: Heart, tone: 'violet' },
-] as const
-
-const actions = [
-  { id: 'feed', tone: 'rose' },
-  { id: 'pet', tone: 'orange' },
-  { id: 'play', tone: 'violet' },
-  { id: 'chat', tone: 'pink' },
-  { id: 'rest', tone: 'blue' },
-] as const
 
 const motes = Array.from({ length: 9 }, (_, index) => <i key={index} />)
 
@@ -86,14 +70,14 @@ interface RoomProps {
 }
 
 export default function Room({ game, bootstrap, event, eventError, reloadEvent }: RoomProps) {
-  const { copy, language, number, date } = useLanguage()
+  const { copy, language, date } = useLanguage()
   const { play } = useSound()
   const pack = useV2()
   const room = copy.room
   const extra = expansionCopy[language].room
   const { hash } = useLocation()
   const compact = hash === '#mini'
-  const { character, pending, cooldown } = game
+  const { character, pending } = game
   const companion = useCompanion(character, language, game.isActive, bootstrap?.life)
   const tea = teaCopy[language]
   const [teaSettled, setTeaSettled] = useState(false)
@@ -436,78 +420,13 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           }} />}
           {character && !decorating && <PoseRibbon outfit={character.outfit} active={performance?.id} perform={perform} />}
 
-          <section className="interaction-section" aria-labelledby="interaction-heading">
-            <div className="section-heading"><h2 id="interaction-heading"><Sparkles size={20} aria-hidden="true" /> {room.interactions}</h2></div>
-            <div className="action-grid">
-              {actions.map(({ id, tone }) => {
-                const { label, note } = room.actions[id]
-                const seconds = id === 'chat' ? 0 : cooldown(id)
-                const content = <>
-                  <span className="action-icon"><RoomSticker action={id} /></span>
-                  <span className="action-info"><strong>{label}</strong><small>{note}</small></span>
-                  {id === 'feed' && !seconds && !availableFood.length && <span className="action-cost" title={copy.common.coinAmount(number(10), false)}><Coins size={13} aria-hidden="true" /> {number(10)}</span>}
-                  {seconds > 0 && <span className="action-timer" aria-label={room.cooldown(number(seconds), seconds === 1)}>{copy.common.secondsShort(number(seconds))}</span>}
-                </>
-                return id === 'chat'
-                  ? <Link key={id} to="/chat" className={'action-card surface tone-' + tone}>{content}</Link>
-                  : <button key={id} type="button" className={'action-card surface tone-' + tone} disabled={!character || !!pending || seconds > 0} onClick={() => {
-                    if (id === 'feed' && choosingFood) setChoosingFood(false)
-                    else void interact(id)
-                  }}>{content}</button>
-              })}
-            </div>
-          </section>
-          {choosingFood && <section ref={snacks} tabIndex={-1} className="surface room-tray" id="snacks" aria-labelledby="snack-heading">
-            <div className="room-tray-header">
-              <h2 id="snack-heading"><Apple size={20} aria-hidden="true" />{extra.feedTitle}</h2>
-              <button type="button" className="secondary-button tray-close" aria-label={copy.common.dismiss} onClick={() => setChoosingFood(false)}><X size={18} /></button>
-            </div>
-            {catalog.error && <p className="inline-error" role="alert">{catalog.error}</p>}
-            {catalog.data && !availableFood.length && <p>{extra.noFood} <Link to="/shop">{extra.visitShop}</Link></p>}
-            <div className="room-tray-items">
-              <button type="button" className="secondary-button" disabled={!character || character.coins < 10 || !!pending || cooldown('feed') > 0} onClick={() => void interact('feed')}>
-                {extra.basicSnack(copy.common.coinAmount(number(10), false))}
-              </button>
-              {availableFood.map(item => <button type="button" key={item.code} className="secondary-button" title={item.description} disabled={!character || !!pending || cooldown('feed') > 0} onClick={() => void feedPurchasedFood(item.code)}>
-                {item.name} <span className="stock-count">×{number(item.owned)}</span>
-              </button>)}
-            </div>
-          </section>}
+          <CarePanel game={game} snacks={snacks} choosingFood={choosingFood} closeFood={() => setChoosingFood(false)}
+            availableFood={availableFood} hasCatalog={!!catalog.data} error={catalog.error}
+            interact={interact} feedPurchasedFood={feedPurchasedFood}/>
         </div>
 
         <div className="room-side">
-          <section className="surface status-panel" aria-label={room.statsLabel}>
-            <div className="status-name">
-              <div className="avatar avatar-small" aria-hidden="true"><CharacterArt outfit={character?.outfit || 'default'} /></div>
-              <div><h2>{copy.characterName}</h2><span>{room.status}</span></div>
-              <span className="level-badge"><Sparkles size={13} aria-hidden="true" />{copy.common.level(character ? number(character.level) : '—')}</span>
-            </div>
-
-            <PlayerTitle title={bootstrap?.title ?? null}/>
-            <div className="stats">
-              {stats.map(({ id, Icon, tone }) => {
-                const value = character?.[id]
-                const label = room.stats[id]
-                return <div className={'stat-row tone-' + tone} key={id}>
-                  <div className="room-stat-emblem"><Icon size={16} aria-hidden="true" /></div>
-                  <div className="room-stat-body">
-                    <div className="stat-label">
-                      <span>{label}</span>
-                      <strong>{value === undefined ? '—' : number(value)}<small> / {number(100)}</small></strong>
-                    </div>
-                    <div className="meter" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
-                      <div style={{ width: (value || 0) + '%' }} />
-                    </div>
-                  </div>
-                </div>
-              })}
-            </div>
-
-            <div className="exp-row tone-gold">
-              <div className="stat-label"><span><Sparkles size={15} aria-hidden="true" />{room.stats.exp}</span><strong>{character ? number(character.exp) : '—'}<small> / {number(100)}</small></strong></div>
-              <div className="meter" role="progressbar" aria-label={room.stats.exp} aria-valuemin={0} aria-valuemax={100} aria-valuenow={character?.exp}><div style={{ width: (character?.exp || 0) + '%' }} /></div>
-            </div>
-          </section>
+          <RoomStatus character={character} title={bootstrap?.title ?? null}/>
           {game.saveScope && !havingTea && !decorating && <PlumBranch game={game} />}
           {companion.status && !havingTea && !decorating &&
             <PromisePanel shortcut={game.shortcut} status={companion.status} makePromise={companion.makePromise} />}

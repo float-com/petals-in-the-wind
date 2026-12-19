@@ -7,7 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app import bootstrap, game, life, shop, trips
+from app import bootstrap, events, game, life, shop, trips
 from app.db import Base
 from app.main import app
 
@@ -18,7 +18,7 @@ class RoomBootstrapTests(unittest.TestCase):
         self.addCleanup(engine.dispose)
         Base.metadata.create_all(engine)
         sessions = sessionmaker(engine, expire_on_commit=False)
-        for module in (bootstrap, game, life, shop, trips):
+        for module in (bootstrap, events, game, life, shop, trips):
             self.enterContext(patch.object(module, "SessionLocal", sessions))
         client = self.enterContext(TestClient(app))
         titles = set()

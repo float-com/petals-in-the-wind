@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
 
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
@@ -69,11 +70,22 @@ class FeedbackTest(unittest.TestCase):
             )
             self.assertNotEqual(entries[0].user_id, entries[1].user_id)
 
+    def test_session_recheck_localizes_expiry_but_preserves_other_failures(self):
+        self.login("friend")
+        with patch.object(feedback, "lock_player", side_effect=HTTPException(401, "stale")):
+            reply = self.submit(language="zh")
+            self.assertEqual(reply.status_code, 401)
+            self.assertIn("登录", reply.json()["detail"])
+        with patch.object(feedback, "lock_player", side_effect=HTTPException(503, "busy")):
+            self.assertEqual(self.submit().status_code, 503)
+        self.assertEqual(feedback.recent_feedback(1), [])
+
     def test_invalid_fields_are_localized_without_echoing_private_values(self):
         self.login("friend")
         for overrides in (
             {"category": "invalid"},
             {"message": "  "},
+            {"message": "private-value\0"},
             {"message": "a" * 1001},
             {"page": "/diary?secret=private-value"},
             {"page": "/diary#memories"},

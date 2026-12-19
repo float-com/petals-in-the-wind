@@ -1,5 +1,5 @@
-import { framePaper, motif, pictureWindow } from './keepsakeCard'
-import { favoriteText, picks, totals, weekSummary, type Digest } from './weekly'
+import { framePaper, motif, pictureWindow } from './keepsakeCard.ts'
+import { favoriteText, picks, totals, weekSummary, type Digest } from './weekly.ts'
 
 export function drawWeek(ctx: CanvasRenderingContext2D, report: Digest, image: HTMLImageElement | null, date?: string) {
   const summary = weekSummary(report)
@@ -10,12 +10,15 @@ export function drawWeek(ctx: CanvasRenderingContext2D, report: Digest, image: H
   ctx.textBaseline = 'middle'
   ctx.lineJoin = 'round'
   const text = (s: string, x: number, y: number, size: number, width: number, ink = brown) => {
-    ctx.font = '600 ' + size + 'px Georgia, "Songti SC", SimSun, serif'
+    const font = (px: number) => '600 ' + px + 'px Georgia, "Songti SC", SimSun, serif'
+    ctx.font = font(size)
+    const measured = ctx.measureText(s).width
+    if (measured > width) ctx.font = font(Math.max(18, Math.floor(size * width / measured)))
     ctx.fillStyle = ink
     ctx.fillText(s, x, y, width)
   }
   framePaper(ctx, 'plum')
-  text('梅下七日  ·  Our Week', 540, 101, 52, 550, rose)
+  text('梅下七日  ·  Our Week', 540, 101, 52, 680, rose)
   text(summary.label, 540, 163, 32, 720)
   pictureWindow(ctx, 'plum', image, date)
   text(summary.zh + '  ·  ' + summary.en, 540, 874, 40, 830, rose)
@@ -45,6 +48,6 @@ export function drawWeek(ctx: CanvasRenderingContext2D, report: Digest, image: H
     text(favoriteText(report[key], 'zh'), x, 1267, 30, 410)
     text(favoriteText(report[key], 'en'), x, 1305, 25, 410)
   })
-  text('风中落梅  ·  Petals in the Wind', 540, 1360, 29, 560, rose)
+  text('风中落梅  ·  Petals in the Wind', 540, 1360, 29, 620, rose)
   ctx.restore()
 }

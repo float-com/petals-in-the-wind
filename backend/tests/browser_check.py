@@ -102,10 +102,21 @@ def run():
         server(stack, [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
                        "--port", api_port, "--no-access-log", "--log-level", "warning"], BACKEND, target)
         os.environ["VITE_API_TARGET"] = target
+        preview_args = []
+        if os.environ.get("E2E_COVERAGE") == "1":
+            # No source maps are emitted into the normal distribution.
+            measured = stack.enter_context(tempfile.TemporaryDirectory())
+            os.environ["E2E_COVERAGE_DIR"] = measured
+            preview_args = ["--outDir", measured]
+            subprocess.run(
+                [node, "node_modules/vite/bin/vite.js", "build", *preview_args,
+                 "--sourcemap", "hidden", "--logLevel", "error"],
+                cwd=FRONTEND, check=True, timeout=120,
+            )
         web_port = str(port())
         origin = f"http://127.0.0.1:{web_port}"
         server(stack, [node, "node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1",
-                       "--port", web_port, "--strictPort"], FRONTEND, origin)
+                       "--port", web_port, "--strictPort", *preview_args], FRONTEND, origin)
         subprocess.run(
             [node, "tests/browser.mjs"], cwd=FRONTEND, check=True, timeout=600,
             env={**os.environ, "E2E_ORIGIN": origin, "E2E_CODES": ",".join(codes)},

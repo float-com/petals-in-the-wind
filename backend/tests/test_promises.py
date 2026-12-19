@@ -10,7 +10,8 @@ from sqlalchemy.orm import sessionmaker
 
 from app import life
 from app.db import Base
-from app.life_records import LifeMemory, LifeProfile, utc
+from app.game_clock import utc
+from app.life_records import LifeMemory, LifeProfile
 from app.models import Character, Item, User
 from app.promises import PromiseRequest, ReturnPromise
 

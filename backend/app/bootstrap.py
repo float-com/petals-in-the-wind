@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from . import game, life, shop, titles, trips
+from . import events, game, life, shop, titles, trips
 from .db import SessionLocal
 from .i18n import RequestLocale
 
@@ -15,7 +15,7 @@ def bootstrap(locale: RequestLocale):
         character = game.load_game(session)
         uid = character.user_id
         shop.ensure_starter_furniture(session, uid)
-        event = game.event_view(session, character, locale)
+        event = events.event_view(session, character, locale)
         pet = trips.pet_for(session, character)
         return {
             "character": game.snapshot(session, character, locale=locale),

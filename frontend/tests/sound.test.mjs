@@ -176,3 +176,76 @@ test('silent scores allocate nothing, resuming schedules at most six voices for 
   mixer.configure({ enabled: true, volume: 0 })
   assert.equal(devices[0].state, 'closed')
 })
+
+test('denied audio hardware raises one hint and keeps the game playable in silence', t => {
+  let denials = 0
+  install(t, 'AudioContext', class { constructor() { throw new Error('device busy') } })
+  const mixer = createSoundscape({ enabled: true, volume: 10 }, () => denials++)
+  mixer.activate({ isTrusted: true })
+  mixer.play('tea')
+  assert.equal(denials, 1)
+  mixer.close()
+})
+
+test('an elapsed chart stays silent and a naturally ending note releases both audio nodes', async t => {
+  const { voices } = audioDevice(t)
+  const mixer = createSoundscape({ enabled: true, volume: 20 }, assert.fail)
+  mixer.activate({ isTrusted: true })
+  const song = { bpm: 120, notes: [{ pitch: 1, at: 2000 }] }
+  const expired = mixer.perform(song, performance.now() - 60000)
+  await Promise.resolve()
+  assert.equal(voices.length, 0)
+  expired()
+  const stop = mixer.perform(song, performance.now())
+  assert.ok(voices.length)
+  for (const voice of voices) {
+    const amp = voice.output
+    voice.onended()
+    assert.equal(voice.output, null)
+    assert.equal(amp.output, null)
+  }
+  stop()
+  mixer.close()
+})
+
+test('a browser can deny background transitions and release the context without an unhandled rejection', async t => {
+  const { devices } = audioDevice(t)
+  const mixer = createSoundscape({ enabled: true, volume: 15 }, assert.fail)
+  mixer.activate({ isTrusted: true })
+  await Promise.resolve()
+  const ctx = devices[0]
+  ctx.suspend = ctx.resume = ctx.close = async () => { throw new Error('interrupted') }
+  mixer.visibility(true)
+  mixer.visibility(false)
+  mixer.close()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(ctx.onstatechange, null)
+})
+
+test('stale song cleanup cannot stop a newer performance during a device state change', async t => {
+  const { devices, voices } = audioDevice(t)
+  const song = { bpm: 120, notes: [{ pitch: 2, at: 2000 }] }
+  let failures = 0
+  const mixer = createSoundscape({ enabled: true, volume: 20 }, () => failures++)
+  mixer.visibility(false)
+  mixer.visibility(true)
+  mixer.visibility(false)
+  mixer.reduce(false)
+  mixer.weather(null)
+  mixer.activate({ isTrusted: true })
+  await Promise.resolve()
+  const first = mixer.perform(song, performance.now())
+  const second = mixer.perform(song, performance.now())
+  first()
+  assert.ok(voices.at(-1).output)
+  const ctx = devices[0]
+  ctx.state = 'suspended'
+  ctx.onstatechange()
+  assert.ok(voices.every(v => !v.output))
+  ctx.state = 'running'
+  ctx.createOscillator = () => { throw new Error('unavailable') }
+  ctx.onstatechange()
+  assert.equal(failures, 1)
+  second()
+  mixer.close()
+})

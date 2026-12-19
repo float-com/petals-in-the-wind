@@ -1,5 +1,5 @@
 import type { Language } from './copy'
-import type { Choice, LetterState, Line, Note, Paths } from './letterBook'
+import type { LetterState, Line, Note, Paths } from './letterBook'
 
 export interface Trail extends LetterState {
   revision: number

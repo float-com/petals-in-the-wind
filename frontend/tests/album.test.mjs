@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { hasLocalPhotos, imageFor, syncPhotos } from '../src/albumFiles.ts'
+import { forgetLocal, hasLocalPhotos, imageFor, syncPhotos } from '../src/albumFiles.ts'
 import { offlineAlbum } from '../src/offlineAlbum.ts'
 import pack from '../../backend/app/data/hutao_lines_2.json' with { type: 'json' }
 
@@ -79,4 +79,19 @@ test('offline album contains bilingual captions, game dates and only inline pict
   assert.ok(html.includes(original))
   assert.doesNotMatch(html, /<script|https?:|private-token|\/api\//)
   assert.match(html, /default-src 'none'/)
+})
+
+test('storage permission failures, stopped sync and corrupt local files never trigger an upload', async t => {
+  const files = storage(t)
+  const verify = (active = true) => syncPhotos([photo], 'friend-1', assert.fail, () => active)
+  assert.deepEqual(await verify(false), { changed: false, failure: undefined })
+  files.set(mine, 'https://example.invalid/tracker')
+  assert.ok((await verify()).failure)
+  assert.equal(files.get(mine), 'https://example.invalid/tracker')
+  files.delete(mine)
+  assert.deepEqual(await verify(), { changed: false, failure: undefined })
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('blocked') } })
+  assert.equal(hasLocalPhotos('friend-1'), false)
+  assert.equal(imageFor(photo, 'friend-1'), null)
+  assert.doesNotThrow(() => forgetLocal(photo, 'friend-1'))
 })

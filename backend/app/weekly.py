@@ -1,7 +1,7 @@
 """Seven local calendar dates, including today. Never expose messages or diary text."""
 
 from collections import Counter
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, timedelta
 
 from fastapi import APIRouter
 from sqlalchemy import func, select
@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from . import game, photo_store
 from .catalog import OUTFITS, LocalizedText
 from .db import SessionLocal
-from .game_clock import ZONE, local_date
+from .game_clock import calendar_window, local_date
 from .inventory import PRODUCTS
 from .life_records import BondDay, diary_items
 from .models import Achievement, Chat, Diary, GameRecord, Photo
@@ -47,8 +47,7 @@ def favorites(notes):
 
 def digest(session: Session, uid: int, today: date):
     first = today - timedelta(days=6)
-    start = datetime.combine(first, time.min, ZONE).astimezone(UTC)
-    end = datetime.combine(today + timedelta(days=1), time.min, ZONE).astimezone(UTC)
+    start, end = calendar_window(first, today)
     active = set(session.scalars(select(BondDay.day).where(
         BondDay.user_id == uid, BondDay.day.between(first, today)
     )))

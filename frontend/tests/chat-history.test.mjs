@@ -36,3 +36,9 @@ test('short pages, a return to the newest and empty history expose only real dir
   assert.deepEqual(page.items, rows.slice(0, 47))
   assert.equal(page.later, false)
 })
+
+test('the first turn starts a complete history and only a clipped page gains an earlier cursor', () => {
+  assert.deepEqual(withTurn(emptyHistory, rows[0], rows[1]), { items: rows.slice(0, 2), earlier: false, later: false })
+  const current = { ...emptyHistory, items: rows.slice(0, 120) }
+  assert.deepEqual(withTurn(current, rows[120], rows[121]), { items: rows.slice(2, 122), earlier: true, later: false })
+})

@@ -1,5 +1,5 @@
-import { disconnected, temporaryFailure } from './connectivity'
-import { translations, type Copy, type Language } from './copy'
+import { disconnected, temporaryFailure } from './connectivity.ts'
+import { translations, type Copy, type Language } from './copy.ts'
 
 export type Action = 'feed' | 'pet' | 'play' | 'rest'
 export type OutfitId =
@@ -109,8 +109,15 @@ interface ChatCompletion {
 type ErrorKey = keyof Copy['errors']
 
 export class RequestError extends Error {
-  constructor(readonly key: ErrorKey, readonly localized?: { detail: string; language: Language }, readonly status?: number) {
+  readonly key: ErrorKey
+  readonly localized?: { detail: string; language: Language }
+  readonly status?: number
+
+  constructor(key: ErrorKey, localized?: { detail: string; language: Language }, status?: number) {
     super(localized?.detail ?? key)
+    this.key = key
+    this.localized = localized
+    this.status = status
   }
 }
 
@@ -140,6 +147,19 @@ export function openGameSession(saveScope: string | null, onUnauthorized: () => 
   return () => !controller.signal.aborted
 }
 
+// Only retry a lost acknowledgement if the server can recognize this exact write.
+function mayReplay(path: string, init: RequestInit) {
+  if (init.method !== 'POST' || typeof init.body !== 'string') return false
+  if (!['/shop/buy', '/shop/use', '/ghost/feed', '/games/merge'].includes(path)) return false
+  try {
+    const body = JSON.parse(init.body)
+    if (path === '/games/merge') return !!body?.round_id && Number.isSafeInteger(body.revision) && body.revision >= 0
+    return typeof body?.request_id === 'string' && !!body.request_id.trim()
+  } catch {
+    return false
+  }
+}
+
 type RequestOptions = RequestInit & { language?: Language }
 export function request(path: string, options: RequestOptions & { responseType: 'blob' }): Promise<Blob>
 export function request<T>(path: string, options?: RequestOptions): Promise<T>
@@ -165,9 +185,7 @@ export async function request<T>(path: string, options: RequestOptions & { respo
       response = await send()
     } catch (error) {
       // Replay the exact receipt once if the connection dropped before acknowledgment.
-      const receipted = ['/shop/buy', '/shop/use', '/ghost/feed', '/games/merge'].includes(path)
-      if (!receipted || init.method !== 'POST' || typeof init.body !== 'string' ||
-        !(error instanceof TypeError) || signal?.aborted || options.signal?.aborted) throw error
+      if (!(error instanceof TypeError) || signal?.aborted || options.signal?.aborted || !mayReplay(path, init)) throw error
       response = await send()
     }
     options.signal?.throwIfAborted()

@@ -9,12 +9,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import DateTime, ForeignKey, String, select
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
+from .game_clock import utc
 from . import secret_awards
 from . import game
 from .receipts import reserve
 from .db import Base, SessionLocal
 from .i18n import Locale, RequestLocale
-from .life_records import participate, remember, utc
+from .life_records import participate, remember
 from .models import Character, Chat, Outing
 from .inventory import ShopItem, inventory_item
 from .v2data import bundle, note_key

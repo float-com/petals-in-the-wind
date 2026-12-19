@@ -58,7 +58,9 @@ def run():
         raise RuntimeError("Install Node and run npm run build in frontend first")
     schema = "browser_" + uuid4().hex
     engine = create_engine(url, isolation_level="AUTOCOMMIT")
-    with engine.connect() as admin, ExitStack() as stack:
+    with ExitStack() as stack:
+        stack.callback(engine.dispose)
+        admin = stack.enter_context(engine.connect())
         admin.execute(CreateSchema(schema))
         stack.callback(admin.execute, DropSchema(schema, cascade=True))
         private = url.update_query_dict({"options": "-csearch_path=" + schema})
@@ -83,19 +85,26 @@ def run():
             if connection.exec_driver_sql("SELECT current_schema()").scalar() != schema:
                 raise RuntimeError("PostgreSQL schema isolation failed")
         command.upgrade(Config(str(BACKEND / "alembic.ini")), "head")
+        scenarios = os.environ.get("E2E_SCENARIOS")
         codes = []
-        for i in range(4):
-            name = f"browser-{i}"
-            codes.append(manage_invite("issue", name))
-            with SessionLocal.begin() as db:
-                uid = db.scalar(select(User.id).where(User.username == name))
-                db.add(GhostPet(user_id=uid, level=4 + i % 2))
-                db.add(FlowerBox(user_id=uid, snow=2, ink=1))
-                db.add(ShopItem(user_id=uid, item_code="plum", item_type="ingredient", owned=1))
-                for item in ("plum_bonsai", "wooden_table", "bookshelf"):
-                    db.add(ShopItem(user_id=uid, item_code=item, item_type="furniture", owned=1))
-                for item in ("plum_cake", "tanghulu"):
-                    db.add(Collection(user_id=uid, type="food", key=item, unlocked_at=datetime.now(UTC)))
+        if scenarios:
+            from tests import player_profiles
+            profiles = player_profiles.prepare(scenarios)
+            codes = [row[-1] for row in profiles]
+            os.environ["E2E_PLAYERS"] = json.dumps([row[:3] for row in profiles])
+        else:
+            for i in range(4):
+                name = f"browser-{i}"
+                codes.append(manage_invite("issue", name))
+                with SessionLocal.begin() as db:
+                    uid = db.scalar(select(User.id).where(User.username == name))
+                    db.add(GhostPet(user_id=uid, level=4 + i % 2))
+                    db.add(FlowerBox(user_id=uid, snow=2, ink=1))
+                    db.add(ShopItem(user_id=uid, item_code="plum", item_type="ingredient", owned=1))
+                    for item in ("plum_bonsai", "wooden_table", "bookshelf"):
+                        db.add(ShopItem(user_id=uid, item_code=item, item_type="furniture", owned=1))
+                    for item in ("plum_cake", "tanghulu"):
+                        db.add(Collection(user_id=uid, type="food", key=item, unlocked_at=datetime.now(UTC)))
 
         api_port = str(port())
         target = f"http://127.0.0.1:{api_port}"
@@ -118,9 +127,12 @@ def run():
         server(stack, [node, "node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1",
                        "--port", web_port, "--strictPort", *preview_args], FRONTEND, origin)
         subprocess.run(
-            [node, "tests/browser.mjs"], cwd=FRONTEND, check=True, timeout=600,
+            [node, "tests/browser.mjs"], cwd=FRONTEND, check=True, timeout=1200 if scenarios else 600,
             env={**os.environ, "E2E_ORIGIN": origin, "E2E_CODES": ",".join(codes)},
         )
+        if scenarios:
+            player_profiles.verify(profiles)
+            return
         with SessionLocal() as db:
             owners = db.scalars(select(PlayerFeedback.user_id)).all()
             if len(owners) != 4 or len(set(owners)) != 4:

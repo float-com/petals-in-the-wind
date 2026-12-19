@@ -1,4 +1,4 @@
-import { useRetryRead } from './useConnection'
+import { useReconnect } from './useConnection'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorMessage, request, type Character, type OutfitId } from './api'
 import type { Language } from './copy'
@@ -97,33 +97,45 @@ export interface RewardResult {
 
 export function useLocalizedData<T>(path: string, revision?: unknown, seed?: T) {
   const { language } = useLanguage()
-  const [value, setValue] = useState<{ data: T; language: Language } | undefined>(seed ? { data: seed, language } : undefined)
+  type Snapshot = { data: T; language: Language; version: number }
+  const [value, setValue] = useState<Snapshot | undefined>(seed ? { data: seed, language, version: 0 } : undefined)
+  const generation = useRef(0)
   const initial = useRef({ seed, language })
   const [failure, setFailure] = useState<{ error: unknown; language: Language }>()
   const [version, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion(current => current + 1), [])
 
-  useRetryRead(!!failure, refresh)
+  useReconnect(refresh)
   useEffect(() => {
     if (initial.current.seed && language === initial.current.language && !version) return
     initial.current.seed = undefined
+    const forRead = ++generation.current
     const controller = new AbortController()
     request<T>(path, { language, signal: controller.signal })
       .then(data => {
-        if (controller.signal.aborted) return
-        setValue({ data, language })
+        if (controller.signal.aborted || generation.current !== forRead) return
+        setValue({ data, language, version })
         setFailure(undefined)
       })
       .catch(error => {
-        if (!controller.signal.aborted) setFailure({ error, language })
+        if (!controller.signal.aborted && generation.current === forRead) setFailure({ error, language })
       })
     return () => controller.abort()
   }, [path, language, version, revision])
 
+  const readAtRender = generation.current
   return {
     data: value?.language === language ? value.data : undefined,
     lastData: value?.data,
-    replace: (data: T) => setValue(current => current?.language === language ? { data, language } : current),
+    syncing: value?.version !== version,
+    replace(data: T) {
+      // A completed write is newer than any read already under way.
+      if (generation.current === readAtRender) {
+        generation.current++
+        setValue({ data, language, version })
+        setFailure(undefined)
+      } else refresh()
+    },
     error: failure?.language === language ? errorMessage(failure.error, language) : '',
     refresh,
   }

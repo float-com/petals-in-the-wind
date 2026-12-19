@@ -63,10 +63,11 @@ export function useConnection() {
   return { lost, checking, restored, check }
 }
 
-export function useRetryRead(failed: boolean, refresh: () => void) {
+// A lost write can commit even if the preceding read succeeded. Revalidate
+// visible snapshots after a health check, without replaying the action.
+export function useReconnect(refresh: () => void) {
   useEffect(() => {
-    if (!failed) return
     window.addEventListener(reconnected, refresh)
     return () => window.removeEventListener(reconnected, refresh)
-  }, [failed, refresh])
+  }, [refresh])
 }

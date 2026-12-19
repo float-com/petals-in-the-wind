@@ -62,6 +62,7 @@ interface ArcadeCopy {
   questClaiming: string
   questClaimed: string
   questInProgress: string
+  questGo: string
 }
 
 export const arcadeCopy: Record<Language, ArcadeCopy> = {
@@ -118,7 +119,7 @@ export const arcadeCopy: Record<Language, ArcadeCopy> = {
     questClaim: 'Claim reward',
     questClaiming: 'Claiming…',
     questClaimed: 'Claimed',
-    questInProgress: 'In progress',
+    questInProgress: 'In progress', questGo: 'Go to task',
   },
   zh: {
     title: '小游戏',
@@ -173,6 +174,6 @@ export const arcadeCopy: Record<Language, ArcadeCopy> = {
     questClaim: '领取奖励',
     questClaiming: '领取中…',
     questClaimed: '已领取',
-    questInProgress: '进行中',
+    questInProgress: '进行中', questGo: '去完成',
   },
 }

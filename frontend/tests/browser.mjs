@@ -13,7 +13,8 @@ const { version } = require('../package.json')
 const origin = process.env.E2E_ORIGIN
 const codes = process.env.E2E_CODES?.split(',')
 assert.match(origin || '', /^http:\/\/127\.0\.0\.1:\d+$/)
-assert.equal(new Set(codes).size, 4)
+const players = process.env.E2E_SCENARIOS ? JSON.parse(process.env.E2E_PLAYERS) : null
+assert.equal(new Set(codes).size, players?.length ?? 4)
 const executablePath = process.env.E2E_CHROME || [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/usr/bin/chromium', '/usr/bin/google-chrome',
@@ -81,7 +82,7 @@ async function layout(page, lang, route) {
     return {
       wrapped: rows.size > 1, path: location.pathname, lang: root.lang, title: document.querySelector('main h1').innerText,
       overflow: Math.max(root.scrollWidth, document.body.scrollWidth) - root.clientWidth, overlap,
-      errors: visible('.inline-error,.connection-banner,[role="alert"]').map(el => el.innerText),
+      errors: visible('.inline-error,.connection-banner:not([data-state=restored]),[role="alert"]').map(el => el.innerText),
     }
   })
   assert.match(state.title, lang === 'zh' ? /[\u4e00-\u9fff]/ : /[a-zA-Z]/)
@@ -975,12 +976,18 @@ const coverage = process.env.E2E_COVERAGE_DIR
   : null
 const browser = await chromium.launch({ headless: true, executablePath })
 try {
-  let index = 0
-  for (const viewport of [{ width: 1366, height: 830 }, { width: 390, height: 844 }]) {
-    for (const lang of ['en', 'zh']) await check(browser, viewport, lang, codes[index++])
+  if (players) {
+    const { journeys } = await import('./players.mjs')
+    await journeys(browser, players, codes, { origin, capture, coverage, openPage, layout, monitor, issues })
+    coverage?.report()
+  } else {
+    let index = 0
+    for (const viewport of [{ width: 1366, height: 830 }, { width: 390, height: 844 }]) {
+      for (const lang of ['en', 'zh']) await check(browser, viewport, lang, codes[index++])
+    }
+    coverage?.report(['Room.tsx', 'Games.tsx', 'Album.tsx'])
   }
   assert.deepEqual(issues, [])
-  coverage?.report(['Room.tsx', 'Games.tsx', 'Album.tsx'])
 } finally {
   if (issues.length) console.error(issues)
   await browser.close()

@@ -5,6 +5,7 @@ import type { GameControls } from './App'
 import { type Character, errorMessage, request } from './api'
 import type { Language } from './copy'
 import type { QuestsToday } from './gamesQuests'
+import { questLinks } from './questLinks'
 import { arcadeCopy } from './gamesQuestsCopy'
 import { useLanguage } from './i18n'
 import './games-quests.css'
@@ -97,7 +98,7 @@ export default function Quests({ game }: { game: GameControls }) {
           <span>{text.questSummary(number(complete), number(today.quests.length))}</span>
         </header>
         {today.quests.map(quest => (
-          <article className={'surface quest-row' + (quest.claimed ? ' quest-row-claimed' : '')} key={quest.code}>
+          <article className={'surface quest-row' + (quest.claimed ? ' quest-row-claimed' : '')} key={quest.code} data-quest={quest.code}>
             <span className="arcade-emblem" aria-hidden="true">{quest.claimed ? <Check size={23} /> : <Gift size={23} />}</span>
             <div className="quest-detail">
               <h2>{quest.title}</h2>
@@ -107,7 +108,16 @@ export default function Quests({ game }: { game: GameControls }) {
               </div>
             </div>
             <span className="quest-reward" aria-label={copy.common.coinAmount(number(quest.reward), quest.reward === 1)}><Coins size={17} aria-hidden="true" />+{number(quest.reward)}</span>
-            <button type="button" className={quest.completed && !quest.claimed ? 'primary-button' : 'secondary-button'} disabled={quest.claimed || !quest.completed || !!claiming || !!game.pending} onClick={() => void claim(quest.code)}>{quest.claimed ? text.questClaimed : claiming === quest.code ? text.questClaiming : quest.completed ? text.questClaim : text.questInProgress}</button>
+            {quest.claimed ? <span className="quest-claimed"><Check size={16} aria-hidden="true"/>{text.questClaimed}</span>
+              : quest.completed
+                ? <button type="button" className="primary-button" disabled={!!claiming || !!game.pending} onClick={() => void claim(quest.code)}>
+                  {claiming === quest.code ? text.questClaiming : text.questClaim}
+                </button>
+                : questLinks[quest.code]
+                  ? <Link className="quest-next secondary-button" to={questLinks[quest.code]} aria-label={text.questGo + ' · ' + quest.title}>
+                    {text.questGo}<ChevronRight size={15} aria-hidden="true"/>
+                  </Link>
+                  : <span>{text.questInProgress}</span>}
           </article>
         ))}
       </section>}

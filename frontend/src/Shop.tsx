@@ -17,21 +17,21 @@ const categories = [
   { id: 'furniture', Icon: Armchair },
 ] as const
 
-export default function Shop({ game }: { game: GameControls }) {
+export default function Shop({ game, offline }: { game: GameControls; offline: boolean }) {
   const { copy, language, number } = useLanguage()
   const text = expansionCopy[language]
   const shop = text.shop
   const { gardenUI } = useV2()
-  const { data, error, refresh } = useLocalizedData<ShopCatalog>('/shop')
+  const { data, error, refresh, syncing } = useLocalizedData<ShopCatalog>('/shop')
 
+  const blocked = !!game.pending || offline || syncing || !!error
   const [lastReceipt, setLastReceipt] = useState<{ code: string; before: number }>()
 
   async function transact(action: 'buy' | 'use', code: string, before: number) {
+    if (blocked) return
+    setLastReceipt({ code, before })
     const result = await game.mutateWithResult<{ character: Character }>('/shop/' + action, { code, request_id: requestId() })
-    if (result) {
-      setLastReceipt({ code, before })
-      refresh()
-    }
+    if (result) refresh()
   }
 
   const relatedLink: Partial<Record<ItemType, { url: string; label: string }>> = {
@@ -58,7 +58,8 @@ export default function Shop({ game }: { game: GameControls }) {
             </div>
             <div className="feature-grid">
               {data.items.filter(item => item.item_type === id && (item.price > 0 || id === 'furniture')).map(item => {
-                const updated = lastReceipt?.code === item.code && item.owned !== lastReceipt.before
+                const uncertain = lastReceipt?.code === item.code && (offline || syncing || !!error)
+                const updated = !uncertain && lastReceipt?.code === item.code && item.owned !== lastReceipt.before
                 const furnitureOwned = id === 'furniture' && item.owned > 0
                 const affordable = !!game.character && game.character.coins >= item.price
                 const price = copy.common.coinAmount(number(item.price), item.price === 1)
@@ -75,15 +76,15 @@ export default function Shop({ game }: { game: GameControls }) {
                         : <span className="shop-price" title={price}><Coins size={15} aria-hidden="true" />{number(item.price)}</span>}
                     </div>
                     <p className="feature-description">{item.description}</p>
-                    <p className="shop-owned" data-updated={updated} aria-live="polite" aria-atomic="true">
+                    <p className="shop-owned" aria-busy={syncing} data-updated={updated} aria-live="polite" aria-atomic="true">
                       {updated && <Check size={16} strokeWidth={3} aria-hidden="true" />}
-                      {shop.owned(number(item.owned))}
+                      {uncertain ? offline || error ? shop.unconfirmed : shop.checking : shop.owned(number(item.owned))}
                     </p>
                     <div className="shop-card-actions">
-                      <button type="button" className="primary-button" disabled={!!game.pending || furnitureOwned || !affordable} onClick={() => void transact('buy', item.code, item.owned)}>
+                      <button type="button" className="primary-button" disabled={blocked || furnitureOwned || !affordable} onClick={() => void transact('buy', item.code, item.owned)}>
                         {furnitureOwned ? shop.bought : affordable ? shop.buy(price) : shop.unaffordable}
                       </button>
-                      {id === 'gift' && item.owned > 0 && <button type="button" className="secondary-button" disabled={!!game.pending} onClick={() => void transact('use', item.code, item.owned)}>{shop.gift}</button>}
+                      {id === 'gift' && item.owned > 0 && <button type="button" className="secondary-button" disabled={blocked} onClick={() => void transact('use', item.code, item.owned)}>{shop.gift}</button>}
                     </div>
                   </article>
                 )

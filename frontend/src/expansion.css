@@ -3,7 +3,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
-@media (min-width: 990px) { .shop-section .feature-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 990px) { .shop-section .feature-grid:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .feature-card { padding: 19px; }
 .feature-card h2, .feature-card h3 { color: var(--ink); font-size: 18px; font-weight: 800; }
 .feature-description { color: var(--soft-ink); font-size: 14px; line-height: 1.55; }
@@ -20,8 +20,17 @@
 }
 .shop-section-heading a, .room-tray a { color: var(--berry); font-size: 13px; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 .shop-card { display: flex; flex-direction: column; gap: 9px; }
-.shop-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.shop-price { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 8px; background: var(--gold-wash); color: var(--honey-ink); font-size: 13px; font-weight: 800; }
+@supports (grid-template-rows: subgrid) {
+  .shop-card { display: grid; grid-row: span 5; grid-template-rows: subgrid; }
+  .shop-card .shop-owned { justify-self: start; }
+}
+.shop-card-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-content: space-between; align-items: flex-start; gap: 6px 8px; container-type: inline-size; }
+.shop-card-heading h3 { flex: 1 1 80px; text-wrap: balance; }
+.shop-price { flex-shrink: 0; white-space: nowrap; font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border-radius: 8px; background: var(--gold-wash); color: var(--honey-ink); font-size: 13px; font-weight: 800; }
+@container (max-width: 178px) {
+  .shop-card-heading h3 { flex-basis: 100%; }
+  .shop-card-heading .shop-price { font-size: 12px; }
+}
 .shop-owned {
   display: inline-flex;
   gap: 5px;
@@ -68,7 +77,8 @@
 .room-tray-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; font-size: 13px; }
 .room-tray h2 { display: inline-flex; gap: 7px; align-items: center; color: var(--ink); font-size: 17px; font-weight: 800; }
 .room-tray h2 svg { color: var(--berry); }
-.room-tray .tray-close { padding: 4px; min-height: 0; }
+.room-tray .tray-close { padding: 8px; min-width: 44px; min-height: 44px; }
+.room-tray-items .secondary-button { min-height: 44px; }
 .room-tray-items { display: flex; gap: 7px; flex-wrap: wrap; }
 .stock-count { color: var(--faint); }
 

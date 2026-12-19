@@ -17,7 +17,7 @@ export interface GameControls {
   character: Character | null
   pending: string | null
   mutate: (path: string, payload?: unknown) => Promise<Character | null>
-  mutateWithResult: <T extends { character: Character }>(path: string, payload?: unknown) => Promise<T | null>
+  mutateWithResult: <T extends { character: Character }>(path: string, payload?: unknown, feedback?: 'inline') => Promise<T | null>
   accept: (character: Character, language: Language) => void
   cooldown: (action: keyof Character['cooldowns']) => number
 }
@@ -197,8 +197,9 @@ export function usePlayerState({ saveScope, isActive, shortcut }: Player, inRoom
     return runMutation<Character>(path, payload, next => next)
   }
 
-  function mutateWithResult<T extends { character: Character }>(path: string, payload?: unknown) {
-    return runMutation<T>(path, payload, next => next.character)
+  function mutateWithResult<T extends { character: Character }>(path: string, payload?: unknown, feedback?: 'inline') {
+    return runMutation<T>(path, payload, next =>
+      feedback === 'inline' ? { ...next.character, message: null } : next.character)
   }
 
   const elapsed = Math.max(0, Math.floor((now - updated) / 1000))

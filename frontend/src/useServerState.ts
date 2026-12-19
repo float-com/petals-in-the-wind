@@ -1,5 +1,5 @@
-import { useRetryRead } from './useConnection'
-import { useEffect, useRef, useState } from 'react'
+import { useReconnect } from './useConnection'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { request, errorMessage } from './api'
 import { useLanguage } from './i18n'
 
@@ -17,7 +17,8 @@ export function useServerState<T>(path: string, date?: string, seed?: T) {
     setReceived(Date.now())
     setError('')
   }
-  useRetryRead(!!error, () => setReload(value => value + 1))
+  const refresh = useCallback(() => setReload(value => value + 1), [])
+  useReconnect(refresh)
   useEffect(() => {
     if (initial.current.seed && initial.current.date === date && initial.current.language === language && !reload) return
     initial.current.seed = undefined
@@ -28,7 +29,7 @@ export function useServerState<T>(path: string, date?: string, seed?: T) {
       .catch(error => { if (!controller.signal.aborted && id === version.current) setError(errorMessage(error, language)) })
     return () => controller.abort()
   }, [path, date, language, reload])
-  return { data, sync, error, received, refresh: () => setReload(value => value + 1) }
+  return { data, sync, error, received, refresh }
 }
 
 export function useSeconds(received: number, seconds = 0) {

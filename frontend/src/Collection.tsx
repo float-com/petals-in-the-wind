@@ -41,7 +41,7 @@ function StampBook({ group, data, game, update, target, select }: {
 
   async function claim() {
     select(current.target)
-    const next = await game.mutateWithResult<Claim>('/collection/claim', { group, target: current.target })
+    const next = await game.mutateWithResult<Claim>('/collection/claim', { group, target: current.target }, 'inline')
     if (next) {
       update(next.collection)
       if (next.granted) play('award')

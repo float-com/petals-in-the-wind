@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { post, request } from './api'
 import type { GameControls } from './App'
 import type { Language } from './copy'
@@ -6,6 +6,7 @@ import { comboAt, nextHand, type GameAllowance, type GameResult, type GameRound,
 import type { Difficulty, RhythmRound } from './lanternPlay'
 import { useLanguage } from './i18n'
 import type { PlumRound } from './mergePlay'
+import { useReconnect } from './useConnection'
 import { requestId } from './requestId'
 import { useSound } from './Sound'
 import { canHit, recoverHits, storeHits } from './timedRound'
@@ -29,6 +30,8 @@ export function useArcade(game: GameControls) {
   const [available, setAvailable] = useState<{ games: GameAllowance[]; measured: number } | null>(null)
   const [commandNotice, setCommandNotice] = useState(false)
   const [refresh, setRefresh] = useState(0)
+  const recheck = useCallback(() => setRefresh(value => value + 1), [])
+  useReconnect(recheck)
   const [starting, setStarting] = useState<GameType | null>(null)
   const [phase, setPhase] = useState<Phase | null>(null)
   const [series, setSeries] = useState<Series>()
@@ -181,7 +184,7 @@ export function useArcade(game: GameControls) {
     } finally {
       locked.current = false
       setAvailable(null)
-      setRefresh(value => value + 1)
+      recheck()
     }
   }
 
@@ -215,7 +218,7 @@ export function useArcade(game: GameControls) {
 
   function retry() {
     setLoadError(null)
-    setRefresh(value => value + 1)
+    recheck()
   }
 
   return {

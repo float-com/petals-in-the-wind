@@ -118,6 +118,8 @@ Visit [Our memories](http://localhost:5173/diary#memories) to make a bilingual P
 
 **Browser regression suite.** Run `npm ci` and `npm run build` in `frontend`. Create an empty database named `petals_e2e` on an isolated PostgreSQL instance. Set `TEST_E2E_URL` to its `postgresql+psycopg` URL with a loopback IP. Set `E2E_CHROME` to an installed Chrome or Chromium executable if needed. From `backend` run `python tests/browser_check.py` with the backend dependencies installed. The suite starts two loopback servers, uses a disposable schema and album, and removes them on exit. Screenshots are off by default. To review them, set `E2E_SCREENSHOTS=1` and clean up `.venv/tmp/check-*.png` afterwards.
 
+**Player journeys.** With the same disposable database, set `E2E_SCENARIOS=all` and run `python tests/browser_check.py` again. You can also select `arrival`, `collector` or `mobile`. Leave the variable unset for the full 14-page suite. [Save fixtures](backend/tests/player_profiles.py) and [browser actions](frontend/tests/players.mjs) cover ten independent saves. Beginners start from scratch. Collectors start one outfit and two achievements short, with 200 chat entries. The two mobile runs emulate touch and a 370 ms delay in Chrome, discard selected responses after the server commits, go offline and reconnect. Each player signs out, returns and checks the saved state. These are simulations, with no physical handset or external service required.
+
 ### 3.6.0 · Promises, poetry and the calendar
 
 Make a promise in the room and return after at least 30 minutes away. Chat has verse and riddle challenges and a bilingual poetry book. Click the weather for tomorrow’s forecast or the season for ornaments and gifts. Hang a red lantern and tap it between 18:00 and 05:59 for a daily fortune. If disconnected, stay on the page and check your progress before retrying the last furniture edit.
@@ -468,6 +470,8 @@ npm run dev
 从[我们的回忆](http://localhost:5173/diary#memories)选一段已解锁的故事，配上打油诗和照片，导出双语 PNG。阿飘 4 级学会提灯，5 级学会衔花瓣。好友模式下，`GET /api/blessings` 返回匿名双语祝福及可选片段。`POST /api/blessings` 传 32 位小写十六进制 `request_id` 和列表里的 `motif`、`wish`。只允许使用预设短句组合。
 
 **浏览器回归。** 在 `frontend` 运行 `npm ci` 和 `npm run build`。在隔离的 PostgreSQL 实例建空库 `petals_e2e`，把 `TEST_E2E_URL` 设为带本机回环 IP 的 `postgresql+psycopg` 连接串。必要时用 `E2E_CHROME` 指定已安装的 Chrome 或 Chromium。装好后端依赖后在 `backend` 运行 `python tests/browser_check.py`。测试启动两个本机服务，结束时清理临时数据库模式和相册。默认不写截图。需要目检时设置 `E2E_SCREENSHOTS=1`，检查后清理 `.venv/tmp/check-*.png`。
+
+**玩家剧本。** 沿用上述隔离库，设置 `E2E_SCENARIOS=all` 后再次运行 `python tests/browser_check.py`。也可以单选 `arrival`、`collector` 或 `mobile`。取消设置后恢复 14 页全站回归。[测试存档](backend/tests/player_profiles.py)和[浏览器操作](frontend/tests/players.mjs)覆盖十份独立存档。新手从零开始，收集玩家已有 200 条聊天记录，距离集齐还差一套衣服和两枚成就。两次手机测试由 Chrome 模拟触控与 370 毫秒网络延迟，在服务端提交后丢弃指定回执，再验证断网重连。每位玩家都会退出、重新登录并核对存档。无需实体手机或外部服务。
 
 ### 3.6.0 · 下次见、随身诗集与节令簿
 

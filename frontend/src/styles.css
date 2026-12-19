@@ -35,6 +35,7 @@ body {
 button, a { -webkit-tap-highlight-color: transparent; }
 button { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+#checkin:target:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (forced-colors: active) {
   :focus-visible { outline-color: Highlight; }
 }
@@ -237,7 +238,30 @@ progress::-moz-progress-bar { background: var(--berry); border-radius: 10px; }
 }
 .secondary-button:disabled, .primary-button:disabled { opacity: .57; }
 .connection-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: var(--berry); background: var(--rose-wash); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 18px; font-size: 13px; }
-.connection-banner button { text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.connection-banner[data-state="lost"] {
+  position: sticky;
+  top: max(8px, env(safe-area-inset-top));
+  z-index: 9;
+  border-color: var(--rose-line);
+  box-shadow: 0 5px 18px #62394317;
+}
+.connection-banner[data-state="restored"] { background: var(--sage-wash); color: var(--sage-ink); }
+.connection-banner span { flex: 1 1 220px; }
+.connection-banner button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--paper);
+  border: 1px solid var(--strong-rim);
+  border-radius: 12px;
+  font-weight: 700;
+}
+@media (max-width: 490px) {
+  .connection-banner { gap: 7px; }
+  .connection-banner button { width: 100%; }
+}
 .toast {
   position: fixed;
   z-index: 10;
@@ -256,7 +280,7 @@ progress::-moz-progress-bar { background: var(--berry); border-radius: 10px; }
   font-size: 14px;
 }
 .toast-error { color: var(--berry); background: var(--rose-wash); }
-.toast button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; }
+.toast button { display: grid; place-items: center; margin: -7px -7px -7px 0; width: 42px; height: 42px; border-radius: 7px; flex-shrink: 0; }
 .toast button:hover { background: var(--rose-wash); }
 .award-dialog { width: min(calc(100% - 32px), 345px); margin: auto; padding: 0; text-align: center; color: var(--ink); box-shadow: 0 15px 50px #4a283a56; }
 /* The journal, poetry, promise, season and wish sheets share the same paper edge. */

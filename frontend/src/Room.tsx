@@ -1,3 +1,4 @@
+import { useQuestTarget } from './useQuestTarget'
 import { requestId } from './requestId'
 import { useEffect, useRef, useState } from 'react'
 import { Armchair, BookOpen, CalendarHeart, ChevronRight, CloudRain, Coffee, Gift, Image, Mail, MapPin, Sparkles } from 'lucide-react'
@@ -77,6 +78,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const extra = expansionCopy[language].room
   const { hash } = useLocation()
   const compact = hash === '#mini'
+  useQuestTarget(hash !== '#event' || !!event || !!eventError)
   const { character, pending } = game
   const companion = useCompanion(character, language, game.isActive, bootstrap?.life)
   const tea = teaCopy[language]
@@ -213,10 +215,14 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
     if (shortcut.id === 'study' && shortcut.take()) startStudy()
     if (shortcut.id === 'feed' && choosingFood && snacks.current && shortcut.take()) {
       life.interrupt()
-      snacks.current.focus({ preventScroll: true })
-      snacks.current.scrollIntoView({ block: 'center', behavior: 'instant' })
     }
   }, [shortcut, compact, pending, layout.pending, havingTea, choosingFood])
+
+  useEffect(() => {
+    if (!choosingFood || !snacks.current) return
+    snacks.current.focus({ preventScroll: true })
+    snacks.current.scrollIntoView({ block: 'center', behavior: 'instant' })
+  }, [choosingFood])
 
   function startTea() {
     setPerformance(undefined)
@@ -261,7 +267,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   }
 
   async function interact(action: Action) {
-    if (action === 'feed' && availableFood.length && !choosingFood) {
+    if (action === 'feed' && !choosingFood && (!catalog.data || catalog.error || availableFood.length)) {
       setChoosingFood(true)
       return
     }
@@ -421,7 +427,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           {character && !decorating && <PoseRibbon outfit={character.outfit} active={performance?.id} perform={perform} />}
 
           <CarePanel game={game} snacks={snacks} choosingFood={choosingFood} closeFood={() => setChoosingFood(false)}
-            availableFood={availableFood} hasCatalog={!!catalog.data} error={catalog.error}
+            availableFood={availableFood} hasCatalog={!!catalog.data} error={catalog.error} retry={catalog.refresh}
             interact={interact} feedPurchasedFood={feedPurchasedFood}/>
         </div>
 
@@ -438,7 +444,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
       </div>
 
       {!compact && (event || eventError) && (
-        <section ref={eventCard} className="event-card surface" aria-labelledby="event-heading">
+        <section ref={eventCard} tabIndex={-1} id="event" className="event-card surface" aria-labelledby="event-heading">
           <span className="event-icon"><Gift size={23} aria-hidden="true" /></span>
           <div className="event-body">
             <h2 id="event-heading">{event?.title || room.event}</h2>

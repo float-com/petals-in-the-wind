@@ -24,12 +24,13 @@ interface Props {
   availableFood: ShopItem[]
   hasCatalog: boolean
   error?: string
+  retry: () => void
   interact: (action: Action) => Promise<void>
   feedPurchasedFood: (code: string) => Promise<void>
 }
 
 export function CarePanel({
-  game, snacks, choosingFood, closeFood, availableFood, hasCatalog, error, interact, feedPurchasedFood,
+  game, snacks, choosingFood, closeFood, availableFood, hasCatalog, error, retry, interact, feedPurchasedFood,
 }: Props) {
   const { character, pending, cooldown } = game
   const { copy, language, number } = useLanguage()
@@ -38,7 +39,7 @@ export function CarePanel({
   const feedBlocked = !character || !!pending || cooldown('feed') > 0
 
   return <>
-    <section className="interaction-section" aria-labelledby="interaction-heading">
+    <section id="care" tabIndex={-1} className="interaction-section" aria-labelledby="interaction-heading">
       <div className="section-heading"><h2 id="interaction-heading"><Sparkles size={20} aria-hidden="true" /> {room.interactions}</h2></div>
       <div className="action-grid">
         {actions.map(({ id, tone }) => {
@@ -47,7 +48,7 @@ export function CarePanel({
           const content = <>
             <span className="action-icon"><RoomSticker action={id} /></span>
             <span className="action-info"><strong>{label}</strong><small>{note}</small></span>
-            {id === 'feed' && !seconds && !availableFood.length && <span className="action-cost" title={copy.common.coinAmount(number(10), false)}><Coins size={13} aria-hidden="true" /> {number(10)}</span>}
+            {id === 'feed' && hasCatalog && !error && !seconds && !availableFood.length && <span className="action-cost" title={copy.common.coinAmount(number(10), false)}><Coins size={13} aria-hidden="true" /> {number(10)}</span>}
             {seconds > 0 && <span className="action-timer" aria-label={room.cooldown(number(seconds), seconds === 1)}>{copy.common.secondsShort(number(seconds))}</span>}
           </>
           return id === 'chat'
@@ -64,7 +65,8 @@ export function CarePanel({
         <h2 id="snack-heading"><Apple size={20} aria-hidden="true" />{extra.feedTitle}</h2>
         <button type="button" className="secondary-button tray-close" aria-label={copy.common.dismiss} onClick={() => closeFood()}><X size={18} /></button>
       </div>
-      {error && <p className="inline-error" role="alert">{error}</p>}
+      {error && <p className="inline-error" role="alert">{error} <button className="secondary-button" onClick={retry}>{copy.common.retry}</button></p>}
+      {!hasCatalog && !error && <p role="status">{expansionCopy[language].shop.checking}</p>}
       {hasCatalog && !availableFood.length && <p>{extra.noFood} <Link to="/shop">{extra.visitShop}</Link></p>}
       <div className="room-tray-items">
         <button type="button" className="secondary-button" disabled={feedBlocked || !character || character.coins < 10} onClick={() => void interact('feed')}>

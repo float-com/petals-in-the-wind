@@ -328,7 +328,13 @@
   padding: 16px;
 }
 
-.quest-row-claimed { filter: saturate(.25); color: var(--soft-ink); }
+.quest-row-claimed {
+  background: linear-gradient(100deg, var(--sage-wash), var(--paper) 60%);
+}
+.quest-row .primary-button, .quest-row .quest-next { min-height: 44px; font-size: 13px; }
+.quest-next { display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.quest-claimed { display: inline-flex; align-items: center; gap: 5px; color: var(--sage-ink); font-weight: 750; font-size: 13px; }
+.quest-row-claimed .quest-progress-rail > div { background: var(--sage-ink); }
 .quest-row .arcade-emblem { width: 42px; height: 42px; border-radius: 13px; }
 .quest-row h2 { font-size: 17px; margin-bottom: 7px; }
 .quest-detail-progress { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--soft-ink); }
@@ -355,7 +361,7 @@
   .arcade-rewards { gap: 8px; }
   .arcade-rewards > div { min-width: 60px; }
   .quest-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px; }
-  .quest-row > button { grid-column: 2 / -1; justify-self: start; }
+  .quest-row > :last-child { grid-column: 2 / -1; justify-self: start; }
   .quest-row h2 { font-size: 15px; }
 }
 

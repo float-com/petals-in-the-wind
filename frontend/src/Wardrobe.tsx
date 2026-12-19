@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Check, Coins, Image, LockKeyhole, Play, Shirt, X } from 'lucide-react'
-import { type Background, type Outfit, errorMessage, request } from './api'
+import { type Background, type Outfit } from './api'
 import type { GameControls } from './App'
 import { CharacterArt, usePresentedPose } from './art/CharacterArt'
 import { PoseRibbon } from './RoomMovement'
 import type { RoomAction } from './roomActions'
-import { outfitArt, outfitCollages } from './expansion'
+import { outfitArt, outfitCollages, useLocalizedData } from './expansion'
 import { expansionCopy } from './expansionCopy'
-import type { Language } from './copy'
+import { useQuestTarget } from './useQuestTarget'
 import { useLanguage } from './i18n'
 import './wardrobe.css'
 
@@ -32,27 +33,13 @@ function OutfitPortrait({ outfit }: { outfit: Outfit }) {
 export default function Wardrobe({ game }: { game: GameControls }) {
   const { copy, language, number } = useLanguage()
   const wardrobe = copy.wardrobe
-  const [loaded, setLoaded] = useState<{ catalog: Catalog; language: Language } | null>(null)
-  const [failure, setFailure] = useState<{ error: unknown; language: Language } | null>(null)
-  const [catalogRevision, setCatalogRevision] = useState(0)
-  const catalog = loaded?.language === language ? loaded.catalog : null
-  const error = failure?.language === language ? errorMessage(failure.error, language) : ''
+  const { data: catalog, error, replace, refresh } = useLocalizedData<Catalog>('/outfits')
+  const showBackgrounds = useLocation().hash === '#backgrounds'
+  useQuestTarget(!!catalog)
   const { character, pending } = game
   const dialog = useRef<HTMLDialogElement>(null)
   const [preview, setPreview] = useState<Outfit>()
   const [action, setAction] = useState<RoomAction>()
-
-  useEffect(() => {
-    const controller = new AbortController()
-    request<Catalog>('/outfits', { signal: controller.signal, language })
-      .then(value => {
-        if (controller.signal.aborted) return
-        setLoaded({ catalog: value, language })
-        setFailure(null)
-      })
-      .catch(error => { if (!controller.signal.aborted) setFailure({ error, language }) })
-    return () => controller.abort()
-  }, [language, catalogRevision])
 
   async function chooseOutfit(outfit: Outfit) {
     if (outfit.owned) {
@@ -60,19 +47,16 @@ export default function Wardrobe({ game }: { game: GameControls }) {
       return
     }
     const next = await game.mutate('/outfits/unlock', { outfit: outfit.id })
-    if (next) {
-      setLoaded(current => current && ({
-        ...current,
-        catalog: { ...current.catalog, outfits: current.catalog.outfits.map(item => item.id === outfit.id ? { ...item, owned: true } : item) },
-      }))
-      setCatalogRevision(revision => revision + 1)
-    }
+    if (next && catalog) replace({
+      ...catalog,
+      outfits: catalog.outfits.map(item => item.id === outfit.id ? { ...item, owned: true } : item),
+    })
   }
 
   return (
     <>
       <div className="room-heading"><div><h1>{wardrobe.title}</h1><p>{wardrobe.subtitle}</p></div></div>
-      {error && <p className="inline-error" role="alert">{error}</p>}
+      {error && <p className="inline-error" role="alert">{error} <button type="button" onClick={refresh}>{copy.common.retry}</button></p>}
       {!catalog && !error && <p role="status">{wardrobe.loading}</p>}
       {catalog && <>
         <section aria-labelledby="outfits-heading">
@@ -105,14 +89,15 @@ export default function Wardrobe({ game }: { game: GameControls }) {
             })}
           </div>
         </section>
-        <section className="wardrobe-backgrounds" aria-labelledby="backgrounds-heading">
+        <section id="backgrounds" tabIndex={-1} className="wardrobe-backgrounds" aria-labelledby="backgrounds-heading">
           <div className="section-heading"><h2 id="backgrounds-heading"><Image size={20} aria-hidden="true" /> {wardrobe.backgrounds}</h2></div>
           <div className="background-grid">
             {catalog.backgrounds.map(background => {
               const selected = character?.background === background.id
               return (
                 <article className="surface background-card" key={background.id}>
-                  <img src={'/art/cottage/' + background.id + '.webp'} alt="" loading="lazy" decoding="async" />
+                  <img src={'/art/cottage/' + background.id + '.webp'} alt=""
+                    loading={showBackgrounds ? 'eager' : 'lazy'} decoding="async" />
                   <div className="catalog-content">
                     <h3>{background.name}</h3>
                     <p>{background.description}</p>

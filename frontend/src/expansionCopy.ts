@@ -14,7 +14,7 @@ export const expansionCopy = {
       narrator: 'You',
     },
     shop: {
-      title: 'Little Shop',
+      title: 'Little Shop', checking: 'Checking bag…', unconfirmed: 'Bag not yet verified',
       subtitle: 'Pick up treats, gifts, and a few things for the room.',
       categories: { food: 'Food', gift: 'Gifts', furniture: 'Furniture' },
       owned: (n: string) => `In your bag: ${n}`,
@@ -70,6 +70,7 @@ export const expansionCopy = {
       narrator: '你',
     },
     shop: {
+      checking: '正在核对背包…', unconfirmed: '背包数量待核对',
       title: '商店',
       subtitle: '给小胡桃带点吃的、送份礼物，再给房间添几件摆设。',
       categories: { food: '食物', gift: '礼物', furniture: '家具' },

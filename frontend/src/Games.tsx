@@ -9,6 +9,7 @@ import MergeBoard, { MergeArt, MergeResult } from './MergeBoard'
 import MemoryBoard from './MemoryBoard'
 import { arcadeCopy } from './gamesQuestsCopy'
 import { useLanguage } from './i18n'
+import { useQuestTarget } from './useQuestTarget'
 import { useArcade } from './useArcade'
 import './games-quests.css'
 
@@ -23,6 +24,7 @@ export default function Games({ game }: { game: GameControls }) {
     active, allowed, available, commandNotice, inProgress, loadError, now, phase, roundError, series, starting,
     choose, dismissNotice, exit, hit, nextMove, retry, settle, start, toggleSeries,
   } = useArcade(game)
+  useQuestTarget(!!available)
   function shortTime(seconds: number) {
     const zero = number(0)
     return number(Math.floor(seconds / 60)).padStart(2, zero) + ':' + number(seconds % 60).padStart(2, zero)
@@ -135,7 +137,7 @@ export default function Games({ game }: { game: GameControls }) {
         {games.filter(id => !inProgress || (id !== 'rhythm' && id !== 'merge')).map(id => {
           const Icon = gameIcons[id]
           const { allowance, wait } = allowed(id)
-          return <article key={id} className={'surface arcade-card arcade-' + id}>
+          return <article key={id} tabIndex={-1} id={'game-' + id} className={'surface arcade-card arcade-' + id}>
             {id === 'rhythm' ? <LanternArt/> : id === 'merge' ? <MergeArt/> : <span className="arcade-emblem" aria-hidden="true"><Icon size={27} /></span>}
             <h2>{text.games[id].name}</h2>
             <p>{text.games[id].rules}</p>

@@ -3,13 +3,13 @@ export const reconnected = 'hutao:reconnected'
 
 export const networkWords = {
   zh: {
-    offline: '连接中断。请先留在本页，连接恢复后核对进度，再重试未保存的操作。',
+    offline: '连接中断。请留在本页，等恢复后核对进度再操作。',
     checking: '正在检查连接…', check: '检查连接',
-    saved: '连接已恢复。请核对进度，未确认的操作仍需手动重试。',
+    saved: '连接已恢复。请核对进度，只重试未保存的操作。',
     retry: '重试上次摆放', discard: '放弃这次调整',
   },
   en: {
-    offline: 'Connection lost. Stay on this page. Check your progress before retrying unsaved changes.',
+    offline: 'Connection lost. Stay here and check your progress before trying again.',
     checking: 'Checking connection…', check: 'Check connection',
     saved: 'Back online. Check your progress and retry any missing changes.',
     retry: 'Retry last placement', discard: 'Discard change',

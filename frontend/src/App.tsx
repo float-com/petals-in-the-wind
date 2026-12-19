@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react'
 import { BookOpen, BookOpenText, CalendarCheck, ClipboardList, Coins, Gamepad2, House, LogOut, Menu, MessageCircle, Shirt, Store, X } from 'lucide-react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { errorMessage } from './api'
+import { errorMessage, RequestError } from './api'
 import { AchievementBadge } from './art/AchievementBadge'
 import { languageLabels } from './copy'
 import { LanguageProvider, useLanguage } from './i18n'
@@ -80,7 +80,6 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   const [navigationLocation, setNavigationLocation] = useState<string>()
   const menuButton = useRef<HTMLButtonElement>(null)
   const navigationOpen = navigationLocation === location.key
-  useEffect(() => setNavigationLocation(undefined), [location.key])
   const inRoom = pathname === '/'
   const compact = inRoom && location.hash === '#mini'
   const commands = useCommandMenu(() => setNavigationLocation(undefined), () => menuButton.current?.focus())
@@ -89,6 +88,23 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
     notice, setNotice, awards, setAwards,
   } = usePlayerState({ saveScope, isActive, shortcut: commands.shortcut }, inRoom)
   const { character, pending, mutate } = game
+  const checkIn = inRoom && location.hash === '#checkin' && !!character && !character.signed_in_today
+  const focusedCheckIn = useRef<string>()
+  useEffect(() => {
+    focusedCheckIn.current = undefined
+    setNavigationLocation(checkIn && menuButton.current?.getClientRects().length ? location.key : undefined)
+  }, [location.key, checkIn])
+  useEffect(() => {
+    // The mobile button is hidden until React has committed the open menu.
+    if (!checkIn || focusedCheckIn.current === location.key || pending) return
+    if (menuButton.current?.getClientRects().length && !navigationOpen) return
+    const target = document.getElementById('checkin')
+    if (!target) return
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    focusedCheckIn.current = location.key
+  }, [location.key, checkIn, navigationOpen, pending])
+  useEffect(() => { setNotice(null) }, [pathname, setNotice])
   const awardDialog = useRef<HTMLDialogElement>(null)
   const { hasAwards } = game
   useEffect(() => {
@@ -108,6 +124,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   const signedIn = character?.signed_in_today
   const noticeText = notice && ('error' in notice ? errorMessage(notice.error, language) : notice.language === language ? notice.message : '')
   const isErrorNotice = !!notice && 'error' in notice
+  const networkNotice = isErrorNotice && notice.error instanceof RequestError && notice.error.key === 'connection'
 
   return (
     <>
@@ -162,7 +179,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
               <LightingTrigger/>
               <MiniLink/>
               <SoundControls compact />
-              <button className="signin-button" type="button" disabled={signedIn || !!pending || !character} onClick={() => void mutate('/character/signin')} title={character?.streak ? copy.header.streak(number(character.streak), character.streak === 1) : copy.header.daily}>
+              <button id="checkin" className="signin-button" type="button" disabled={signedIn || !!pending || !character} onClick={() => void mutate('/character/signin')} title={character?.streak ? copy.header.streak(number(character.streak), character.streak === 1) : copy.header.daily}>
                 <CalendarCheck size={17} aria-hidden="true" />
                 <span>{signedIn ? copy.header.checkedIn : copy.header.checkIn}</span>
               </button>
@@ -185,7 +202,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
 
       <main id="game-main" tabIndex={-1} className={compact ? 'page-shell page-shell--nook' : inRoom ? 'page-shell page-shell--room' : 'page-shell'}>
         {connection.lost ? (
-          <div className="connection-banner" role="status">
+          <div className="connection-banner" role="status" data-state="lost">
             <span>{network.offline}</span>
             <button type="button" disabled={connection.checking} onClick={connection.check}>
               {connection.checking ? network.checking : network.check}
@@ -196,7 +213,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
             <span>{errorMessage(loadError.error, language)}</span>
             <button type="button" disabled={loading} onClick={() => void reload()}>{copy.common.retry}</button>
           </div>
-        ) : connection.restored && <p role="status" className="connection-banner">{network.saved}</p>}
+        ) : connection.restored && <p role="status" className="connection-banner" data-state="restored">{network.saved}</p>}
         <Suspense fallback={<p className="empty-state" role="status">{language === 'zh' ? '稍等一下，马上就好…' : 'Just a moment…'}</p>}>
           <Routes>
             <Route path="/" element={!character || !bootstrap ? <p className="empty-state" role="status">{language === 'zh' ? '正在沏茶…' : 'Steeping tea…'}</p> : <Room bootstrap={bootstrap} game={game} event={dailyEvent?.language === language ? dailyEvent.event : null} eventError={eventError?.language === language ? errorMessage(eventError.error, language) : ''} reloadEvent={loadEvent} />} />
@@ -204,7 +221,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
             <Route path="/games" element={<Games game={game} />} />
             <Route path="/quests" element={<Quests game={game} />} />
             <Route path="/story" element={<Story game={game} />} />
-            <Route path="/shop" element={<Shop game={game} />} />
+            <Route path="/shop" element={<Shop game={game} offline={connection.lost} />} />
             <Route path="/wardrobe" element={<Wardrobe game={game} />} />
             <Route path="/diary" element={<Diary today={character?.game_date} />} />
             <Route path="/outing" element={<OutingPage game={game}/>} />
@@ -223,7 +240,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
         <span>{copy.brand}<span className="footer-star" aria-hidden="true"> ✦</span></span>
       </footer>}
 
-      {noticeText && <div className={isErrorNotice ? 'toast toast-error' : 'toast'} role={isErrorNotice ? 'alert' : 'status'}>{noticeText}<button type="button" aria-label={copy.common.dismiss} onClick={() => setNotice(null)}><X size={16} /></button></div>}
+      {noticeText && !networkNotice && <div className={isErrorNotice ? 'toast toast-error' : 'toast'} role={isErrorNotice ? 'alert' : 'status'}>{noticeText}<button type="button" aria-label={copy.common.dismiss} onClick={() => setNotice(null)}><X size={16} /></button></div>}
       {hasAwards && <dialog ref={awardDialog} className="award-dialog surface" role="alertdialog"
         aria-labelledby="award-heading" onCancel={() => setAwards([])} onClick={event => {
           if (event.target === event.currentTarget) setAwards([])

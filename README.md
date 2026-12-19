@@ -72,7 +72,13 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0011` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0012` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+
+### 3.7.0 · Keepsakes and the wishing branch
+
+Visit [Our memories](http://localhost:5173/diary#memories) to make a bilingual PNG from an unlocked story, verse and photo. Wisp learns to carry a lantern at level 4 and petals at level 5. In invite mode, `GET /api/blessings` lists anonymous bilingual wishes. Submit one with `POST /api/blessings` using a 32-character lowercase hex `request_id` and a `motif` and `wish` from the list. Only the preset combinations are accepted.
+
+**Browser regression suite.** Run `npm ci` and `npm run build` in `frontend`. Create an empty database named `petals_e2e` on an isolated PostgreSQL instance. Set `TEST_E2E_URL` to its `postgresql+psycopg` URL with a loopback IP. Set `E2E_CHROME` to an installed Chrome or Chromium executable if needed. From `backend` run `python tests/browser_check.py` with the backend dependencies installed. The suite starts two loopback servers, uses a disposable schema and album, and removes them on exit. Screenshots are off by default. To review them, set `E2E_SCREENSHOTS=1` and clean up `.venv/tmp/check-*.png` afterwards.
 
 ### 3.6.0 · Promises, poetry and the calendar
 
@@ -107,7 +113,7 @@ The room loads first. Other pages and poses load on demand. See the [archived PN
 
 The [server setup](compose.production.yaml) uses an independent database, invite-only access and HTTPS. From the repository root, copy [the configuration template](.env.production.example) to `.env.production`, set the hostname and two distinct passwords, then follow the [server guide](deploy/README.md). The template binds to loopback. The startup command is `docker compose --env-file .env.production -f compose.production.yaml up -d --build --wait`. Keep local development on the original Compose file.
 
-PostgreSQL backups run daily at 04:00 Beijing time. The default retention period is 14 days in `./var/backups` on the host. The same tar archive includes synchronized photos and a checksum manifest. Keep any unsynced browser originals. Run `docker compose --env-file .env.production -f compose.production.yaml exec -T backend python -m app.feedback --limit 20` to review reports privately.
+PostgreSQL backups run daily at 04:00 Beijing time. The default retention period is 14 days in `./var/backups` on the host. The same tar archive includes synchronized photos and a checksum manifest. Keep any unsynced browser originals. Run `docker compose --env-file .env.production -f compose.production.yaml exec -T backend python -m app.feedback --limit 20` to review reports privately. Replace `app.feedback --limit 20` with `app.diagnostics --lang en` to review active days, daily and 7/30-day activity, feedback counts and album health. Add `--format csv` for category totals without identifiers or messages.
 
 ### Local friends beta
 
@@ -358,7 +364,13 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0011` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0012` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 3.7.0 · 梅花诗笺与好友寄语
+
+从[我们的回忆](http://localhost:5173/diary#memories)选一段已解锁的故事，配上打油诗和照片，导出双语 PNG。阿飘 4 级学会提灯，5 级学会衔花瓣。好友模式下，`GET /api/blessings` 返回匿名双语祝福及可选片段。`POST /api/blessings` 传 32 位小写十六进制 `request_id` 和列表里的 `motif`、`wish`。只允许使用预设短句组合。
+
+**浏览器回归。** 在 `frontend` 运行 `npm ci` 和 `npm run build`。在隔离的 PostgreSQL 实例建空库 `petals_e2e`，把 `TEST_E2E_URL` 设为带本机回环 IP 的 `postgresql+psycopg` 连接串。必要时用 `E2E_CHROME` 指定已安装的 Chrome 或 Chromium。装好后端依赖后在 `backend` 运行 `python tests/browser_check.py`。测试启动两个本机服务，结束时清理临时数据库模式和相册。默认不写截图。需要目检时设置 `E2E_SCREENSHOTS=1`，检查后清理 `.venv/tmp/check-*.png`。
 
 ### 3.6.0 · 下次见、随身诗集与节令簿
 
@@ -393,7 +405,7 @@ npm run dev
 
 [服务器配置](compose.production.yaml)使用独立数据库、访问码和 HTTPS。准备上线时，在项目根目录复制[配置示例](.env.production.example)为 `.env.production`，填写主机名和两个不同的密码，按[服务器手册](deploy/README.md)检查后运行 `docker compose --env-file .env.production -f compose.production.yaml up -d --build --wait`。示例默认仅监听本机。本地开发仍用原来的 Compose 文件。
 
-PostgreSQL 每天北京时间 04:00 自动备份，默认在宿主机 `./var/backups` 保留 14 天。同一 tar 归档内包含已同步原图和校验清单，未同步照片仍需保留原浏览器数据。管理员可用 `docker compose --env-file .env.production -f compose.production.yaml exec -T backend python -m app.feedback --limit 20` 私下查看最近的反馈。
+PostgreSQL 每天北京时间 04:00 自动备份，默认在宿主机 `./var/backups` 保留 14 天。同一 tar 归档内包含已同步原图和校验清单，未同步照片仍需保留原浏览器数据。管理员可用 `docker compose --env-file .env.production -f compose.production.yaml exec -T backend python -m app.feedback --limit 20` 私下查看最近的反馈。把命令里的 `app.feedback --limit 20` 换成 `app.diagnostics` 可以只读查看活跃天数分布、今日及近 7/30 日人数、反馈分类和相册健康摘要。加 `--format csv` 仅导出分类计数，不含身份或正文。
 
 ### 本地好友内测
 

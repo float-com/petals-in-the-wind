@@ -3,6 +3,7 @@ import { Apple, Armchair, BookOpen, CalendarHeart, ChevronRight, Coffee, Coins, 
 import { roomLetter } from './letterBook'
 import { Link, useLocation } from 'react-router-dom'
 import { CloudRain } from 'lucide-react'
+import { PlumBranch } from './PlumBranch'
 import { PromisePanel, PromiseScenery } from './PromisePanel'
 import { SeasonOrnament, drawLantern } from './Seasons'
 import { BondEntry } from './CompanionBook'
@@ -93,6 +94,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const [teaSave, setTeaSave] = useState<'saving' | 'failed'>()
   const teaSaving = useRef(false)
   const offerTea = !!companion.status?.first_tea_pending && !teaSettled
+  const [ghostLevel, setGhostLevel] = useState(bootstrap?.ghost.level ?? 1)
   const [ghostName, setGhostName] = useState('')
   const catalog = useLocalizedData<ShopCatalog>('/shop', game.character)
   const availableFood = catalog.data?.items.filter(item => item.item_type === 'food' && item.owned > 0) ?? []
@@ -276,7 +278,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
     <div className="room-page" data-tea={havingTea || undefined}
       onPointerDownCapture={e => { if (!havingTea) takeControl(e.target) }}
       onClickCapture={e => { if (!e.detail || havingTea) takeControl(e.target) }}>
-      {studying && <Study game={game} close={() => setStudying(false)} />}
+      {studying && <Study game={game} ghostLevel={ghostLevel} close={() => setStudying(false)} />}
       <section className="room-heading">
         <div>
           <h1>{room.title}<span className="heading-flower" aria-hidden="true">✦</span></h1>
@@ -328,7 +330,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           <PromiseScenery scene={cue?.promiseScene} />
           <SeasonOrnament game={game} furniture={layout.placed}/>
           <WeatherLayer a={a} scene={scene} cottage />
-          <GhostCorner seed={bootstrap?.ghost} game={game} onName={setGhostName} flight={flight}/>
+          <GhostCorner seed={bootstrap?.ghost} game={game} onName={setGhostName} flight={flight} onLevel={setGhostLevel} cue={cue}/>
           <CameraButton game={game}/>
           <div className="scene-chrome">
             <div className="scene-label"><MapPin size={14} aria-hidden="true" />{room.sceneNames[scene]}</div>
@@ -457,6 +459,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
               <div className="meter" role="progressbar" aria-label={room.stats.exp} aria-valuemin={0} aria-valuemax={100} aria-valuenow={character?.exp}><div style={{ width: (character?.exp || 0) + '%' }} /></div>
             </div>
           </section>
+          {game.saveScope && !havingTea && !decorating && <PlumBranch game={game} />}
           {companion.status && !havingTea && !decorating &&
             <PromisePanel status={companion.status} makePromise={companion.makePromise} />}
           {companion.error ? <button type="button" className="secondary-button" onClick={companion.retry}>

@@ -1,0 +1,121 @@
+"""Run from backend/ after the frontend build. Never use the application database."""
+
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from contextlib import ExitStack
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import uuid4
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, select
+from sqlalchemy.engine import make_url
+from sqlalchemy.schema import CreateSchema, DropSchema
+
+BACKEND = Path(__file__).resolve().parents[1]
+FRONTEND = BACKEND.parent / "frontend"
+
+
+def port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def server(stack, args, cwd, url):
+    proc = stack.enter_context(subprocess.Popen(
+        args, cwd=cwd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    ))
+    stack.callback(proc.terminate)
+    for _ in range(100):
+        time.sleep(0.2)
+        if proc.poll() is not None:
+            raise RuntimeError("Test server stopped before it was ready")
+        try:
+            with urllib.request.urlopen(url + "/api/health", timeout=1) as response:
+                if response.status == 200:
+                    return
+        except OSError:
+            pass
+    raise TimeoutError("Test server did not become ready")
+
+
+def run():
+    url = make_url(os.environ["TEST_E2E_URL"])
+    if (url.drivername != "postgresql+psycopg" or url.host not in {"127.0.0.1", "::1"}
+            or url.database != "petals_e2e" or url.query):
+        raise ValueError("Use a dedicated loopback PostgreSQL database named petals_e2e")
+    node = shutil.which("node")
+    if not node or not (FRONTEND / "dist/index.html").is_file():
+        raise RuntimeError("Install Node and run npm run build in frontend first")
+    schema = "browser_" + uuid4().hex
+    engine = create_engine(url, isolation_level="AUTOCOMMIT")
+    with engine.connect() as admin, ExitStack() as stack:
+        admin.execute(CreateSchema(schema))
+        stack.callback(admin.execute, DropSchema(schema, cascade=True))
+        private = url.update_query_dict({"options": "-csearch_path=" + schema})
+        photos = stack.enter_context(tempfile.TemporaryDirectory(dir=BACKEND))
+        # Exercise the real lantern flow at a local evening hour, in any time zone.
+        offset = (20 - datetime.now(UTC).hour + 12) % 24 - 12
+        os.environ.update(
+            DATABASE_URL=private.render_as_string(hide_password=False),
+            HUTAO_MODE="invite", HUTAO_COOKIE_SECURE="false", HUTAO_PHOTO_DIR=photos,
+            APP_TIMEZONE=f"Etc/GMT{-offset:+d}",
+        )
+        sys.path.insert(0, str(BACKEND))
+        from app.auth import manage_invite
+        from app.db import SessionLocal, engine as game_engine
+        from app.models import PlayerFeedback, User
+        from app.trips import GhostPet
+
+        stack.callback(game_engine.dispose)
+        with game_engine.connect() as connection:
+            if connection.exec_driver_sql("SELECT current_schema()").scalar() != schema:
+                raise RuntimeError("PostgreSQL schema isolation failed")
+        command.upgrade(Config(str(BACKEND / "alembic.ini")), "head")
+        codes = []
+        for i in range(4):
+            name = f"browser-{i}"
+            codes.append(manage_invite("issue", name))
+            with SessionLocal.begin() as db:
+                uid = db.scalar(select(User.id).where(User.username == name))
+                db.add(GhostPet(user_id=uid, level=4 + i % 2))
+
+        api_port = str(port())
+        target = f"http://127.0.0.1:{api_port}"
+        server(stack, [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1",
+                       "--port", api_port, "--no-access-log", "--log-level", "warning"], BACKEND, target)
+        os.environ["VITE_API_TARGET"] = target
+        web_port = str(port())
+        origin = f"http://127.0.0.1:{web_port}"
+        server(stack, [node, "node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1",
+                       "--port", web_port, "--strictPort"], FRONTEND, origin)
+        subprocess.run(
+            [node, "tests/browser.mjs"], cwd=FRONTEND, check=True, timeout=300,
+            env={**os.environ, "E2E_ORIGIN": origin, "E2E_CODES": ",".join(codes)},
+        )
+        with SessionLocal() as db:
+            owners = db.scalars(select(PlayerFeedback.user_id)).all()
+            if len(owners) != 4 or len(set(owners)) != 4:
+                raise AssertionError("Expected a single receipt per save")
+        cli = [sys.executable, "-X", "utf8", "-m", "app.diagnostics", "--lang", "en"]
+        report = json.loads(subprocess.check_output(cli, cwd=BACKEND))
+        if (report["activity"]["players"] != 4 or report["storage"]["verified"] != 4
+                or report["feedback"]["by_category"]["idea"] != 4):
+            raise AssertionError("Unexpected diagnostic report")
+        csv = subprocess.check_output([*cli, "--format", "csv"], cwd=BACKEND)
+        if b"idea,Suggestion,4" not in csv or b"Draw a blossom" in csv:
+            raise AssertionError("Expected only category totals")
+        print("Verified 4 separate saves, 4 photos, 4 receipts and aggregate diagnostics")
+
+
+if __name__ == "__main__":
+    run()

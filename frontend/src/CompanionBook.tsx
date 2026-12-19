@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   ArrowRight, Award, BookHeart, Check, ChevronDown, ChevronRight, CloudRain, Feather,
-  Flower2, Heart, LockKeyhole, Settings2, X,
+  Flower2, Heart, Images, LockKeyhole, Settings2, X,
 } from 'lucide-react'
 import { errorMessage, request } from './api'
 import type { LifeStatus, Memory } from './companion'
@@ -10,6 +10,7 @@ import type { Language } from './copy'
 import { useLocalizedData } from './expansion'
 import { useLanguage } from './i18n'
 import { SoundControls, useSound } from './Sound'
+import type { CardPage } from './keepsakeCard'
 import './companionBook.css'
 
 const numerals = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ']
@@ -17,7 +18,7 @@ const days = [0, 2, 4, 7, 12, 18, 24, 30]
 const kinds = [0, 1, 2, 2, 3, 3, 4, 4]
 const pictures = ['door', 'market', 'lions', 'rain', 'letter', 'promise', 'hill', 'blossom']
 const categories = ['care', 'chat', 'gift', 'cook', 'outing', 'story', 'photo']
-const pageNames = ['stages', 'moments', 'settings'] as const
+const pageNames = ['stages', 'moments', 'card', 'settings'] as const
 type Section = typeof pageNames[number]
 type Settings = Pick<LifeStatus, 'nickname' | 'autonomy' | 'greetings'>
 
@@ -32,6 +33,7 @@ function bookCopy(language: Language) {
     tabs: {
       stages: t('羁绊足迹', 'Milestones'),
       moments: t('共同经历', 'Moments'),
+      card: t('梅花诗笺', 'Cards'),
       settings: t('陪伴设置', 'Settings'),
     },
     stages: [
@@ -267,7 +269,18 @@ function Preferences({ status, words, saved }: { status: LifeStatus; words: Word
   </form>
 }
 
-export default function CompanionBook() {
+function cardPages(status: LifeStatus): CardPage[] {
+  const zh = keepsakes('zh', status.nickname || '老朋友')
+  const en = keepsakes('en', status.nickname || 'old friend')
+  const titles = { zh: bookCopy('zh').stages, en: bookCopy('en').stages }
+  return pictures.slice(0, Math.max(0, status.stage)).map((picture, index) => ({
+    image: '/art/story/' + picture + '.webp',
+    title: { zh: titles.zh[index], en: titles.en[index] },
+    lines: zh[index].map((line, i) => ({ zh: line, en: en[index][i] })),
+  }))
+}
+
+export default function CompanionBook({ Card }: { Card: ComponentType<{ pages: CardPage[]; initialPage: number }> }) {
   const { language, copy, number } = useLanguage()
   const { play } = useSound()
   const words = bookCopy(language)
@@ -281,7 +294,8 @@ export default function CompanionBook() {
   useEffect(() => {
     if (expanded) book.current?.scrollIntoView({ block: 'start' })
   }, [expanded])
-  const icons = [Flower2, BookHeart, Settings2]
+  const icons = [Flower2, BookHeart, Images, Settings2]
+  const cardStatus = status ?? life.lastData
   return <section ref={book} id="memories" className="surface companion-book" aria-labelledby="bond-heading">
     <div className="bond-cover">
       <div>
@@ -300,12 +314,14 @@ export default function CompanionBook() {
         <div role="group" aria-label={words.title}>
           {pageNames.map((key, i) => {
             const Icon = icons[i]
-            return <button key={key} onClick={() => { if (key !== section) play('page'); setSection(key) }} aria-pressed={section === key}><Icon size={16}/>{words.tabs[key]}</button>
+            return <button key={key} data-section={key} onClick={() => { if (key !== section) play('page'); setSection(key) }} aria-pressed={section === key}><Icon size={16}/>{words.tabs[key]}</button>
           })}
         </div>
         <Link to="/#rainy-night"><CloudRain size={16}/>{words.preview}</Link>
       </div>
-      {life.error ? <p role="alert" className="inline-error">{life.error} <button onClick={life.refresh}>{copy.common.retry}</button></p>
+      {life.error && <p role="alert" className="inline-error">{life.error} <button onClick={life.refresh}>{copy.common.retry}</button></p>}
+      {section === 'card' && cardStatus ? <Card pages={cardPages(cardStatus)} initialPage={page ?? cardStatus.stage - 1}/>
+        : life.error ? null
         : !status ? <p role="status">{words.loading}</p>
         : section === 'stages' ? <StagePages status={status} words={words} selected={page ?? status.stage - 1} select={index => {
           if (index !== (page ?? status.stage - 1)) play('page')

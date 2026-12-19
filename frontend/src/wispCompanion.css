@@ -1,0 +1,47 @@
+.little-wisp[data-wisp-act] { overflow: visible; }
+.wisp-tricks { display: flex; flex-wrap: wrap; gap: 7px; }
+.wisp-tricks button {
+  flex: auto;
+  min-height: 42px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid #e6c9a8;
+  color: #764246;
+  background: #fff1d4;
+  font-weight: 700;
+  font-size: 13px;
+}
+.wisp-tricks button:is([aria-pressed=true], :hover) { border-color: #bb7569; background: #ffe1d3; }
+.wisp-light { transform-origin: 16px 50px; }
+.wisp-glow { filter: blur(2px); }
+.wisp-petal { transform-origin: 50px 48px; }
+.wisp-shed { transform-origin: 75px 64px; }
+.study-window .little-wisp[data-wisp-act] { width: 14%; top: 38%; left: 65%; }
+.study .study-companion { color: #853f58; font-size: 14px; margin-top: 4px; }
+.study-window:has([data-wisp-act=lantern])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 67% 58%, #ffdd7d44, transparent 26%, #351f4529 58%, #2d22396b);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wisp-light { animation: wisp-sway 2.4s ease-in-out infinite alternate; }
+  .wisp-glow { animation: wisp-light 1.5s ease-in-out infinite alternate; }
+  .wisp-petal { animation: wisp-lift 3.6s ease-in-out infinite; }
+  .wisp-shed { animation: wisp-fall 3.6s ease-in infinite; }
+  .study-window .little-wisp[data-wisp-act] { animation: wisp-carry 3.6s ease-in-out infinite alternate; }
+}
+@keyframes wisp-carry {
+  from { transform: translate(7%, 5%) rotate(-10deg); }
+  to { transform: translate(-13%, -8%) rotate(-3deg); }
+}
+@keyframes wisp-sway { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
+@keyframes wisp-light { to { opacity: .55; } }
+@keyframes wisp-lift { 38% { transform: rotate(-13deg); } 70% { transform: rotate(8deg); } }
+@keyframes wisp-fall {
+  0%, 34% { opacity: 0; }
+  44% { opacity: 1; }
+  67% { transform: translate(12px, 12px) rotate(45deg); }
+  100% { opacity: 0; transform: translate(-2px, 35px) rotate(150deg); }
+}

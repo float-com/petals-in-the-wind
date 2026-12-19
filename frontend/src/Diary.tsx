@@ -4,6 +4,7 @@ import { type Achievement, type DiaryEntry, errorMessage, request } from './api'
 import type { Language } from './copy'
 import { useLanguage } from './i18n'
 import CompanionBook from './CompanionBook'
+import KeepsakeEditor from './KeepsakeEditor'
 
 interface Journal {
   language: Language
@@ -43,7 +44,7 @@ export default function Diary() {
   return (
     <>
       <div className="room-heading"><div><h1>{diary.title}</h1><p>{diary.subtitle}</p></div></div>
-      <CompanionBook />
+      <CompanionBook Card={KeepsakeEditor} />
       {activeJournal?.failure && <p className="inline-error" role="alert">{errorMessage(activeJournal.failure.cause, language)}</p>}
       <div className="diary-grid">
         <section aria-labelledby="diary-heading">

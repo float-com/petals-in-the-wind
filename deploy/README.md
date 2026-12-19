@@ -1,4 +1,4 @@
-# 好友内测服务器手册 · 3.3.0
+# 好友内测服务器手册 · 3.7.0
 
 [回到项目说明](../README.md) · [服务配置](../compose.production.yaml) · [环境变量模板](../.env.production.example) · [反向代理](Caddyfile)
 
@@ -64,6 +64,23 @@ hutao_friends exec -T backend python -m app.feedback --limit 20
 
 手机上打开「菜单 → 内测反馈」。管理员命令按时间从新到旧输出 JSON 行，`--limit` 支持 1 至 100。可凭反馈编号核对玩家编号、类型、版本、页面、正文和时间。反馈不自动附带聊天、截图、访问码或 URL 参数。正文按玩家提交的文字保存，避免在群里公开反馈和日志。游戏没有公开读取反馈的接口。
 
+### 只读诊断和反馈统计
+
+以下命令只需要后端容器的终端权限。第一条输出 JSON 摘要，第二条仅将反馈分类计数导出到当前目录。加 `--lang en` 可切换到英文。两种格式都不含玩家编号、昵称、反馈正文、照片路径或访问码。
+
+```sh
+hutao_friends exec -T backend python -m app.diagnostics
+hutao_friends exec -T backend python -m app.diagnostics --format csv > feedback-summary.csv
+```
+
+| 字段 | 统计范围 |
+| --- | --- |
+| `activity` | 已有角色的存档按游戏日历统计。每个玩家每天最多计一次羁绊活跃日。`player_days` 是累计人天，`players_by_active_days` 是各活跃天数区间的人数。`active_players` 给出今日、近 7 天和近 30 天的去重人数，均含今天。 |
+| `feedback` | 所有历史反馈的总数及问题、建议、其他三类计数。CSV 只导出三类的代码、译名和数量。 |
+| `storage` | 检查能否读取数据库，并在相册中按玩家和照片编号核对未删除卡片。统计可解码 WebP、缺图、损坏、孤立和读取异常，列出图片占用与磁盘可用字节。 |
+
+退出码 `0` 表示检查通过或 CSV 已输出，`1` 表示需复核图片或剩余空间不足 1 MiB，`2` 表示参数错误或无法查询数据库。新安装且没有照片时，相册目录可以尚未创建。旧卡片缺原图可能是原浏览器还未补传。命令不修复文件，也不锁住拍摄和删除操作。活跃时段出现差异可稍后复查。
+
 ## 4. 自动备份和恢复演练
 
 [备份服务](backup/backup.sh)按北京时间每天 04:00 生成一个 `.tar` 文件，内含 PostgreSQL 归档 `database.dump`、`photos/<玩家编号>/<照片编号>.webp` 和 `SHA256SUMS` 校验清单。启动后若最近一次的归档缺失，会用当前数据补做一次。失败后每分钟重试。仅成功生成后才会清理超过保留期的自动和手动归档，包括旧版 `.dump`。
@@ -104,6 +121,10 @@ hutao_friends ps
 Run the commands above from the repository root on a Linux host with Docker Compose v2. Copy the template once. Set a bare DNS hostname and distinct database passwords. The template listens on loopback by default. For a public release, point DNS at the host, set `HUTAO_BIND_ADDRESS=0.0.0.0` and allow TCP 80 and 443. Keep the backend and database private. Reuse the project name and volumes on updates.
 
 Section 2 defines the shell helper and starts the four services. Section 3 issues, rotates or revokes personal codes and lists private reports. Each Compose project owns a separate `photos` volume at `HUTAO_PHOTO_DIR=/data/photos`. Only the backend can write to it. Caddy accepts up to 2 MiB on the two photo PUT routes and the backend enforces 1 MiB per image.
+
+For a read-only JSON report run `hutao_friends exec -T backend python -m app.diagnostics --lang en`. The report groups existing saves by lifetime active days, sums player-days and counts distinct active players today and over the last 7 and 30 game days including today. It totals all feedback by category, checks database access and matches active album cards to each owner’s files. It counts verified WebPs, missing originals, invalid images, orphaned files and read errors, and reports image size and free space in bytes. Append `--format csv > feedback-summary.csv` to export only category codes, labels and counts. Neither format includes player identifiers, names, messages, file paths or codes for signing in.
+
+Exit code `0` means the checks passed or the CSV was exported. Code `1` calls for reviewing album issues or less than 1 MiB of free space. Code `2` indicates invalid arguments or an unavailable database. A new installation with no cards may have no album directory yet. Older cards may await uploads from the original browser. The scan leaves files untouched and allows concurrent changes. Check again after captures and deletions.
 
 Section 4 creates a manual archive and tests an existing archive. Daily backups run at 04:00 Beijing time, with 14 days of retention by default. Use a different `HUTAO_BACKUP_DIR` for each project. The backup process briefly blocks photo mutations while taking a snapshot. Each `.tar` contains `database.dump`, active images in `photos/` and a SHA-256 manifest. The drill checks the manifest and photo ownership using a temporary directory and database. It also accepts older database-only `.dump` files. Keep an encrypted copy off the server and retain any browser originals still awaiting upload. To recover, restore the database and the contents of `photos/` from the same bundle into a separate project with an empty photo volume. Verify both before switching.
 

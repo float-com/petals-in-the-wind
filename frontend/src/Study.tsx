@@ -5,6 +5,7 @@ import type { GameControls } from './App'
 import { useLanguage } from './i18n'
 import { CharacterArt } from './art/CharacterArt'
 import { Wisp } from './GhostCorner'
+import { readingWisp, wispText } from './wispCompanion'
 import { useSound } from './Sound'
 import { displayClock, studyWords, timeLeft, type StudyTimer } from './studyClock'
 import './study.css'
@@ -12,7 +13,7 @@ import './study.css'
 type Action = 'start' | 'pause' | 'resume' | 'stop' | 'finish'
 type Clock = { timer: StudyTimer; received: number }
 
-export function Study({ game, close }: { game: GameControls; close: () => void }) {
+export function Study({ game, close, ghostLevel = 1 }: { game: GameControls; close: () => void; ghostLevel?: number }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { language } = useLanguage()
   const { play } = useSound()
@@ -27,6 +28,7 @@ export function Study({ game, close }: { game: GameControls; close: () => void }
   const paused = timer?.state === 'paused'
   const done = timer?.state === 'finished'
   const writing = Math.floor((1500 - remaining) / 300) % 2 === 1
+  const act = readingWisp(ghostLevel, game.character?.atmosphere?.period, done || writing)
 
   async function send(action: Action) {
     if (pending.current || !game.isActive()) return
@@ -90,11 +92,12 @@ export function Study({ game, close }: { game: GameControls; close: () => void }
       <div className="study-window">
         <img src={'/art/cottage/' + (game.character?.background ?? 'hall') + '.webp'} alt="" />
         <CharacterArt className="study-actor" outfit={game.character?.outfit} action={done ? 'welcome' : writing ? 'write' : 'read'}/>
-        <Wisp />
+        <Wisp level={ghostLevel} act={act} />
       </div>
       <div className="study-clock" role="timer">{displayClock(remaining)}</div>
       <progress max={1500} value={1500 - remaining} aria-label={text.title}/>
       <p role="status">{done ? text.done : paused ? text.paused : !timer ? text.start : writing ? text.writing : text.reading}</p>
+      {act && <p className="study-companion">{wispText[language][act === 'lantern' ? 'reading' : 'bookmark']}</p>}
       <small>{done ? timer.rewarded ? text.reward : text.limit : text.rule}</small>
       {failed && <p role="alert">{errorMessage(failed.cause, language)}</p>}
       <div className="study-buttons">

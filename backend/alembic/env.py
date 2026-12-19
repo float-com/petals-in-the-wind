@@ -1,6 +1,7 @@
 from alembic import context
 from app import (  # noqa: F401  Register feature tables.
     albumstory,
+    blessings,
     focus,
     gardenwork,
     life_records,

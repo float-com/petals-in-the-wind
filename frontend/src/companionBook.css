@@ -209,7 +209,7 @@
   .bond-cover p { gap: 1px; font-size: 12px; }
   .bond-cover .bond-toggle { min-height: 36px; padding-inline: 12px; font-size: 12px; }
   .bond-bar { margin-bottom: 12px; }
-  .bond-bar > div { width: 100%; }
+  .bond-bar > div { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
   .bond-bar button { flex: 1; justify-content: center; padding-inline: 6px; font-size: 13px; }
   .bond-bar a { min-height: 32px; padding-block: 6px; font-size: 12px; }
   .bond-path { gap: 5px; }

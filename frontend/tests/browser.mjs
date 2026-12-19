@@ -1,3 +1,4 @@
+import { textContrast } from './contrast.mjs'
 // Launched by backend/tests/browser_check.py with four disposable invite saves.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -448,6 +449,21 @@ async function card(page) {
   await capture(page, 'card')
 }
 
+async function checkLighting(page) {
+  await page.goto('/')
+  await page.locator('.tea-replay').waitFor()
+  await page.locator('.lighting-trigger:visible').first().click()
+  await page.locator('.light-dialog [data-mode=candle]').click()
+  await page.locator('html[data-light=candle]').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('.mini-link:visible').click()
+  await page.locator('.nook-controls').waitFor()
+  await capture(page, 'mini')
+  await page.locator('.nook-expand').click()
+  await page.locator('.tea-replay').waitFor()
+  assert.equal((await page.evaluate(textContrast)).failures.length, 0, 'candlelight text')
+}
+
 async function receiptRetry(page) {
   const current = async () => (await (await page.request.get('/api/shop')).json())
     .items.find(item => item.code === 'seed').owned
@@ -655,6 +671,7 @@ async function check(browser, viewport, lang, code) {
   page = await context.newPage()
   page.setDefaultTimeout(12000)
   monitor(page)
+  await checkLighting(page)
   for (const route of Object.keys(pages)) {
     await page.goto(route)
     await layout(page, lang, route)

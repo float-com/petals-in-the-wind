@@ -26,15 +26,15 @@
     gap: 5px;
     min-height: 44px;
     padding: 0 10px;
-    border: 1px solid #e7cfd0;
+    border: 1px solid var(--line);
     border-radius: 12px;
-    background: #f8e9e5;
-    color: #793c54;
+    background: var(--rose-wash);
+    color: var(--berry);
     font-size: 13px;
     font-weight: 700;
   }
 
-  .mobile-menu-toggle[aria-expanded="true"] { background: #f0dce1; }
+  .mobile-menu-toggle[aria-expanded="true"] { background: var(--rose-deep); }
   .site-header .site-navigation-panel { display: none; }
   .site-header .site-navigation-panel[data-open="true"] {
     display: flex;
@@ -54,9 +54,9 @@
 
   .site-navigation-panel .life-nav--mobile {
     display: block;
-    border: 1px solid #ead8c8;
+    border: 1px solid var(--line);
     border-radius: 13px;
-    background: #fcf1e3;
+    background: var(--wash);
   }
 
   .site-navigation-panel .life-nav > div { padding: 3px; overflow: visible; }

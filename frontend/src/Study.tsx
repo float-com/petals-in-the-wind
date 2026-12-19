@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Pause, Play, RotateCcw } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { BookOpen, Pause, Play, RotateCcw, Expand, PictureInPicture2 } from 'lucide-react'
 import { errorMessage, post, RequestError, type Character } from './api'
 import type { GameControls } from './App'
 import { useLanguage } from './i18n'
@@ -18,6 +19,7 @@ export function Study({ game, close, ghostLevel = 1 }: { game: GameControls; clo
   const { language } = useLanguage()
   const { play } = useSound()
   const text = studyWords[language]
+  const compact = useLocation().hash === '#mini'
   const [clock, setClock] = useState<Clock>()
   const [now, setNow] = useState(Date.now)
   const [busy, setBusy] = useState(false)
@@ -111,6 +113,10 @@ export function Study({ game, close, ghostLevel = 1 }: { game: GameControls; clo
           {done || failed || !timer ? text.close : text.stop}
         </button>
       </div>
+      <Link to={compact ? '/' : '/#mini'} className="study-view-link" replace>
+        {compact ? <Expand size={16}/> : <PictureInPicture2 size={16}/>}
+        {compact ? text.expand : text.compact}
+      </Link>
     </div>
   </dialog>
 }

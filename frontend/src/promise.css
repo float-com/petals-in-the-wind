@@ -11,11 +11,11 @@
   line-height: 1.4;
   border-radius: 15px;
   padding: 9px 14px;
-  border: 1px solid #e0c29b;
-  color: #724339;
-  background: linear-gradient(115deg, #fff0cc, #fff9ee);
+  border: 1px solid var(--gilt);
+  color: var(--strong);
+  background: linear-gradient(115deg, var(--gold-wash), var(--paper));
 }
-.promise-entry:hover { border-color: #ba7d5e; }
+.promise-entry:hover { border-color: var(--strong-rim); }
 .promise-entry strong { font-weight: 800; }
 .promise-entry > span:nth-child(2) { flex: 1; }
 .promise-mark {
@@ -23,16 +23,16 @@
   width: 34px;
   height: 34px;
   justify-content: center;
-  color: #8b4945;
-  background: #f6dcab;
+  color: var(--rose);
+  background: var(--gold-deep);
   border-radius: 50%;
 }
 .promise-sheet {
   width: min(430px, 92vw);
   padding: clamp(16px, 4vw, 26px);
-  color: #633941;
-  background: radial-gradient(ellipse at 100% 0%, #f9dfc3, transparent 40%), #fffaf0;
-  border: 2px solid #fae3c2;
+  color: var(--title);
+  background: radial-gradient(ellipse at 100% 0%, var(--wood), transparent 40%), var(--paper);
+  border: 2px solid var(--control-line);
   box-shadow: 0 18px 55px #381d3766;
   font-size: 14px;
   line-height: 1.55;
@@ -40,10 +40,10 @@
 .promise-sheet header { justify-content: space-between; margin-bottom: 12px; }
 .promise-sheet h2 {
   font: 700 22px/1.3 Georgia, "Songti SC", SimSun, serif;
-  color: #833e50;
+  color: var(--berry);
 }
 .promise-sheet header button {
-  background: #fffaf1;
+  background: var(--paper);
 }
 .promise-choices {
   margin: 14px 0;
@@ -56,29 +56,29 @@
   padding: 8px 11px;
   border-radius: 13px;
   text-align: left;
-  border: 1px solid #e5c8b3;
-  background: #fff5e6;
+  border: 1px solid var(--rim);
+  background: var(--shell);
   font-weight: 700;
   font-size: 13px;
   line-height: 1.35;
 }
 .promise-choices svg, .promise-mark svg { fill: #f9cf94; stroke: #8d4b47; }
-.promise-choices button:hover { border-color: #bd7268; }
+.promise-choices button:hover { border-color: var(--strong-rim); }
 .promise-choices button[aria-pressed=true] {
-  border-color: #a4515b;
+  border-color: var(--strong-rim);
   box-shadow: inset 0 0 0 1px #a4515b;
-  background: #ffe2d6;
-  color: #79374a;
+  background: var(--wood);
+  color: var(--berry);
 }
-.promise-signed { font-weight: 800; color: #813a4e; }
+.promise-signed { font-weight: 800; color: var(--berry); }
 .promise-sheet blockquote {
   padding: 14px 16px;
   border-radius: 3px 15px 15px;
-  background: #f7e9de;
+  background: var(--wash);
   margin-block: 14px;
   text-wrap: pretty;
 }
-.promise-hint, .promise-last { font-size: 13px; color: #76554c; margin-top: 12px; }
+.promise-hint, .promise-last { font-size: 13px; color: var(--muted); margin-top: 12px; }
 .promise-sheet .primary-button { margin-top: 17px; width: 100%; }
 .promise-sketch {
   position: absolute;
@@ -86,9 +86,9 @@
   z-index: 600;
   left: 12%;
   top: 54%;
-  color: #894445;
-  border: max(2px, .55cqw) solid #fff5db;
-  background: #ffe3ba;
+  color: var(--berry);
+  border: max(2px, .55cqw) solid var(--control-line);
+  background: var(--gold-deep);
   width: 14%;
   aspect-ratio: 1;
   overflow: hidden;
@@ -103,7 +103,7 @@
   width: 28%;
   aspect-ratio: 1.9;
 }
-.promise-sketch.sketch-rain { background: #d5e5e7; }
+.promise-sketch.sketch-rain { background: var(--sage-wash); }
 .promise-sketch :is(.lucide-cloud-rain, .lucide-feather) { padding: 14%; fill: #fff9ed; }
 @media (max-width: 370px) {
   .promise-choices { grid-template-columns: 1fr; }

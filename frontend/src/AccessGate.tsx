@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { LockKeyhole } from 'lucide-react'
 import { closeGameSession, openGameSession, request, RequestError } from './api'
+import { LightingProvider, LightingTrigger } from './Appearance'
 import { LanguageProvider, storeLanguage, useLanguage } from './i18n'
 import { languageLabels, type Language } from './copy'
 import { createInviteLanguageChoice } from './inviteLanguage'
@@ -101,9 +102,13 @@ export function AccessGate({ children }: { children: (props: GameAccess) => Reac
 
   if (state.view === 'game') {
     const { isActive, saveScope, logout } = state
-    return <LanguageProvider key={state.sessionVersion} isSessionActive={isActive} saveScope={saveScope} inviteLanguage={state.inviteLanguage}>{children({ isActive, saveScope, logout })}</LanguageProvider>
+    return <LanguageProvider key={state.sessionVersion} isSessionActive={isActive} saveScope={saveScope} inviteLanguage={state.inviteLanguage}>
+      <LightingProvider>{children({ isActive, saveScope, logout })}</LightingProvider>
+    </LanguageProvider>
   }
-  return <LanguageProvider localOnly rememberLocal><AccessPanel state={state} run={run} selectLanguage={languageChoice.select} /></LanguageProvider>
+  return <LanguageProvider localOnly rememberLocal>
+    <LightingProvider><AccessPanel state={state} run={run} selectLanguage={languageChoice.select} /></LightingProvider>
+  </LanguageProvider>
 }
 
 const invitationCopy = {
@@ -143,6 +148,7 @@ function AccessPanel({ state, run, selectLanguage }: {
       <section className="surface access-card" aria-labelledby="access-heading">
         <div className="access-card-top">
           <span className="access-emblem"><LockKeyhole size={22} aria-hidden="true" /></span>
+          <LightingTrigger />
           <button className="language-switch" type="button" aria-label={copy.header.switchLanguage}
             onClick={() => {
               const nextLanguage = language === 'en' ? 'zh' : 'en'

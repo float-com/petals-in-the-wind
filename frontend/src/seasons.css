@@ -12,40 +12,40 @@
 .room-furniture.is-editing ~ .season-ornament { visibility:hidden }
 .almanac-labels button, .season-secret button, .season-gift {
   padding:5px 8px; border-radius:13px; display:inline-flex; align-items:center; gap:4px;
-  font-weight:700; color:#823f4e; background:#fbe8d9; min-height:32px;
+  font-weight:700; color:var(--berry); background:var(--wash); min-height:32px;
 }
-.almanac-labels button:hover, .season-secret button:hover, .season-gift:hover { background:#f7d5c6 }
-.season-gift { background:#ffe19e; font-size:.83rem }
+.almanac-labels button:hover, .season-secret button:hover, .season-gift:hover { background:var(--wood) }
+.season-gift { background:var(--gold-deep); font-size:.83rem }
 .season-secret {
   display:flex; align-items:center; flex-wrap:wrap; gap:8px;
-  background:linear-gradient(115deg,#ffefd4,#f9dfde);
-  color:#703846; padding:12px 14px; border:1px solid #edc5ae; border-radius:16px; width:100%; font-size:14px;
+  background:linear-gradient(115deg,var(--gold-wash),var(--rose-wash));
+  color:var(--berry); padding:12px 14px; border:1px solid var(--rim); border-radius:16px; width:100%; font-size:14px;
 }
 .season-secret div { flex:1 1 190px }
-.season-secret button { background:#fff7ed }
+.season-secret button { background:var(--shell) }
 .season-dialog {
-  width:min(530px,94vw); padding:0 20px 20px; background:#fffbf0; color:#663a39; box-shadow:0 16px 55px #4721354a;
-  border:2px solid #eccaa8; font-size:14px; line-height:1.6;
+  width:min(530px,94vw); padding:0 20px 20px; background:var(--paper); color:var(--strong); box-shadow:0 16px 55px #4721354a;
+  border:2px solid var(--rim); font-size:14px; line-height:1.6;
 }
-.season-dialog header { display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:1; padding:13px 0 8px; background:#fffbf0 }
+.season-dialog header { display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:1; padding:13px 0 8px; background:var(--paper) }
 .season-dialog header button { padding:10px }
 .season-dialog h2 { font:700 22px/1.3 var(--display) }
 .season-dialog p { margin:9px 0 }
 .season-dialog :is(.primary-button,.secondary-button) { max-width:100%; white-space:normal }
-.season-slip { padding:18px 16px; background:#fff0cc; border:3px double #bd7744; border-radius:70px 70px 14px 14px / 30px 30px 14px 14px; text-align:center }
-.season-slip strong { color:#973946; font-size:21px }
-.season-slip b { color:#923845 }
+.season-slip { padding:18px 16px; background:var(--gold-wash); border:3px double var(--strong-rim); border-radius:70px 70px 14px 14px / 30px 30px 14px 14px; text-align:center }
+.season-slip strong { color:var(--rose); font-size:21px }
+.season-slip b { color:var(--berry) }
 .season-items,.season-days { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
 .season-items { grid-template-columns:repeat(4,minmax(0,1fr)); margin:10px 0 18px }
-.season-items button { display:flex; flex-direction:column; align-items:center; border:1px solid #ddbc9a; border-radius:14px; background:#fff3de; padding:8px 4px; font-size:13px }
-.season-items button[aria-pressed=true] { background:#f8dcc5; border:2px solid #ad4d55; padding:7px 3px }
-.season-items button:disabled { opacity:1; background:#eee9e0; color:#624f43 }
+.season-items button { display:flex; flex-direction:column; align-items:center; border:1px solid var(--gilt); border-radius:14px; background:var(--wash); padding:8px 4px; font-size:13px }
+.season-items button[aria-pressed=true] { background:var(--wood); border:2px solid var(--strong-rim); padding:7px 3px }
+.season-items button:disabled { opacity:1; background:var(--rose-wash); color:var(--strong) }
 .season-items button:disabled svg { filter:grayscale(.8); opacity:.7 }
 .season-items svg { width:52px; max-width:100% }
 .season-items small { margin-top:auto }
-.season-days li { border-top:1px dashed #dec0a7; padding:6px 2px; font-size:13px; overflow-wrap:anywhere }
-.season-days li[aria-current] { background:#fbe0c9; font-weight:700 }
-.season-days time { font-variant-numeric:tabular-nums; color:#963743; margin-right:6px }
+.season-days li { border-top:1px dashed var(--rim); padding:6px 2px; font-size:13px; overflow-wrap:anywhere }
+.season-days li[aria-current] { background:var(--wood); font-weight:700 }
+.season-days time { font-variant-numeric:tabular-nums; color:var(--rose); margin-right:6px }
 @media(max-width:450px) {
   .season-dialog { padding-inline:14px }
   .season-items { grid-template-columns:repeat(2,minmax(0,1fr)) }

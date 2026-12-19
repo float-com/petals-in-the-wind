@@ -3,7 +3,7 @@
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  background: radial-gradient(ellipse at top, #f5dfe4, #fcf6ec 76%);
+  background: radial-gradient(ellipse at top, var(--rose-wash), var(--shell) 76%);
 }
 
 .access-card {
@@ -26,22 +26,22 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  color: #873d5b;
-  background: #f6e1e8;
+  color: var(--berry);
+  background: var(--rose-wash);
 }
 
-.access-brand { color: #873d5b; font-weight: 700; }
+.access-brand { color: var(--berry); font-weight: 700; }
 .access-card h1 { margin: 4px 0 12px; font-size: clamp(24px, 6vw, 34px); font-weight: 750; }
 .access-form { display: grid; gap: 10px; }
 .access-form label { margin-top: 6px; font-weight: 650; }
 .access-form input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #b592a1;
+  border: 1px solid var(--strong-rim);
   border-radius: 8px;
-  background: #fff;
+  background: var(--tile);
   font-size: 16px;
 }
 .access-card .primary-button { justify-content: center; min-height: 42px; margin-top: 6px; }
-.access-error { color: #922a41; }
+.access-error { color: var(--berry); }
 .header-tools .access-logout { min-width: 38px; justify-content: center; padding-inline: 7px; }

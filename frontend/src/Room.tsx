@@ -19,6 +19,7 @@ import { TeaPanel } from './TeaPanel'
 import type { GameControls } from './App'
 import { CharacterArt, usePresentedPose, type CharacterPose } from './art/CharacterArt'
 import { warmOutfit } from './art/poseDecode'
+import { MiniControls, MiniHeading } from './MiniRoom'
 import { Study } from './Study'
 import { studyWords } from './studyClock'
 import { useSound } from './Sound'
@@ -91,6 +92,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   const room = copy.room
   const extra = expansionCopy[language].room
   const { hash } = useLocation()
+  const compact = hash === '#mini'
   const { character, pending, cooldown } = game
   const companion = useCompanion(character, language, game.isActive, bootstrap?.life)
   const tea = teaCopy[language]
@@ -176,6 +178,10 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
   }
 
   useEffect(() => {
+    if (compact) {
+      setDecorating(false)
+      setChoosingFood(false)
+    }
     if (hash === '#decorate') setDecorating(true)
     if (hash === '#snacks') setChoosingFood(true)
   }, [hash])
@@ -205,6 +211,12 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
     walk.stop()
     setReaction(current => ({ pose: 'idle', sequence: current.sequence + 1 }))
     setPerformance({ id })
+  }
+
+  function startStudy() {
+    life.interrupt()
+    walk.stop()
+    setStudying(true)
   }
 
   function startTea() {
@@ -289,7 +301,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
         if (complete) setStudyDay(a?.day)
         setStudying(false)
       }} />}
-      <section className="room-heading">
+      {compact ? <MiniHeading/> : <section className="room-heading">
         <div>
           <h1>{room.title}<span className="heading-flower" aria-hidden="true">✦</span></h1>
           <p>{a ? pack.time[a.period][dayIndex % 5] : room.welcome}</p>
@@ -297,7 +309,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
         {character && <time className="room-date" dateTime={character.game_date}>{date(character.game_date)}</time>}
         <div className="room-heading-tools">
           <button type="button" className="rain-link study-open" disabled={decorating || !!pending || choosingFood}
-            onClick={() => { life.interrupt(); walk.stop(); setStudying(true) }}>
+            onClick={startStudy}>
             <BookOpen size={16} aria-hidden="true"/>{studyWords[language].open}
           </button>
           <Link to="/#rainy-night" className="rain-link" replace preventScrollReset><CloudRain size={16} />{sceneCopy[language].preview}</Link>
@@ -311,10 +323,10 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
             <ChevronRight size={15} aria-hidden="true" />
           </button>}
         </div>
-      </section>
+      </section>}
 
       <div className="room-grid">
-        <Almanac game={game} />
+        {!compact && <Almanac game={game} />}
         <section ref={sceneElement} className={'room-scene cottage stage-' + scene + (hugging ? ' is-hugging' : '')}
           data-framed={!!(layout.wall?.left || layout.wall?.right) || undefined}
           data-scene={scene} data-period={a?.period} data-portrait-wisp={portraitWisp || undefined}
@@ -327,7 +339,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           <WalkFloor walk={walk} disabled={decorating || !character} />
           <RoomFurniture scope={game.saveScope} duet={cue?.duet} lampLit={cue?.lampLit} layout={layout} decorating={decorating} savedCake={cue?.savedCake} activeCode={station?.code}
             onReact={code => {
-              if (code === 'tea_table' && offerTea && !teaSave) {
+              if (!compact && code === 'tea_table' && offerTea && !teaSave) {
                 if (!havingTea) startTea()
                 return
               }
@@ -342,7 +354,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           <SeasonOrnament reserved={layout.bouquet?.table} game={game} furniture={layout.placed}/>
           <WeatherLayer a={a} scene={scene} cottage />
           <GhostCorner seed={bootstrap?.ghost} game={game} onName={setGhostName} flight={flight} onLevel={setGhostLevel} cue={cue}/>
-          <CameraButton game={game} onSynced={layout.refresh}/>
+          {!compact && <><CameraButton game={game} onSynced={layout.refresh}/>
           <div className="scene-chrome">
             <div className="scene-label"><MapPin size={14} aria-hidden="true" /><span className="wide-label">{room.sceneNames[scene]}</span><span className="short-label">{room.shortScenes[scene]}</span></div>
             <button type="button" className="scene-decorate" aria-label={decorating ? extra.done : extra.decorate} aria-expanded={decorating} aria-controls={decorating ? 'decorate' : undefined} onClick={() => setDecorating(value => !value)}>
@@ -350,7 +362,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
               <span className="wide-label">{decorating ? extra.done : extra.decorate}</span>
               <span className="short-label">{decorating ? extra.doneShort : extra.decorate}</span>
             </button>
-          </div>
+          </div></>}
           {cue?.title && <div className="tale-caption"><Sparkles size={13}/>{cue.title[language === 'zh' ? 0 : 1]}</div>}
           {cue?.invitation && !walk.walking && !offerTea && !decorating &&
             <RoomInvite kind={cue.invitation} key={life.frame?.serial} finish={life.next}/>}
@@ -372,7 +384,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
               </span>
             </button>
           </div>
-          {!havingTea && (question ? <LifeAnswers answer={life.answer} state={life.answerState} /> : <div className="scene-chrome scene-chrome-bottom">
+          {!havingTea && (question ? <LifeAnswers answer={life.answer} state={life.answerState} /> : !compact && <div className="scene-chrome scene-chrome-bottom">
             {!decorating && <WalkHint />}
             <Link to="/wardrobe" className="scene-wardrobe" title={room.changeBackground} aria-label={room.changeBackground}>
               <Image size={16} aria-hidden="true" /><span>{room.changeBackground}</span>
@@ -380,7 +392,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
           </div>)}
         </section>
 
-        {offerTea && !havingTea && !decorating && <section className="surface first-tea-invite" aria-label={tea.title} data-life-control>
+        {!compact && offerTea && !havingTea && !decorating && <section className="surface first-tea-invite" aria-label={tea.title} data-life-control>
           <span className="first-tea-icon"><Coffee size={20} aria-hidden="true" /></span>
           <div>
             <strong>{tea.title}</strong>
@@ -396,6 +408,7 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
         {cue?.tea && <TeaPanel scene={sceneElement} beat={cue.tea} words={words} ghost={ghostName || sceneCopy[language].ghost}
           walking={walk.walking} paused={life.teaPaused} pause={life.setTeaPaused} advance={life.advanceTea} skip={skipTea} />}
 
+        {compact ? !havingTea && <MiniControls game={game} study={startStudy} care={interact}/> : <>
         <div className="room-action-zone">
           {decorating && <DecorationPanel layout={layout} />}
           {!decorating && dialogue === 'letter' && <Link className="room-letter" to="/story?letter=6">
@@ -487,10 +500,10 @@ export default function Room({ game, bootstrap, event, eventError, reloadEvent }
             {companion.error} · {room.eventRetry}
           </button> : companion.status && <BondEntry status={companion.status} />}
           <QuestSummary game={game} />
-        </div>
+        </div></>}
       </div>
 
-      {(event || eventError) && (
+      {!compact && (event || eventError) && (
         <section ref={eventCard} className="event-card surface" aria-labelledby="event-heading">
           <span className="event-icon"><Gift size={23} aria-hidden="true" /></span>
           <div className="event-body">

@@ -8,6 +8,11 @@ import './shell-polish.css'
 import './mobile-navigation.css'
 import './room-polish.css'
 import './roomLife.css'
+import './lighting.css'
+import './nook.css'
+import { applyLight, readLighting } from './lighting'
+
+applyLight(readLighting().light)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

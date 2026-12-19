@@ -74,6 +74,12 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0017` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
 
+### 4.4.0 · Candlelight and the little nook
+
+Tap the lantern in the header or open [companion settings](http://localhost:5173/diary#memories) to choose **Warm paper**, **Candlelight** or **Room time**. Room time follows the save’s clock, with candlelight from 6 pm until 6 am. Windows in this browser share the setting.
+
+Select the small window icon in the header to open [Mini mode](http://localhost:5173/#mini). You can switch views during a study session and keep the same timer. On wider screens, use **Open in a small window** in the nook to request a 390 × 570 browser window. The browser decides where to open it and whether to allow pop-ups.
+
 ### 4.0.0 · Framed photos, window skies and bouquets
 
 Pick up to two photos in the album. Hang them by the window or on the beam. Frames move clear of the lantern. Open a frame to enlarge or remove it. Removing a frame is free, with up to 24 other changes per game day. The shutter includes the flowers, pictures and the current sky across all three cottages.
@@ -389,6 +395,12 @@ npm run dev
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
 **旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0017` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 4.4.0 · 烛光夜读与角落小屋
+
+点顶栏灯笼或进入[回忆里的陪伴设置](http://localhost:5173/diary#memories)，选择「日间暖纸」「烛光夜读」或「跟随小屋」。自动模式按存档时区每晚六点亮灯，次日清晨六点熄灯。同一浏览器里的小屋窗口会同步灯色。
+
+点顶栏小窗图标进入[迷你模式](http://localhost:5173/#mini)。自习途中也能切换，计时继续。宽屏下可在角落小屋点「另开小窗」，请求打开 390 × 570 的浏览器窗口。实际位置和弹窗权限由浏览器决定。
 
 ### 4.0.0 · 小屋相框、窗外天色与花艺台
 

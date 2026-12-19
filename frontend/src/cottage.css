@@ -50,7 +50,7 @@
 .cottage .wisp-corner:is(:hover, :focus-visible) span,
 .cottage:is(.is-hugging, [data-portrait-wisp]) .wisp-corner span { display: block; }
 .cottage:is(.is-hugging, [data-portrait-wisp]) .wisp-corner {
-  left: 92% !important;
+  left: min(92%, 100% - 32px) !important;
   top: 44% !important;
   animation: none !important;
   min-width: 49px;
@@ -130,7 +130,7 @@
   color: #fff9e8;
 }
 .room-page .cottage[data-period="late"] .actor-plane .character-dialogue {
-  color: #492538;
-  background: #fff5df;
+  color: var(--heading);
+  background: var(--gold-wash);
   box-shadow: 0 4px 16px #1e102d66;
 }

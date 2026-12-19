@@ -1,6 +1,6 @@
 .arcade-rhythm {
-  --arcade-accent: #913b35;
-  --arcade-tint: #ffe5c5;
+  --arcade-accent: var(--rust);
+  --arcade-tint: var(--gold-wash);
 }
 
 .arcade-card.arcade-rhythm {
@@ -9,7 +9,7 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0 23px;
-  background-image: radial-gradient(ellipse at 0 20%, #ffefd7, transparent 58%), linear-gradient(108deg, transparent 62%, #fae1d5);
+  background-image: radial-gradient(ellipse at 0 20%, var(--gold-wash), transparent 58%), linear-gradient(108deg, transparent 62%, var(--wood));
 }
 .arcade-rhythm .lantern-art { width: 118px; grid-row: 1 / 4; }
 .arcade-card.arcade-rhythm h2 { margin: 0; }
@@ -36,9 +36,9 @@
 .lantern-modes button { display: grid; text-align: center; gap: 3px; padding: 10px; }
 .lantern-modes small { font-size: 12px; font-weight: 500; }
 .lantern-result { display: flex; gap: 6px; flex-wrap: wrap; font-size: 13px; align-items: center; margin: 10px 0; }
-.lantern-result span { border-radius: 10px; padding: 4px 8px; color: #673730; background: #f7e3de; }
-.lantern-result [data-grade="perfect"] { background: #ffe1a6; }
-.lantern-result [data-grade="good"] { background: #daebdb; color: #26594b; }
+.lantern-result span { border-radius: 10px; padding: 4px 8px; color: var(--strong); background: var(--rose-wash); }
+.lantern-result [data-grade="perfect"] { background: var(--gold-deep); }
+.lantern-result [data-grade="good"] { background: var(--sage-wash); color: var(--sage-ink); }
 
 .lantern-band { position: relative; text-align: center; margin-inline: auto; max-width: 640px; }
 .lantern-intro .sound-level span { flex-shrink: 0; white-space: nowrap; }

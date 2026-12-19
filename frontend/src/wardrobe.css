@@ -3,7 +3,7 @@
   inset: 8px;
   display: grid;
   place-items: center;
-  border: 1px solid #fffbecbf;
+  border: 1px solid color-mix(in srgb, var(--control-line) 75%, transparent);
   border-radius: 45% 45% 12px 12px / 32% 32% 12px 12px;
   background:
     radial-gradient(ellipse 29% 5% at 50% 94%, #89482330, transparent),

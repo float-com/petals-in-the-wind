@@ -1,3 +1,4 @@
+import { LightingSettings } from './Appearance'
 import { useEffect, useRef, useState, type ComponentType, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
@@ -185,6 +186,7 @@ function Preferences({ status, words, saved }: { status: LifeStatus; words: Word
         </label>
       )}
     </fieldset>
+    <LightingSettings />
     <SoundControls />
     <div className="bond-submit">
       <button className="primary-button" disabled={!dirty || busy || length > 16}>{busy ? words.saving : words.save}</button>

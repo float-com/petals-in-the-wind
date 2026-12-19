@@ -5,15 +5,15 @@
   margin: -4px 0 14px;
   padding: 4px 9px;
   border-radius: 12px;
-  border: 1px solid #eac7a6;
-  background: linear-gradient(105deg, #ffedcb, #fff7e9);
-  color: #834539;
+  border: 1px solid var(--rim);
+  background: linear-gradient(105deg, var(--gold-wash), var(--shell));
+  color: var(--rust);
   font-size: 13px;
   line-height: 1.3;
   min-height: 36px;
 }
-.player-title:hover { border-color: #bc7c5b; }
+.player-title:hover { border-color: var(--strong-rim); }
 .player-title .player-pin { width: 34px; flex: none; aspect-ratio: 120 / 126; }
-.player-title small { display: block; color: #895d48; font-size: 11px; }
+.player-title small { display: block; color: var(--faint); font-size: 11px; }
 .player-title > svg { flex: none; }
 .player-title > svg:last-child { margin-left: auto; }

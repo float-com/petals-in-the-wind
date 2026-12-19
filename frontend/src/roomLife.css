@@ -8,21 +8,21 @@
   gap: 6px;
 }
 .room-page .rain-link {
-  border: 1px solid #d5c8d6;
-  background: #f6eff5;
-  color: #664660;
+  border: 1px solid var(--rose-line);
+  background: var(--iris-wash);
+  color: var(--muted);
   font-weight: 700;
   font-size: 13px;
   padding: 8px 12px;
   border-radius: 22px;
 }
-.room-page .rain-link:hover { background: #eaddeb; }
+.room-page .rain-link:hover { background: var(--iris-wash); }
 .room-scene:is(.is-hugging, [data-portrait-wisp]) .wisp-corner svg { display: none; }
 .room-scene:is(.is-hugging, [data-portrait-wisp]) .wisp-corner {
   top: 45%;
   padding-block: 9px;
 }
-.room-scene:is(.is-hugging, [data-portrait-wisp]) .wisp-corner span::before { content: '✦ '; color: #ba6746; }
+.room-scene:is(.is-hugging, [data-portrait-wisp]) .wisp-corner span::before { content: '✦ '; color: var(--rust); }
 .room-page .pose-tabs {
   justify-content: flex-start;
   margin-bottom: 10px;
@@ -33,10 +33,10 @@
   font-size: 13px;
   border-radius: 40px;
   padding: 8px 13px;
-  color: #79545c;
+  color: var(--faint);
 }
-.pose-tabs button:hover { background: #f9e8df; }
-.pose-tabs button[aria-pressed="true"] { background: #f2d8cd; color: #843a50; }
+.pose-tabs button:hover { background: var(--wash); }
+.pose-tabs button[aria-pressed="true"] { background: var(--wood); color: var(--berry); }
 .pose-ribbon.daily-poses { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 1020px) {
   .daily-poses button { flex-direction: column; padding: 6px 3px; font-size: 12px; gap: 4px; }
@@ -54,9 +54,9 @@
   transform: translateX(-50%);
 }
 .life-answers button, .rain-next {
-  background: #ffefd8;
-  color: #693a49;
-  border: 1px solid #d9ae99;
+  background: var(--gold-wash);
+  color: var(--title);
+  border: 1px solid var(--gilt);
   border-radius: 25px;
   min-height: 36px;
   padding: 7px 13px;
@@ -69,7 +69,7 @@
   background: #49374aeb;
   color: #ffefd8;
 }
-.life-answers button:hover, .rain-next:hover:enabled { background: #fff7eb; color: #9b3f59; }
+.life-answers button:hover, .rain-next:hover:enabled { background: var(--shell); color: var(--rose); }
 .room-page .room-grid {
   grid-template-areas: "calendar calendar" "scene side" "controls controls";
 }
@@ -91,12 +91,12 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  color: #60394a;
-  background: #fff5e6;
-  border-color: #ead2b2;
+  color: var(--title);
+  background: var(--shell);
+  border-color: var(--rim);
 }
 .first-tea-invite p { margin: 3px 0 0; font-size: .875rem; }
-.first-tea-icon { display: grid; flex: 0 0 36px; height: 36px; place-items: center; border-radius: 50%; background: #f2dfc9; }
+.first-tea-icon { display: grid; flex: 0 0 36px; height: 36px; place-items: center; border-radius: 50%; background: var(--wood); }
 .first-tea-actions { display: flex; gap: 8px; margin-inline-start: auto; }
 .first-tea-actions button { font-size: .875rem; padding: 7px 12px; min-height: 42px; }
 .tea-replay { display: inline-flex; align-items: center; gap: 6px; }
@@ -104,11 +104,11 @@
   grid-area: tea;
   min-width: 0;
   padding: 8px clamp(14px, 2vw, 24px) 15px;
-  background: linear-gradient(115deg, #fff9eb, #fff2e4);
-  color: #502f3b;
-  border: 1px solid #e5c8ab;
+  background: var(--shell);
+  color: var(--heading);
+  border: 1px solid var(--rim);
   border-radius: 21px;
-  box-shadow: inset 0 0 0 4px #fffbf377, 0 7px 17px #7141380d;
+  box-shadow: inset 0 0 0 4px var(--glint), 0 7px 17px #7141380d;
   scroll-margin-block: 12px;
 }
 .tea-heading, .tea-controls button, .tea-seal {
@@ -120,14 +120,14 @@
   justify-content: center;
   flex: 0 0 28px;
   height: 28px;
-  background: #f2dfc9;
-  color: #88444c;
+  background: var(--wood);
+  color: var(--berry);
   border-radius: 50%;
 }
-.tea-seal[data-mark] { color: #fff1cc; background: #943d52; outline: 1px solid #c08866; outline-offset: 2px; }
-.tea-heading h2 { color: #853d50; font-size: .94rem; font-weight: 750; }
-.tea-chapter { font: 600 .8rem Georgia, serif; color: #926147; white-space: nowrap; }
-.tea-skip { font-size: .82rem; color: #775762; margin-left: auto; min-height: 40px; }
+.tea-seal[data-mark] { color: #fff1cc; background: #943d52; outline: 1px solid var(--strong-rim); outline-offset: 2px; }
+.tea-heading h2 { color: var(--berry); font-size: .94rem; font-weight: 750; }
+.tea-chapter { font: 600 .8rem Georgia, serif; color: var(--honey-ink); white-space: nowrap; }
+.tea-skip { font-size: .82rem; color: var(--faint); margin-left: auto; min-height: 40px; }
 .tea-skip:hover { text-decoration: underline; }
 .tea-line {
   min-height: 3em;
@@ -148,9 +148,9 @@
   overflow-wrap: anywhere;
 }
 .tea-controls button:not(.tea-pause) {
-  border: 1px solid #dbb39d;
-  color: #793849;
-  background: #fffaf1;
+  border: 1px solid var(--gilt);
+  color: var(--berry);
+  background: var(--paper);
   box-shadow: 0 3px 7px #7141380d;
 }
 .tea-controls button.tea-next, .tea-controls button.tea-answer:first-child {
@@ -158,9 +158,9 @@
   background: #95445b;
   color: #fff8e9;
 }
-.tea-controls button:hover:enabled { color: #743544; background: #f8dfce; }
+.tea-controls button:hover:enabled { color: var(--berry); background: var(--wood); }
 .tea-controls button:disabled { opacity: .55; }
-.tea-controls .tea-pause { justify-self: start; color: #74495a; }
+.tea-controls .tea-pause { justify-self: start; color: var(--muted); }
 .tea-controls .tea-next { justify-self: end; min-width: min(100%, 135px); }
 @media (max-width: 1050px) {
   .room-page .room-heading { align-items: center; flex-wrap: wrap; gap: 8px 14px; }
@@ -312,12 +312,12 @@
   padding: 20px 25px;
   border-radius: 0 0 23px 23px;
   border: 1px solid #eac29177;
-  background: linear-gradient(105deg, #fff3dc, #f4d9c5);
+  background: linear-gradient(105deg, var(--shell), var(--wood));
   box-shadow: 0 20px 45px #130a1b40;
-  color: #4a2c39;
+  color: var(--heading);
 }
 .rain-caption { flex: 1 1 370px; }
-.rain-caption strong { font-size: 13px; color: #9c4559; justify-content: flex-start; }
+.rain-caption strong { font-size: 13px; color: var(--berry); justify-content: flex-start; }
 .rain-caption p {
   font: 500 clamp(17px, 2vw, 21px)/1.5 Georgia, "STKaiti", "KaiTi", serif;
   margin: 6px 0 0;

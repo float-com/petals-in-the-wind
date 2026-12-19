@@ -37,6 +37,7 @@ function scrapbook(language, stage, poems, photos) {
       './i18n': { useLanguage: () => ({ language, number: String, date: String, time: String }) },
       './expansion': { useLocalizedData: path => ({ data: data[path], lastData: data[path] }) },
       './Sound': { useSound: () => ({}) },
+      './Appearance': { LightingSettings: () => null },
       './keepsakeCard': cards,
       './bookCopy': bookCopy,
       './api': {},

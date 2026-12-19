@@ -8,8 +8,8 @@
   align-items: center;
   gap: 6px;
   padding: 7px 13px;
-  color: #8a343b;
-  background: #fff6da;
+  color: var(--berry);
+  background: var(--wash);
   border: 2px solid #a45043;
   box-shadow: 0 4px 0 #7e353535, 0 8px 18px #4d2c3433;
   border-radius: 18px;
@@ -33,14 +33,14 @@
   border-right: inherit;
   border-bottom: inherit;
 }
-.room-invite:hover { background: #ffe6b5; }
+.room-invite:hover { background: var(--gold-deep); }
 .room-invite-card {
   color: var(--ink);
   width: min(380px, calc(100% - 24px));
   max-height: calc(100dvh - 30px);
   margin: auto;
   padding: 14px 16px 20px;
-  background-image: radial-gradient(ellipse at 0 0, #ffe7cd, transparent 68%);
+  background-image: radial-gradient(ellipse at 0 0, var(--gold-wash), transparent 68%);
 }
 .room-invite-card::backdrop { background: #381c2a70; }
 .room-invite-card header { color: var(--berry); display: flex; align-items: center; gap: 8px; }

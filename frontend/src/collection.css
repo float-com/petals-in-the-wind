@@ -4,14 +4,14 @@
 .stamp-selection small,
 .stamp-actions,
 .stamp-actions > * { display: flex; align-items: center; gap: 6px; }
-.collection-count { color: #794456; font-variant-numeric: tabular-nums; font-weight: 700; }
+.collection-count { color: var(--berry); font-variant-numeric: tabular-nums; font-weight: 700; }
 .collection-count progress { width: 98px; height: 9px; }
 .collection-page .scrap-tabs button { min-height: 44px; justify-content: center; font-weight: 600; }
 .collection-page .scrap-tabs button small { font-variant-numeric: tabular-nums; }
-.collection-page .scrap-tabs svg { color: #aa4c31; }
+.collection-page .scrap-tabs svg { color: var(--rust); }
 .collection-page .scrap-tabs [aria-pressed=true] svg { color: #ffdc91; }
 .collection-page .scrap-card { align-self: start; }
-.collection-page .scrap-card[aria-expanded=true] { border-color: #b16177; }
+.collection-page .scrap-card[aria-expanded=true] { border-color: var(--strong-rim); }
 .collection-page .scrap-card small { display: block; margin-top: 4px; }
 
 .stamp-book {
@@ -21,10 +21,10 @@
   padding: 18px 22px;
   gap: 24px;
   margin-bottom: 19px;
-  color: #623b3c;
-  border-color: #e6c8b5;
-  background-image: radial-gradient(ellipse at 5% 100%, #f6dfc48a, transparent 65%),
-    linear-gradient(110deg, #fff9ec, #fff4e8 80%, #feeae2);
+  color: var(--strong);
+  border-color: var(--rim);
+  background-image: radial-gradient(ellipse at 5% 100%, color-mix(in srgb, var(--wood) 54%, transparent), transparent 65%),
+    linear-gradient(110deg, var(--shell), var(--shell) 80%, var(--wash));
 }
 .stamp-selection { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stamp-selection button {
@@ -40,27 +40,27 @@
   border-radius: 14px;
   border: 1px solid transparent;
 }
-.stamp-selection button:hover { background: #fff8ef; }
+.stamp-selection button:hover { background: var(--paper); }
 .stamp-selection button[aria-pressed=true] {
-  background: #fffcf4;
-  border-color: #b86859;
+  background: var(--paper);
+  border-color: var(--strong-rim);
   box-shadow: 0 3px 0 #984a4520;
 }
-.stamp-selection small { margin-top: auto; color: #755859; font-size: .8rem; }
-.stamp-selection .earned small { color: #396a55; font-weight: 700; }
+.stamp-selection small { margin-top: auto; color: var(--faint); font-size: .8rem; }
+.stamp-selection .earned small { color: var(--sage-ink); font-weight: 700; }
 .collection-stamp { width: clamp(56px, 6vw, 75px); height: auto; }
 .stamp-selection button:not(.earned) .collection-stamp { filter: grayscale(.9) sepia(.15); opacity: .72; }
 .stamp-copy {
   min-width: 0;
   overflow-wrap: anywhere;
   padding-left: 26px;
-  border-left: 1px dashed #d7a993;
+  border-left: 1px dashed var(--gilt);
 }
 .stamp-copy h2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 1.18rem; font-weight: 750; }
 .stamp-copy h2 span {
-  color: #893e4e;
+  color: var(--berry);
   font-size: .8rem;
-  border: 1px solid #cd8a81;
+  border: 1px solid var(--strong-rim);
   border-radius: 6px;
   padding: 2px 7px;
 }
@@ -68,14 +68,14 @@
 .stamp-copy q { font-family: Georgia, "STKaiti", "KaiTi", serif; font-size: 1.08rem; }
 .stamp-actions { flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; }
 .stamp-actions small { font-size: .855rem; }
-.stamp-actions a, .collection-claimed { font-weight: 700; color: #863e4d; font-size: .9rem; min-height: 44px; }
+.stamp-actions a, .collection-claimed { font-weight: 700; color: var(--berry); font-size: .9rem; min-height: 44px; }
 .stamp-actions a:hover { text-decoration: underline; }
 .stamp-actions [aria-disabled=true] { cursor: default; }
 .stamp-actions .collection-claim { min-height: 44px; }
 
 @media (max-width: 800px) {
   .stamp-book { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 12px; }
-  .stamp-copy { padding: 12px 3px 0; border: 0; border-top: 1px dashed #d7a993; }
+  .stamp-copy { padding: 12px 3px 0; border: 0; border-top: 1px dashed var(--gilt); }
   .stamp-copy p { font-size: .93rem; }
   .stamp-selection button { font-size: .86rem; }
 }

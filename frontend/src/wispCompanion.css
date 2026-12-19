@@ -5,19 +5,19 @@
   min-height: 42px;
   padding: 8px;
   border-radius: 12px;
-  border: 1px solid #e6c9a8;
-  color: #764246;
-  background: #fff1d4;
+  border: 1px solid var(--gilt);
+  color: var(--title);
+  background: var(--gold-wash);
   font-weight: 700;
   font-size: 13px;
 }
-.wisp-tricks button:is([aria-pressed=true], :hover) { border-color: #bb7569; background: #ffe1d3; }
+.wisp-tricks button:is([aria-pressed=true], :hover) { border-color: var(--strong-rim); background: var(--wood); }
 .wisp-light { transform-origin: 16px 50px; }
 .wisp-glow { filter: blur(2px); }
 .wisp-petal { transform-origin: 50px 48px; }
 .wisp-shed { transform-origin: 75px 64px; }
 .study-window .little-wisp[data-wisp-act] { width: 14%; top: 38%; left: 65%; }
-.study .study-companion { color: #853f58; font-size: 14px; margin-top: 4px; }
+.study .study-companion { color: var(--berry); font-size: 14px; margin-top: 4px; }
 .study-window:has([data-wisp-act=lantern])::after {
   content: "";
   position: absolute;

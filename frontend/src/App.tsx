@@ -13,6 +13,8 @@ import Quests from './Quests'
 import Room, { type RoomBootstrap } from './Room'
 
 import { LifeNav } from './Life'
+import { LightingTrigger, useLighting } from './Appearance'
+import { MiniLink } from './MiniRoom'
 import { SoundControls, SoundProvider, useSound } from './Sound'
 import { weatherSound } from './soundscape'
 
@@ -91,6 +93,10 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
   const [character, setCharacter] = useState<Character | null>(null)
   const [bootstrap, setBootstrap] = useState<RoomBootstrap>()
   const inRoom = pathname === '/'
+  const compact = inRoom && location.hash === '#mini'
+  const { setPeriod } = useLighting()
+  const period = character?.atmosphere.period
+  useEffect(() => { if (period) setPeriod(period) }, [period, setPeriod])
   const needsRoom = useRef(true)
   const [dailyEvent, setDailyEvent] = useState<{ event: DailyEvent; language: Language } | null>(null)
   const [eventError, setEventError] = useState<{ error: unknown; language: Language } | null>(null)
@@ -298,7 +304,7 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
         event.preventDefault()
         document.getElementById('game-main')?.focus()
       }}>{language === 'zh' ? '跳到游戏内容' : 'Skip to the game'}</a>
-      <header className="site-header" onKeyDown={event => {
+      {!compact && <><header className="site-header" onKeyDown={event => {
         if (event.key === 'Escape' && navigationOpen && menuButton.current?.getClientRects().length) {
           closeNavigation()
           menuButton.current.focus()
@@ -323,6 +329,8 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
           </NavLink>
           <div className="mobile-header-tools">
             {coinBalance}
+            <MiniLink/>
+            <LightingTrigger/>
             <button ref={menuButton} className="mobile-menu-toggle" type="button" aria-expanded={navigationOpen} aria-controls="site-navigation-panel" onClick={() => setNavigationLocation(navigationOpen ? undefined : location.key)}>
               {navigationOpen ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}
               {menuLabel}
@@ -340,6 +348,8 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
             <LifeNav mobile onNavigate={closeNavigation} />
             <div className="header-tools">
               {coinBalance}
+              <LightingTrigger/>
+              <MiniLink/>
               <SoundControls compact />
               <button className="signin-button" type="button" disabled={signedIn || !!pending || !character} onClick={() => void mutate('/character/signin')} title={character?.streak ? copy.header.streak(number(character.streak), character.streak === 1) : copy.header.daily}>
                 <CalendarCheck size={17} aria-hidden="true" />
@@ -359,9 +369,9 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
           </div>
         </div>
       </header>
-      <LifeNav />
+      <LifeNav /></>}
 
-      <main id="game-main" tabIndex={-1} className={pathname === '/' ? 'page-shell page-shell--room' : 'page-shell'}>
+      <main id="game-main" tabIndex={-1} className={compact ? 'page-shell page-shell--nook' : inRoom ? 'page-shell page-shell--room' : 'page-shell'}>
         {connection.lost ? (
           <div className="connection-banner" role="status">
             <span>{network.offline}</span>
@@ -396,10 +406,10 @@ function Game({ saveScope, isActive, logout }: Pick<GameControls, 'saveScope' | 
         </Suspense>
       </main>
 
-      <footer className="site-footer">
+      {!compact && <footer className="site-footer">
         {pathname === '/' && <p className="site-intro">{copy.room.intro}</p>}
         <span>{copy.brand}<span className="footer-star" aria-hidden="true"> ✦</span></span>
-      </footer>
+      </footer>}
 
       {noticeText && <div className={isErrorNotice ? 'toast toast-error' : 'toast'} role={isErrorNotice ? 'alert' : 'status'}>{noticeText}<button type="button" aria-label={copy.common.dismiss} onClick={() => setNotice(null)}><X size={16} /></button></div>}
       {hasAwards && <dialog ref={awardDialog} className="award-dialog surface" role="alertdialog"

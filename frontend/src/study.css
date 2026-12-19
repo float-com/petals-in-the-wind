@@ -10,7 +10,7 @@
   padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   border: 0;
   color: var(--ink);
-  background: radial-gradient(ellipse at 50% 23%, #fffdf9, #f8e6d3);
+  background: radial-gradient(ellipse at 50% 23%, var(--tile), var(--wood));
 }
 .study[open] { display: flex; }
 .study::backdrop { background: var(--parchment); }
@@ -30,7 +30,7 @@
 .study-window img { width: 100%; height: 100%; object-fit: cover; }
 .study .study-actor { position: absolute; height: 65%; width: 36%; left: 32%; bottom: 3%; filter: drop-shadow(0 4px 3px #49243980); }
 .study-window .little-wisp { position: absolute; width: 11%; height: auto; left: 64%; top: 46%; transform: rotate(-12deg); }
-.study-clock { color: #6b3449; font-size: clamp(44px, 9vmin, 84px); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.study-clock { color: var(--title); font-size: clamp(44px, 9vmin, 84px); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .study progress { width: min(78%, 300px); height: 5px; }
 .study p { margin: 12px auto 6px; max-width: 40ch; line-height: 1.65; text-wrap: balance; }
 .study small { display: block; color: var(--soft-ink); }

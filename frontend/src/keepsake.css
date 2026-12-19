@@ -13,7 +13,7 @@
   padding: clamp(13px, 2.4vw, 28px);
   background:
     repeating-linear-gradient(20deg, #8a3b2206 0 2px, transparent 2px 12px),
-    radial-gradient(ellipse at top left, #f5d6b5, transparent 75%), #edc5aa;
+    radial-gradient(ellipse at top left, var(--gold-deep), transparent 75%), var(--clay);
   box-shadow: inset 0 1px 7px #76391e20;
 }
 .keepsake-preview canvas, .keepsake-preview p {
@@ -29,7 +29,7 @@
   text-align: center;
   padding: 18px;
   line-height: 1.65;
-  background: #fff7e7;
+  background: var(--shell);
 }
 .keepsake-tools {
   display: grid;
@@ -61,9 +61,9 @@
   min-width: 0;
   width: 100%;
   margin-top: 4px;
-  border: 1px solid #deb9a4;
+  border: 1px solid var(--rim);
   border-radius: 10px;
-  background: #fffaf2;
+  background: var(--paper);
   color: inherit;
   font-size: 14px;
   min-height: 41px;

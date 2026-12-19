@@ -30,15 +30,15 @@
 }
 .decorate-album {
   display: inline-flex; align-items: center; min-height: 42px; font-weight: 750;
-  font-size: 14px; color: #893b50; text-decoration: underline; text-underline-offset: 4px;
+  font-size: 14px; color: var(--berry); text-decoration: underline; text-underline-offset: 4px;
 }
 .wall-view {
   pointer-events: auto;
-  color: #603942;
-  background: #fff8e9;
+  color: var(--title);
+  background: var(--shell);
   padding: 12px;
   border-radius: 18px;
-  border: 1px solid #dcb18e;
+  border: 1px solid var(--gilt);
   margin: auto;
   width: min(920px, 94vw);
   max-height: 92dvh;
@@ -52,12 +52,12 @@
 .wall-view :is(button,a), .wall-rails button, .wall-actions button {
   justify-content: center;
   padding: 9px 14px;
-  border: 1px solid #dfbda0;
-  background: #fffbf1;
+  border: 1px solid var(--gilt);
+  background: var(--paper);
   border-radius: 12px;
   font-size: 14px;
   font-weight: 700;
-  color: #733845;
+  color: var(--berry);
   min-height: 44px;
 }
 .wall-view > div .wall-close { flex: 0 0 44px; border-radius: 50%; margin-left: auto; padding: 0; }
@@ -73,17 +73,17 @@
   gap: 14px;
   margin-bottom: 22px;
   padding: 18px 24px;
-  background: linear-gradient(125deg, #fffaec, #f9e7cc 52%, #fffaee);
-  border-color: #edd0ad;
+  background: linear-gradient(125deg, var(--shell), var(--wood) 52%, var(--paper));
+  border-color: var(--rim);
 }
-.album-wall-heading h2 { color: #60323a; font-size: 20px; font-weight: 800; }
-.album-wall-heading p { color: #774647; font-size: 14px; margin-top: 4px; text-wrap: pretty; }
+.album-wall-heading h2 { color: var(--strong); font-size: 20px; font-weight: 800; }
+.album-wall-heading p { color: var(--berry); font-size: 14px; margin-top: 4px; text-wrap: pretty; }
 .wall-rails { justify-self: end; flex-wrap: wrap; }
 .wall-rails button span { display: flex; justify-content: space-between; width: 24px; height: 18px; border: 1px solid; padding: 2px; border-radius: 4px; align-items: center; }
 .wall-rails button i { width: 6px; height: 5px; border-radius: 1px; background: currentColor; }
 .wall-rails button[data-rail="beam"] span { justify-content: space-evenly; align-items: flex-start; }
 .wall-pair { justify-content: center; gap: 16px; }
-.wall-pair button { width: clamp(92px, 11vw, 134px); color: #713831; font-size: 13px; font-weight: 700; }
+.wall-pair button { width: clamp(92px, 11vw, 134px); color: var(--strong); font-size: 13px; font-weight: 700; }
 .wall-pair svg { filter: drop-shadow(0 2px 2px #63303540); margin-bottom: 5px; }
 .wall-pair button:not(:disabled) { cursor: zoom-in; }
 .wall-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: auto; }

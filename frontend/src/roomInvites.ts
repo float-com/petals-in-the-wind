@@ -14,8 +14,8 @@ export const inviteWords = {
       replies: ['Let’s sip before the moon slips out of our cups.', 'We’d better leave a gap in the curtains for them.', 'So that’s why the moon is a crescent!'],
     },
     flowers: {
-      title: 'Look at the plums!', prompt: 'Three blossoms opened on one branch. Which shall we name first?',
-      choices: ['The pink bud', 'The white one', 'The dark one'],
+      title: 'Plum blossoms!', prompt: 'Three blossoms opened on one branch. Which shall we name first?',
+      choices: ['Pink bud', 'Snow white', 'Ink plum'],
       replies: ['“Blush.” It turned pink when you looked at it.', '“First Snow.” All winter in five little petals.', '“Ink Drop.” A poem must have dripped onto the branch.'],
     },
     played: 'My hand was ',

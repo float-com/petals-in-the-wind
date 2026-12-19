@@ -305,6 +305,17 @@ async function collector({ page, first, followQuest, element, write, get, press,
   assert.equal(gifts, 280)
   await balance(coins)
   await go('/chat')
+  const original = page.viewportSize()
+  const shorter = { ...original, height: original.height - 100 }
+  const history = page.locator('.chat-scroll')
+  await history.locator('[data-message]').first().waitFor()
+  const logBox = () => history.evaluate(async view => {
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+    return { top: view.scrollTop, gap: view.scrollHeight - view.clientHeight - view.scrollTop }
+  })
+  await page.setViewportSize(shorter)
+  assert.ok((await logBox()).gap <= 1, 'Keep the latest reply visible on resize')
+  await page.setViewportSize(original)
   for (let i = 0; i < 4; i++) {
     const [batch] = await Promise.all([
       page.waitForResponse(result => result.url().includes('/api/chat/history?') && result.url().includes('before_id=')),
@@ -312,6 +323,14 @@ async function collector({ page, first, followQuest, element, write, get, press,
     ])
     assert.equal(batch.status(), 200)
     await element('.chat-scroll .message').waitFor()
+    if (i === 0) {
+      await history.locator('[data-message]').nth(79).waitFor()
+      const reading = await logBox()
+      assert.ok(reading.gap > 500)
+      await page.setViewportSize(shorter)
+      assert.ok(Math.abs((await logBox()).top - reading.top) <= 1, 'Keep the older reading position')
+      await page.setViewportSize(original)
+    }
   }
   await page.locator('.chat-scroll .message p').filter({ hasText: /^梅下旧事 · A memory 1$/ }).first().waitFor()
   assert.ok(await page.locator('.chat-scroll [data-message]').count() <= 120)

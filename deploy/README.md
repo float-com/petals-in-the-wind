@@ -26,7 +26,7 @@ openssl rand -hex 32
 | `HUTAO_BACKUP_DIR` | 默认 `./var/backups`。每个项目都要设置独立目录，备份脚本会将目录权限设为 `0700`。同一工作区中仅改 Compose 项目名仍会共用默认宿主路径。 |
 | `BACKUP_RETENTION_DAYS` | 默认 14 天，可填 1 至 3650 的整数。 |
 
-Caddy 提供静态页面并将同域 `/api/*` 转给后端。公网证书申请和续期由 [Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https) 处理。本机 `localhost` 使用本地证书。生产配置固定启用个人访问码及 Secure 会话 Cookie。只有 Web 服务发布端口。后端信任私有网络内的代理头，请保持数据库和后端端口仅在容器网络中可用，不要把不受信任的容器接入。参见 [Caddy 反向代理](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) 和 [Uvicorn 代理设置](https://www.uvicorn.org/settings/)。
+Caddy 提供静态页面并将同域 `/api/*` 转给后端。公网证书申请和续期由 [Caddy 自动 HTTPS](https://caddyserver.com/docs/automatic-https) 处理。本机 `localhost` 使用本地证书。生产配置固定启用个人访问码及 Secure 会话 Cookie。只有 Web 服务发布端口。后端信任私有网络内的代理头，请保持数据库和后端端口仅在容器网络中可用，不要把不受信任的容器接入。参见 [Caddy 反向代理](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) 和 [Uvicorn 代理设置](https://uvicorn.dev/settings/)。
 
 两个 Compose 配置都将各自的 `photos` 卷挂到后端的 `HUTAO_PHOTO_DIR=/data/photos`。生产备份服务只读挂载该卷。Web 服务不挂载原图，读取必须经过存档鉴权。Caddy 允许两个照片 PUT 接口最多接收 2 MiB，后端单图限制 1 MiB，其余 API 请求体上限仍为 256 KB。
 

@@ -1,4 +1,7 @@
 import { textContrast } from './contrast.mjs'
+import { localDocs } from './localDocs.mjs'
+import { roomInvites } from './roomInvites.mjs'
+import { lanternRound } from './lanternRound.mjs'
 // Launched by backend/tests/browser_check.py with four disposable invite saves.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -357,7 +360,7 @@ async function fireflyBook(page) {
   assert.deepEqual((await reply.json()).unlocked, [10, 11])
   await page.locator('.story-back').click()
   await page.locator('[data-chapter="11"]:enabled').waitFor()
-  await capture(page, 'story')
+  await capture(page, 'after-fireflies')
   await page.locator('[data-chapter="14"]').click()
   await page.locator('[data-act="14"] .reader-painting canvas').waitFor()
   await capture(page, 'quay')
@@ -543,7 +546,7 @@ async function games(page) {
   await page.locator('.lantern-modes [data-level=calm]').waitFor()
   assert.equal(await page.locator('.lantern-modes button').count(), 2)
   await capture(page, 'lantern')
-  await page.locator('.lantern-intro .arcade-back').click()
+  await lanternRound(page, capture)
   await page.locator('.arcade-card.arcade-memory button').first().click()
   await page.locator('.memory-card').first().waitFor()
   assert.equal(await page.locator('.memory-card').count(), 12)
@@ -578,6 +581,43 @@ async function poetry(page) {
   await dialog.locator('.poetry-pages').waitFor()
   await capture(page, 'poetry')
   await page.keyboard.press('Escape')
+}
+
+async function chatViewport(page) {
+  const original = page.viewportSize()
+  const mobile = phone(page)
+  const swap = page.locator('.chat-swap')
+  await swap.waitFor()
+  const measure = async () => {
+    const layout = await page.locator('.chat-panel').evaluate(async panel => {
+      await document.fonts.ready
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      const controls = panel.querySelectorAll('textarea, .send-button, .chat-prompts button')
+      const fits = [...controls].every(el => {
+        const rect = el.getBoundingClientRect()
+        return rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 &&
+          rect.right <= innerWidth && el.scrollWidth <= el.clientWidth + 1
+      })
+      return { fits, count: controls.length, topics: panel.querySelector('.suggestion-row').innerText }
+    })
+    assert.equal(layout.count, 6)
+    assert.ok(layout.fits, JSON.stringify({ ...page.viewportSize(), topics: layout.topics }))
+    return layout.topics
+  }
+  await measure()
+  try {
+    await page.setViewportSize(mobile ? { width: 320, height: 568 } : { width: 1280, height: 720 })
+    const topics = new Set()
+    for (let i = 0; i < 7; i++) {
+      topics.add(await measure())
+      if (i === 6) await capture(page, 'chat-topics')
+      if (mobile) await swap.tap()
+      else await swap.click()
+    }
+    assert.equal(topics.size, 7)
+  } finally {
+    await page.setViewportSize(original)
+  }
 }
 
 async function conversation(page, lang) {
@@ -867,11 +907,13 @@ async function check(browser, viewport, lang, code) {
   monitor(page)
   await login(page, lang, code)
   const photo = await room(page, lang)
+  if (!phone(page) && lang === 'en') await localDocs(context, monitor)
   // Restore only the session and settings. No local photo cache survives.
   const state = await context.storageState()
   assert.ok(!state.origins.some(site => site.localStorage.some(e => e.name.startsWith('hutao.photo.'))))
   await coverage?.collect(page)
   await context.close()
+  await roomInvites(browser, { ...options, storageState: state }, lang, { origin, monitor, coverage, capture })
   context = await browser.newContext({ ...options, storageState: state })
   page = await context.newPage()
   await coverage?.start(page)
@@ -890,13 +932,12 @@ async function check(browser, viewport, lang, code) {
         scripts: performance.getEntriesByType('resource').filter(x => x.name.endsWith('.js')).reduce((s, x) => s + x.decodedBodySize, 0),
       }))
       console.log(viewport.width, lang, 'ms / bytes', perf)
-      await capture(page, 'room')
     }
-    if (['/shop', '/outing', '/garden', '/kitchen', '/album', '/games', '/collection', '/diary'].includes(route)) {
-      await capture(page, route.slice(1))
-    }
+    // Keep a view of every landing page before opening dialogs or playing.
+    await capture(page, route === '/' ? 'room' : route.slice(1))
     if (route === '/shop') await receiptRetry(page)
     if (route === '/chat') {
+      await chatViewport(page)
       await poetry(page)
       await conversation(page, lang)
     }
@@ -985,7 +1026,7 @@ try {
     for (const viewport of [{ width: 1366, height: 830 }, { width: 390, height: 844 }]) {
       for (const lang of ['en', 'zh']) await check(browser, viewport, lang, codes[index++])
     }
-    coverage?.report(['Room.tsx', 'Games.tsx', 'Album.tsx'])
+    coverage?.report(['Room.tsx', 'Games.tsx', 'Album.tsx', 'RoomInvite.tsx', 'LanternGame.tsx'])
   }
   assert.deepEqual(issues, [])
 } finally {

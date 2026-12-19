@@ -2,14 +2,15 @@ import json
 import logging
 from time import perf_counter
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi_offline import FastAPIOffline
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from . import events, side_stories, wardrobe, weekly
+from . import events, local_docs, side_stories, wardrobe, weekly
 from . import bootstrap, albumstory, blessings, auth, feedback, focus, gardenwork, letters, life, poetry, seasons, titles, trips, almanac
 from .chat import router as chat_router
 from .db import engine
@@ -23,12 +24,15 @@ from .story import router as story_router
 if auth.invite_required():
     auth.secure_cookie()
 
-app = FastAPI(
+app = FastAPIOffline(
     title="Little Hu Tao / 小胡桃养成所",
     description="A cozy single-player virtual pet game. / 单人陪伴养成游戏。",
-    version="4.9.0",
+    version="5.0.0",
+    redoc_url=None,
+    swagger_ui_parameters={"validatorUrl": None, "queryConfigEnabled": False},
 )
 app.middleware("http")(auth.authenticate)
+app.include_router(local_docs.router)
 app.include_router(auth.router)
 app.include_router(game_router)
 app.include_router(wardrobe.router)

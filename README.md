@@ -6,11 +6,21 @@
 
 ![Little Hu Tao makes a heart beside a tea table under the lanterns of Wangsheng Hall.](docs/screenshots/tea-for-two.jpg)
 
-[中文介绍](#小胡桃养成所) · [Gameplay GIF](#a-light-for-wisp) · [Quick start](#quick-start) · [本地启动](#本地启动) · [Developer notes](#developer-notes)
+[中文介绍](#小胡桃养成所) · [v5.0.0 特刊](#v500-完整特刊与验收总结) · [Gameplay GIF](#a-light-for-wisp) · [Quick start](#quick-start) · [本地启动](#本地启动) · [Developer notes](#developer-notes)
 
 You stop at the door of Wangsheng Hall to look at a plum blossom. By the time you look up, Hu Tao has poured two cups of tea. A little ghost has taken your seat.
 
 **Petals in the Wind** is a single-player 2D browser game about keeping Little Hu Tao company. Tap the floor and she’ll walk over. Tap the tea table and she’ll tell you which cup she saved for you. Play in English or Simplified Chinese on your phone or computer.
+
+## v5.0.0 release highlights and verification
+
+**A photo for the wall.** Try the [garden](http://localhost:5173/garden) first. If you find a rare plum blossom, tie it with a different color and put the bouquet on the tea table. Wait for dusk, take a picture and open the [album](http://localhost:5173/album) to hang it on the wall. The next photo will show the first one in its frame.
+
+**An evening in the cottage.** Choose *Fireflies on Wuwang Hill* or *A Lantern Rite Promise* from the [story shelf](http://localhost:5173/story). Pick a tempo in Lantern Rhythm, return to a saved Wisp Merge board, or open [Mini mode](http://localhost:5173/#mini) to study by candlelight. The [weekly digest](http://localhost:5173/diary#weekly) makes a bilingual keepsake of your last seven game dates.
+
+**Release checks.** We ran 238 backend and 139 frontend tests and upgraded sample saves from `0008` and `0013` to `0018`. Chrome covered all 14 pages in both languages at desktop and phone sizes. An isolated HTTPS rehearsal restored the database and album together, including the exact photo bytes, wall placement, coin balance and all 16 board cells. Offline mode shows a bilingual notice. Your save stays on the server.
+
+[How to start](#quick-start) · [Gameplay and rewards in Chinese](功能清单.md#v500-完整特刊与验收总结) · [Test scope and limitations in Chinese](开发进度.md#v500-完整特刊与验收总结)
 
 ## Two chances to make a wish
 
@@ -72,7 +82,15 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 **Tea for Two · 3.2.1** On a fresh save, tap the round tea table or select **Have tea**. Pause or advance one line at a time. The scene waits for your reply at three points, and earlier answers shape the ending. **Replay tea** is available after finishing or skipping. Only the completion flag is saved.
 
-**Upgrading an existing save.** Back up PostgreSQL first. Keep the original Compose project and volume, then run the same startup commands above. Avoid `docker compose down -v`, which removes the volume. Migrations through `0018` keep existing progress, give old saves access to **Replay tea** and add the feedback table. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+**Upgrading an existing save.** Back up PostgreSQL and the matching album originals together. Keep the original Compose project and both volumes, then run the startup commands above. Avoid `docker compose down -v`, which deletes the volumes. Migrations through `0018` keep existing progress and add wall frames, flowers, invitations, story bookmarks, spending receipts and the 2048 board. Older saves can replay tea. On first use after `0005`, the game imports evidence of past activity. Automatically filled journal dates alone don’t count as days together.
+
+### 4.9.0 · Quest shortcuts and lost connections
+
+Follow an unfinished [quest](http://localhost:5173/quests) to check-in, backgrounds or its game. The final action is yours. If you lose the connection after a purchase, reconnect and check your bag. Any purchase the server completed stays in your save.
+
+### 4.8.0 · Resuming a round
+
+A timed round restores targets only when the round ID still matches. An idle arcade stops polling its clock. The [round controller](frontend/src/useArcade.ts) and [settlement rules](backend/app/arcade_results.py) handle play and rewards separately.
 
 ### 4.7.0 · Secret badges and quick commands
 
@@ -88,13 +106,26 @@ The backend runs migrations on startup. In the default local mode, devices conne
 
 ### 4.5.0 · A Lantern Rite Promise
 
-Choose the first cover on the [story shelf](http://localhost:5173/story) to visit the wharf. Look for three keepsakes. Each opens a clue you can take into [chat](http://localhost:5173/chat). Try “A travel tale” and follow with “And then?” to continue in English or “后来呢？” to continue in Chinese. The arrows in chat load 40 earlier or later messages at a time.
+Choose the first cover on the [story shelf](http://localhost:5173/story) to visit the wharf. Look for three keepsakes. Each opens a clue you can take into [chat](http://localhost:5173/chat). Try “A travel tale” and follow with “And then?” to continue in English or “后来呢？” to continue in Chinese. The arrows in chat load 40 earlier or later messages at a time. Resizing the window keeps the latest reply in view if you were at the bottom. You can read older messages without jumping back to the newest one.
 
 ### 4.4.0 · Candlelight and the little nook
 
 Tap the lantern in the header or open [companion settings](http://localhost:5173/diary#memories) to choose **Warm paper**, **Candlelight** or **Room time**. Room time follows the save’s clock, with candlelight from 6 pm until 6 am. Windows in this browser share the setting.
 
 Select the small window icon in the header to open [Mini mode](http://localhost:5173/#mini). You can switch views during a study session and keep the same timer. On wider screens, use **Open in a small window** in the nook to request a 390 × 570 browser window. The browser decides where to open it and whether to allow pop-ups.
+
+### 4.3.0 · Purchase receipts and retries
+
+Purchase, use and ghost feeding share a limit of 60 successful actions per player per minute. Send a fresh UUID for each deliberate action. Retry a lost acknowledgment with the same ID and payload to read the current state without paying again. Reusing the ID for a different action returns 409. The client retries a dropped connection once. Upgrade the browser build together with the API.
+
+### 4.2.0 · Fireflies on Wuwang Hill
+
+Choose **Fireflies** on the [story shelf](http://localhost:5173/story). Follow the pine trail to the reed crossing. Swipe or use the arrow keys to turn pages. Each of the three hidden keepsakes gives you a clue to ask Hu Tao about. You can change your answers on a reread and keep the true ending once you find it.
+
+### 4.1.0 · Lantern Rhythm and room invitations
+
+- In **Lantern Rhythm**, choose Still courtyard (96 BPM, 32 notes, 23 seconds) or Petal flurry (120 BPM, 48 notes, 19 seconds). Tap D F J K or a lantern. Perfect and Good earn 100 and 60 points. Each hit gives one coin, every four Perfect notes give one XP and a full combo adds five coins. Both tempos share three plays a day. Leave and rejoin within two minutes to finish the same song. The clock keeps running.
+- With autonomous life on, tap the occasional speech bubble to play one hand, finish a poem or name a blossom. These local invitations use no turns and give no rewards. Close the card to let the room carry on.
 
 ### 4.0.0 · Framed photos, window skies and bouquets
 
@@ -116,29 +147,21 @@ In the [diary](http://localhost:5173/diary), combine month, keyword and activity
 
 Visit [Our memories](http://localhost:5173/diary#memories) to make a bilingual PNG from an unlocked story, verse and photo. Wisp learns to carry a lantern at level 4 and petals at level 5. In invite mode, `GET /api/blessings` lists anonymous bilingual wishes. Submit one with `POST /api/blessings` using a 32-character lowercase hex `request_id` and a `motif` and `wish` from the list. Only the preset combinations are accepted.
 
-**Browser regression suite.** Run `npm ci` and `npm run build` in `frontend`. Create an empty database named `petals_e2e` on an isolated PostgreSQL instance. Set `TEST_E2E_URL` to its `postgresql+psycopg` URL with a loopback IP. Set `E2E_CHROME` to an installed Chrome or Chromium executable if needed. From `backend` run `python tests/browser_check.py` with the backend dependencies installed. The suite starts two loopback servers, uses a disposable schema and album, and removes them on exit. Screenshots are off by default. To review them, set `E2E_SCREENSHOTS=1` and clean up `.venv/tmp/check-*.png` afterwards.
-
-**Player journeys.** With the same disposable database, set `E2E_SCENARIOS=all` and run `python tests/browser_check.py` again. You can also select `arrival`, `collector` or `mobile`. Leave the variable unset for the full 14-page suite. [Save fixtures](backend/tests/player_profiles.py) and [browser actions](frontend/tests/players.mjs) cover ten independent saves. Beginners start from scratch. Collectors start one outfit and two achievements short, with 200 chat entries. The two mobile runs emulate touch and a 370 ms delay in Chrome, discard selected responses after the server commits, go offline and reconnect. Each player signs out, returns and checks the saved state. These are simulations, with no physical handset or external service required.
-
 ### 3.6.0 · Promises, poetry and the calendar
 
 Make a promise in the room and return after at least 30 minutes away. Chat has verse and riddle challenges and a bilingual poetry book. Click the weather for tomorrow’s forecast or the season for ornaments and gifts. Hang a red lantern and tap it between 18:00 and 05:59 for a daily fortune. If disconnected, stay on the page and check your progress before retrying the last furniture edit.
 
 - `POST /api/life/promise` accepts `kind` (cake, rain, walk or poem) and a UUID `request_id`.
 - `GET /api/poetry` returns the book and current questions. `POST /api/poetry/answer` takes `kind` (verse or riddle), `turn` and a zero-based `choice`.
-- `POST /api/calendar/{forecast,fortune,ornament,gift}` uses the current game date in `day` (YYYY-MM-DD). For ornaments send a season in `ornament` or an empty string to put it away.
-- For the optional migration test set `TEST_UPGRADE_URL` to a dedicated PostgreSQL test database before running the backend suite. It creates and rolls back a temporary schema.
+- Forecasts, fortunes, seasonal ornaments and gifts use the current game date in `day` (YYYY-MM-DD). The API table lists their individual routes.
 
 ### 3.5.0 · Study, play and grow
 
 Choose **Study together** for a quiet 25 minutes in the room. Pause, resume or end at any time. The first three completed sessions each day give 3 mood and 5 XP. Reopening the cottage recovers the server timer. In chat, try asking about the weather, outfits, your last snack or your bond.
 
-- Purchase, use and ghost feeding share a limit of 60 successful actions per player per minute. Send a fresh UUID for each deliberate action. Retry a lost acknowledgment with the same ID and payload to read the current state without paying again. Reusing the ID for a different action returns 409. The client retries a dropped connection once. Upgrade the browser build together with the API.
 - `POST /api/focus/start` starts or recovers a timer. Send its `token`, `revision` and an `action` of `pause`, `resume`, `stop` or `finish` to `POST /api/focus/control`.
-- In **Lantern Rhythm**, choose Still courtyard (96 BPM, 32 notes, 23 seconds) or Petal flurry (120 BPM, 48 notes, 19 seconds). Tap D F J K or a lantern. Perfect and Good earn 100 and 60 points. Each hit gives one coin, every four Perfect notes give one XP and a full combo adds five coins. Both tempos share three plays a day. Leave and rejoin within two minutes to finish the same song. The clock keeps running.
-- With autonomous life on, tap the occasional speech bubble to play one hand, finish a poem or name a blossom. These local invitations use no turns and give no rewards. Close the card to let the room carry on.
 - Start Plum Blossom Pairs with `memory`, then `POST /api/games/flip` with `round_id` and zero-based `turn` and `index`. Settle using the round ID and game type. Match six pairs in 90 seconds, up to 120 flips and five rounds per day. Each pair gives 4 coins and 1 XP. Ghosts and blossoms pay double coins from the third consecutive hit. Best-of-three uses one turn per throw, including ties.
-- Use `POST /api/garden/water` with `plot`, `plant_id` and `step` from garden status. Save up to one hour per growth stage. Wilting still starts at 24 hours. Wisp’s Snow Plum Puff uses three blossoms, one sugar and one hawthorn. Cooking requires `last_recipe_id` as `after_id` to avoid repeated orders.
+- Use `POST /api/garden/water` with `plot`, `plant_id` and `step` from garden status. Save up to one hour per growth stage. Wilting still starts at 24 hours. Wisp’s Snow Plum Puff uses three blossoms, one sugar and one hawthorn. Each puff continues a three-part snowman story, even if you serve another treat in between. Cooking requires `last_recipe_id` as `after_id` to avoid repeated orders.
 
 ### 3.4.0 · Sounds in the cottage
 
@@ -195,7 +218,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 - In **Wardrobe**, tap a portrait to try its five poses for free. Your current outfit stays on. Christmas Reindeer costs 100 coins at level 1. The red Christmas Outfit has its own poses and costs 260 coins at level 3. [See all twelve outfits](docs/screenshots/wardrobe-twelve.jpg).
 - Walk by tapping the floor or using the arrow keys or WASD. Tap Hu Tao for a reaction. In **Decorate**, drag or nudge furniture, flip it, reset it or put it away. Up to eight pieces keep their positions across three themes.
 - Buy food, gifts, ingredients and furniture in **Shop**. Choose a snack when feeding her or give a gift in the shop. Pick an outcome in each day’s event. The journal fills in missed dates when you return.
-- Catch ghosts or collect plum blossoms in 30-second rounds, or play Rock, Paper, Scissors. The daily limits are 5, 5 and 10 rounds respectively. Ghost Catch has a one-hour cooldown. Three quests arrive at midnight. Claim 20–50 coins for each one you finish.
+- Ghost Catch and Plum Blossom Pick last 30 seconds, with a one-hour cooldown for Ghost Catch. Daily limits are five rounds each for these two games and Plum Blossom Pairs, ten hands of Rock, Paper, Scissors, and three rounds each for Lantern Rhythm and Wisp Merge. Three quests arrive at midnight. Follow a task to its destination and claim 20–50 coins when you finish it.
 - Reach 20, 50 and 80 bond to open the first three chapters. Each awards 50 coins and 5 XP on the first read. Reread unlocked chapters at any time.
 
 ### Life in the parlor · 3.0
@@ -207,7 +230,7 @@ Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL
 | Room | The greeting follows the server time zone (Beijing by default). Morning starts at 06:00, afternoon at 12:00, evening at 18:00 and late night at 22:00. One weather draw lasts all day. Sunshine adds 2 mood and rain takes 2. Spring petals, summer fireflies, autumn leaves and winter snow follow the month. Each season adds one event to the three year-round events. Your first morning care interaction earns 5 extra XP. Late-night rest restores 45 energy. |
 | Outings · `/outing` | Spend 10 energy on a walk to one of four locations. Take three walks per day with 30 minutes between them. Each walk has a 30% encounter chance until the daily encounter is found. Read the postcard, journal entry and chat message afterwards. |
 | Ghost companion · room corner | Tap your ghost to chat, rename it, or feed it. A biscuit costs 5 coins. A plum cake uses one from your bag. Three feeds per day each grant 2 bond and 10 ghost XP. The companion starts at 70 XP. Every 100 XP gives a level. From level 3, find it five times in 30 seconds for 30 coins and 20 character XP, once a day. |
-| Plum garden · `/garden` | Plant a 20-coin seed in any of three beds. A plant advances every four hours, gives three blossoms from hour 12 and one from hour 24. |
+| Plum garden · `/garden` | Plant a 20-coin seed in any of three beds. A plant matures in 12 hours, or as little as nine if watered each stage. Harvest three blossoms at full bloom or one after it wilts 24 hours after planting. |
 | Kitchen · `/kitchen` | Make plum cake with two blossoms and one sugar, plum tea with one blossom and hot water, tanghulu with two hawthorns and one sugar, or a Snow Plum Puff with three blossoms, one sugar and one hawthorn. Sugar, water and hawthorn cost 5, 3 and 5 coins. All four recipes finish after ten seconds. Feed homemade treats from your bag to hear their special lines. |
 | Work · `/work` | Take one shift a day. Welcoming guests takes 30 minutes for 40 coins and 3 bond. Books take 15 minutes for 25 coins and 10 XP. Patrol takes 45 minutes for 60 coins and consumes 10 energy at settlement. Leave and return to claim pay after the server deadline. |
 | Album · `/album` | Use the camera in the room to take up to five photos a day. View, enlarge, delete and star up to three favorites. Open the room or album on the original browser to sync legacy images. Export the album as a self-contained bilingual HTML file. PostgreSQL stores its caption ID, date, outfit, weather, scene and favorite status. The first meeting and the dates you reached 50 and 80 bond each earn an anniversary greeting and 50 coins on their yearly return. |
@@ -255,7 +278,9 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 
 ### API
 
-[Interactive FastAPI docs](http://localhost:8000/docs) · [Database health](http://localhost:8000/api/health)
+[Interactive FastAPI docs](http://localhost:8000/docs) · [ReDoc](http://localhost:8000/redoc) · [Database health](http://localhost:8000/api/health)
+
+Both documentation pages use the assets packaged in [fastapi-offline](https://pypi.org/project/fastapi-offline/1.7.7/). The browser can render them without external requests. In invite mode, the documentation and its assets require a session. The production proxy only forwards `/api` and its subpaths to FastAPI.
 
 Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and errors. English is the default. Existing chat messages keep their original language.
 
@@ -299,17 +324,24 @@ Use `Accept-Language: en` or `Accept-Language: zh` for localized responses and e
 | POST | `/api/room/layout` | Place or store owned furniture with `code` and `placed`. Optionally send `x` and `y` together as integer percentages, or set `flipped`. GET reports the allowed bounds for each item. |
 | GET, POST | `/api/preferences` | Read or save the default language for the shared save. POST accepts `{"language":"en"}` or `{"language":"zh"}`. |
 | POST | `/api/calendar/season` | Acknowledge a season card. `GET /api/character` includes the current atmosphere, anniversary notices and collection total. |
-| GET / POST | `/api/outing/today` / `/api/outing/go` | Read today's walks or take a walk. |
+| POST | `/api/calendar/forecast`, `/api/calendar/fortune`, `/api/calendar/ornament`, `/api/calendar/gift` | Send today’s `day` in game time. For an ornament, also send `ornament` with a season name or an empty string to store it. |
+| GET | `/api/outing/today` | Read today’s walks, cooldown and remaining turns. |
+| POST | `/api/outing/go` | Take a walk. |
 | GET | `/api/ghost/status` | Read the ghost, daily feedings and active hide-and-seek round. The `has_custom_name` flag distinguishes the player’s chosen name from the translated default. |
 | POST | `/api/ghost/feed`, `/api/ghost/rename`, `/api/ghost/play` | Supply a UUID `request_id` and optional `food` when feeding. Rename, start a round or submit the current target. |
 | GET | `/api/garden/status` | Read beds, materials, recipes, kitchen timer and the flower bench (`florist`). |
 | POST | `/api/garden/plant`, `/api/garden/harvest`, `/api/kitchen/cook` | Select bed 1–3 or start a recipe. Harvest requires both `plot` and the current `plant_id`. |
 | POST | `/api/garden/bouquet` | Send `revision` from `florist` and `action`. Use `tie` with `pair` (red_snow, red_ink or snow_ink), `place` with `table` (tea_table or wooden_table), `store` or `gift`. |
 | POST | `/api/room/wall` | Send `revision`, `rail` (sides or beam), `left` and `right` (owned photo IDs or null). Read `wall` from album list or room layout. Refresh on a stale revision (409). |
-| GET / POST | `/api/work/today` / `/api/work/start`, `/api/work/claim` | Read the current shift, start one or claim pay with the shift `id`. |
-| GET / POST | `/api/photos/list` / `/api/photos/save`, `/api/photos/favorite` | List photo metadata, create a card with a unique UUID `token` or change a star. |
+| GET | `/api/work/today` | Read the current shift. |
+| POST | `/api/work/start`, `/api/work/claim` | Start a shift or collect pay using its `id`. |
+| GET | `/api/photos/list` | List photo metadata. |
+| POST | `/api/photos/save`, `/api/photos/favorite` | Create a card with a unique UUID `token`, or set its `favorite` flag by `id`. |
+| PUT | `/api/photos/capture/{token}` | Save a card and its WebP together. Reuse the same UUID on retry. |
+| GET / PUT | `/api/photos/{id}/image` | Read an original or attach a WebP to a card that has no image. |
 | DELETE | `/api/photos/{id}` | Delete a card. A deleted photo still counts toward the daily limit and lifetime achievement. |
-| POST / GET | `/api/story/read` / `/api/story/endings` | Submit chapter 4 or 5 with branch `a` or `b`, or read the endings wall. |
+| POST | `/api/story/read` | Submit chapter 4 or 5 with branch `a` or `b`. |
+| GET | `/api/story/endings` | Read the endings wall. |
 | GET | `/api/collection/status`, `/api/achievements/list` | Read the collection and all 25 achievements. |
 | GET | `/api/life/status` | Read nickname, switches, days together, activity categories, stage and memories. |
 | GET | `/api/life/memories` | Read localized entries with counts and first and latest dates. |
@@ -338,6 +370,12 @@ python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 
+For the optional migration test set `TEST_UPGRADE_URL` to a dedicated PostgreSQL test database before running the backend suite. It creates and rolls back a temporary schema.
+
+**Browser regression suite.** Run `npm ci` and `npm run build` in `frontend`. Create an empty database named `petals_e2e` on an isolated PostgreSQL instance. Set `TEST_E2E_URL` to its `postgresql+psycopg` URL with a loopback IP. Set `E2E_CHROME` to an installed Chrome or Chromium executable if needed. From `backend` run `python tests/browser_check.py` with the backend dependencies installed. The suite starts two loopback servers, uses a disposable schema and album, and removes them on exit. Screenshots are off by default. To review them, set `E2E_SCREENSHOTS=1` and clean up `.venv/tmp/check-*.png` afterwards. The default run also opens both local API references while signed in, plays all three room invitations and finishes full songs using the keyboard and emulated touch.
+
+**Player journeys.** With the same disposable database, set `E2E_SCENARIOS=all` and run `python tests/browser_check.py` again. You can also select `arrival`, `collector` or `mobile`. Leave the variable unset for the full 14-page suite. [Save fixtures](backend/tests/player_profiles.py) and [browser actions](frontend/tests/players.mjs) cover ten independent saves. Beginners start from scratch. Collectors start one outfit and two achievements short, with 200 chat entries. The two mobile runs emulate touch and a 370 ms delay in Chrome, discard selected responses after the server commits, go offline and reconnect. Each player signs out, returns and checks the saved state. These are simulations, with no physical handset or external service required.
+
 **Coverage.** Use Node.js 24 and the development requirements above. Start again in the repository root with the virtual environment in `.venv`. Point `DATABASE_URL` and `TEST_UPGRADE_URL` at disposable local PostgreSQL databases for the concurrency and migration tests. Never point the tests at a live save. Node measures the TypeScript modules loaded by the unit tests. To measure page code too, run the [browser suite](backend/tests/browser_check.py) with `E2E_COVERAGE=1`. It builds a temporary preview with hidden source maps and reports the TS/TSX lines reached in Chromium separately. An original line counts once if any mapped segment ran.
 
 ```sh
@@ -364,6 +402,16 @@ python -m coverage report --data-file=../.venv/petals.coverage --precision=2
 《风中落梅》是一款中英双语的单人 2D 网页养成游戏。点一下地面，小胡桃就会走过去。点亮窗边的灯笼，她会告诉你，这盏灯是给谁留的。至于那把椅子，第一次见面的故事里有答案。
 
 [看 15 秒实机演示](#a-light-for-wisp) · 从茶桌走到灯下，小胡桃还抽空换了条缀满星星的裙子。
+
+### v5.0.0 完整特刊与验收总结
+
+**让一张照片住进下一张。** 去[梅花园](http://localhost:5173/garden)看看。收到了稀有梅花，就用另一种颜色配一束，摆到茶几上。等窗外染上晚霞，拍张照片，再从[相册](http://localhost:5173/album)把它挂上墙。明天早晨按下快门，画框里还留着昨晚的天色。
+
+**给自己留一个晚上。** 在[书架](http://localhost:5173/story)翻开《无妄坡的萤火》或《海灯节的约定》，选一首节拍灯笼，或接着上回的棋盘合成阿飘。想安静自习就把[角落小屋](http://localhost:5173/#mini)调成烛光夜读。最后从[陪伴周报](http://localhost:5173/diary#weekly)保存一张双语卡片，记下最近七个游戏日。
+
+**本轮验收。** 后端 238 项、前端 139 项测试通过，两份旧档分别从 `0008` 和 `0013` 升至 `0018`。Chrome 按桌面和手机尺寸走完中英文全部 14 页。隔离的 HTTPS 演练联合恢复了数据库和相册，原图字节、挂位、金币余额和棋盘 16 格均与备份前一致。断网时只显示双语提示，存档留在服务器。
+
+[本地启动](#本地启动) · [玩法和奖励](功能清单.md#v500-完整特刊与验收总结) · [测试范围与限制](开发进度.md#v500-完整特刊与验收总结)
 
 ### 今天穿哪一身出门？
 
@@ -425,7 +473,15 @@ npm run dev
 
 **一起喝杯茶 · 3.2.1**　新档第一次进屋时，点圆茶几或「坐下喝茶」开始。可以暂停或逐句阅读，三处选择都会等你回应，前面的回答会影响结尾。完成或跳过后可点「重看喝茶」。存档只记录是否完成首访。
 
-**旧存档升级。** 先备份 PostgreSQL，沿用原来的 Compose 项目和数据卷，再运行上面的启动命令。请保留数据卷，`docker compose down -v` 会删除它。迁移至 `0018` 会保留既有进度并新增反馈表，旧档可用「重看喝茶」体验新片段。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+**旧存档升级。** 先把 PostgreSQL 和对应的相册原图一起备份。沿用原来的 Compose 项目和两个数据卷，再运行上面的启动命令。请勿执行 `docker compose down -v`，它会删除数据卷。迁移至 `0018` 会保留既有进度，新增挂画、花艺、邀约、外传书签、消费回执和 2048 棋盘。旧档可用「重看喝茶」。首次使用 `0005` 后，游戏会根据既有记录补记相伴日和回忆。仅有自动补写日记的日期不计入相伴日。
+
+### 4.9.0 · 任务引导和断线核对
+
+在[每日任务](http://localhost:5173/quests)选「去完成」，可直达签到、背景或对应小游戏。跳转不会代你操作。如果购买后断线，重连再核对背包。买到了的物品仍会留在存档里。
+
+### 4.8.0 · 限时局恢复
+
+重返限时局时，只恢复与当前局号匹配的有效目标。没有计时和冷却时，小游戏会停掉定时刷新。[前端对局](frontend/src/useArcade.ts)和[后端结算](backend/app/arcade_results.py)分别管理操作和奖励。
 
 ### 4.7.0 · 隐藏勋章与快捷指令
 
@@ -441,13 +497,26 @@ npm run dev
 
 ### 4.5.0 · 海灯节的约定
 
-从[剧情书架](http://localhost:5173/story)第一本书赴约。三件信物都可以带去[聊天](http://localhost:5173/chat)。试着问「旅途见闻」，再用「后来呢？」或 “And then?” 接着听，途中可以换语言。翻阅聊天时一次可往前或往后读 40 条。
+从[剧情书架](http://localhost:5173/story)第一本书赴约。三件信物都可以带去[聊天](http://localhost:5173/chat)。试着问「旅途见闻」，再用「后来呢？」或 “And then?” 接着听，途中可以换语言。翻阅聊天时一次可往前或往后读 40 条。在底部看新消息时，缩放窗口会跟随最后一条回复。翻阅旧消息时会保留阅读位置。
 
 ### 4.4.0 · 烛光夜读与角落小屋
 
 点顶栏灯笼或进入[回忆里的陪伴设置](http://localhost:5173/diary#memories)，选择「日间暖纸」「烛光夜读」或「跟随小屋」。自动模式按存档时区每晚六点亮灯，次日清晨六点熄灯。同一浏览器里的小屋窗口会同步灯色。
 
 点顶栏小窗图标进入[迷你模式](http://localhost:5173/#mini)。自习途中也能切换，计时继续。宽屏下可在角落小屋点「另开小窗」，请求打开 390 × 570 的浏览器窗口。实际位置和弹窗权限由浏览器决定。
+
+### 4.3.0 · 消费回执与重试
+
+购买、使用道具和喂阿飘共用每位玩家每分钟 60 次成功操作的上限。每次主动操作生成新 UUID。回包丢失时，原编号和原内容重试可取回最新状态，不会再次扣款。编号与操作冲突返回 409。网页在连接中断时自动重试一次。升级时请同步更新前后端。
+
+### 4.2.0 · 无妄坡的萤火
+
+在[书架](http://localhost:5173/story)选「萤火」，从松径走到芦苇渡口。用方向键或左右滑动翻页，找到画中三件信物就能向小胡桃问线索。重读时可改选，已发现的真结局会保留。
+
+### 4.1.0 · 节拍灯笼与原地邀约
+
+- **檐下接花瓣 · 节拍灯笼**有闲庭（96 BPM，32 音，23 秒）和飞花（120 BPM，48 音，19 秒）。按 D F J K 或点灯笼，完美和不错各得 100 和 60 分。每次命中得 1 金币，每 4 个完美得 1 经验，全连另奖 5 金币。两档共用每日 3 局。两分钟内重进接续原曲，计时不停。
+- 开启自主生活后，偶尔会有猜拳、对诗或赏梅的小气泡。点开可在屋里玩一回，关掉卡片就回到日常演出。邀约只在本机进行，不扣次数也不发奖励。
 
 ### 4.0.0 · 小屋相框、窗外天色与花艺台
 
@@ -469,29 +538,21 @@ npm run dev
 
 从[我们的回忆](http://localhost:5173/diary#memories)选一段已解锁的故事，配上打油诗和照片，导出双语 PNG。阿飘 4 级学会提灯，5 级学会衔花瓣。好友模式下，`GET /api/blessings` 返回匿名双语祝福及可选片段。`POST /api/blessings` 传 32 位小写十六进制 `request_id` 和列表里的 `motif`、`wish`。只允许使用预设短句组合。
 
-**浏览器回归。** 在 `frontend` 运行 `npm ci` 和 `npm run build`。在隔离的 PostgreSQL 实例建空库 `petals_e2e`，把 `TEST_E2E_URL` 设为带本机回环 IP 的 `postgresql+psycopg` 连接串。必要时用 `E2E_CHROME` 指定已安装的 Chrome 或 Chromium。装好后端依赖后在 `backend` 运行 `python tests/browser_check.py`。测试启动两个本机服务，结束时清理临时数据库模式和相册。默认不写截图。需要目检时设置 `E2E_SCREENSHOTS=1`，检查后清理 `.venv/tmp/check-*.png`。
-
-**玩家剧本。** 沿用上述隔离库，设置 `E2E_SCENARIOS=all` 后再次运行 `python tests/browser_check.py`。也可以单选 `arrival`、`collector` 或 `mobile`。取消设置后恢复 14 页全站回归。[测试存档](backend/tests/player_profiles.py)和[浏览器操作](frontend/tests/players.mjs)覆盖十份独立存档。新手从零开始，收集玩家已有 200 条聊天记录，距离集齐还差一套衣服和两枚成就。两次手机测试由 Chrome 模拟触控与 370 毫秒网络延迟，在服务端提交后丢弃指定回执，再验证断网重连。每位玩家都会退出、重新登录并核对存档。无需实体手机或外部服务。
-
 ### 3.6.0 · 下次见、随身诗集与节令簿
 
 在房间立约，离开至少 30 分钟再回来赴约。聊天页可对诗、猜灯谜和翻阅双语诗集。点天气预知明天，点季节换摆件、领礼物。18 点至次日 6 点前可点已挂好的红灯笼抽签。断网时请留在本页，恢复后核对进度，再手动重试上次装修。
 
 - `POST /api/life/promise` 传约定 `kind`（cake、rain、walk 或 poem）和 UUID 格式的 `request_id`。
 - `GET /api/poetry` 读诗集和当前题目。`POST /api/poetry/answer` 传 `kind`（verse 或 riddle）、`turn` 和从 0 起算的 `choice`。
-- `POST /api/calendar/{forecast,fortune,ornament,gift}` 传游戏当天的 `day`（YYYY-MM-DD），换摆件另传 `ornament` 季节名或空串收起。
-- 可选迁移测试在后端测试前将 `TEST_UPGRADE_URL` 指向独立 PostgreSQL 测试库。测试会在事务内创建临时模式，结束时回滚。
+- 天气预报、抽签、节令摆件和礼物均传游戏当天的 `day`（YYYY-MM-DD）。各自路径见接口表。
 
 ### 3.5.0 · 自习、翻牌与种花
 
 从房间「一起自习」开始 25 分钟专注。可暂停、继续、提前结束，重新打开可接回计时。每天前 3 次自然完成各加 3 心情和 5 经验。聊天可问天气、穿搭、上次吃的点心和羁绊阶段。
 
-- 购买、使用道具和喂阿飘共用每位玩家每分钟 60 次成功操作的上限。每次主动操作生成新 UUID。回包丢失时，原编号和原内容重试可取回最新状态，不会再次扣款。编号与操作冲突返回 409。网页在连接中断时自动重试一次。升级时请同步更新前后端。
 - `POST /api/focus/start` 开始或接回计时。向 `POST /api/focus/control` 发送 `token`、`revision` 和 `action`（`pause`、`resume`、`stop` 或 `finish`）。
-- **檐下接花瓣 · 节拍灯笼**有闲庭（96 BPM，32 音，23 秒）和飞花（120 BPM，48 音，19 秒）。按 D F J K 或点灯笼，完美和不错各得 100 和 60 分。每次命中得 1 金币，每 4 个完美得 1 经验，全连另奖 5 金币。两档共用每日 3 局。两分钟内重进接续原曲，计时不停。
-- 开启自主生活后，偶尔会有猜拳、对诗或赏梅的小气泡。点开可在屋里玩一回，关掉卡片就回到日常演出。邀约只在本机进行，不扣次数也不发奖励。
 - 翻翻乐用 `memory` 开局，向 `POST /api/games/flip` 发送 `round_id` 和从 0 开始的 `turn`、`index`，按游戏类型和局号结算。每日 5 局，每局 90 秒、至多翻 120 次，6 对牌每对 4 金币和 1 经验。抓幽灵和摘梅花从连续第 3 次命中起金币翻倍。猜拳挑战三局两胜，平局重比也计次数。
-- `POST /api/garden/water` 传入花园状态的 `plot`、`plant_id`、`step`，每阶最多省 1 小时，仍在播种后 24 小时枯萎。幽幽雪梅酥需要 3 朵梅花、1 份糖、1 份山楂。开灶须把 `last_recipe_id` 作为 `after_id` 传入，防止重复下单。
+- `POST /api/garden/water` 传入花园状态的 `plot`、`plant_id`、`step`，每阶最多省 1 小时，仍在播种后 24 小时枯萎。幽幽雪梅酥需要 3 朵梅花、1 份糖、1 份山楂。每喂一份听一段小雪人的故事，三段循环，期间换别的点心也能接着听。开灶须把 `last_recipe_id` 作为 `after_id` 传入，防止重复下单。
 
 ### 3.4.0 · 小屋声景
 
@@ -546,7 +607,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 - 每日签到给 100 金币，连续签到每天多送 10 金币，额外奖励上限为 50 金币。每满 100 经验升一级，升级也会解锁新台词。圣诞小鹿从 1 级起可用 100 金币购买，红色圣诞装从 3 级起可用 260 金币购买。全部服装的等级和价格见[换装与场景](功能清单.md#8-换装与场景)。
 - 点地面或用方向键、WASD 走动，点角色听她说话。十二套衣服各有五个专属动作。打开「装饰」可以拖动家具、用方向键微调、翻转、还原或收回。最多八件家具的位置和朝向会在三个场景间保留。
 - 去商店买食材、食物、礼物和家具。投喂时可选背包里的点心，礼物在商店送出。每天首次进入会遇到一件小插曲，选定后当天可回看结果，成长日记会补记错过的日期。
-- 抓小幽灵、梅花收集每局 30 秒，每天各 5 局，抓小幽灵另有 1 小时冷却。猜拳每天 10 局。每项每日任务完成后可领取 20–50 金币。
+- 抓小幽灵和梅花收集每局 30 秒，抓小幽灵另有 1 小时冷却。这两款游戏和翻翻乐每天各 5 局，猜拳每天 10 手，节拍灯笼和幽幽合合成每天各 3 局。每日零点更换 3 项任务，可点「去完成」直达对应位置，每项完成后可领取 20–50 金币。
 - 亲密度达到 20、50、80 时分别解锁前三章。首次读完每章可领 50 金币和 5 经验，已解锁的章节可以随时重读。
 
 | 入口 | 玩法与规则 |
@@ -554,7 +615,7 @@ npm --prefix frontend run dev -- --host 127.0.0.1 --port 5174
 | 养成房间 | 游戏时区（默认北京时间）06、12、18、22 点分别进入早上、下午、晚上和深夜。每天抽一次天气，晴天心情 +2，雨天 −2。春季飘梅花、夏季有萤火虫、秋季落叶、冬季飘雪。每季有一个限定事件加入当日事件池。早上首次养成互动额外 +5 经验，深夜休息恢复 45 精力。 |
 | 出门散步 `/outing` | 每次消耗 10 精力，随机到四个地点之一。每天 3 次，间隔 30 分钟。遇到当天首个奇遇前，每次散步有 30% 几率遇到糖葫芦奶奶、迷路幽灵、梅瓣或熟人。地点和经历会出现在明信片、日记和聊天记录里。 |
 | 房间角落的小幽灵 | 点击阿飘可改名、看台词、喂食。5 金币买小饼干，也可用背包里的梅花糕。每天喂 3 次，每次 +2 亲密度、+10 幽灵经验。初始 70 经验，满 100 升级。3 级起每天可一起捉迷藏一次，30 秒找出 5 次，得 30 金币和 20 角色经验。 |
-| 梅花园 `/garden` | 三块花圃，种子每颗 20 金币。每 4 小时长一阶，播种后第 12 小时起收 3 朵，第 24 小时起枯萎，只能收 1 朵。 |
+| 梅花园 `/garden` | 三块花圃，种子每颗 20 金币。正常生长 12 小时成熟，三阶都浇水最快 9 小时。盛开时收 3 朵，播种满 24 小时枯萎后只能收 1 朵。 |
 | 厨房 `/kitchen` | 两朵梅花和一份糖做梅花糕，一朵梅花和一份热水泡梅花茶，两份山楂和一份糖做糖葫芦，三朵梅花、一份糖和一份山楂做幽幽雪梅酥。糖、热水、山楂价格分别为 5、3、5 金币。制作需 10 秒。成品进背包，自制食物有专属投喂台词。 |
 | 打工 `/work` | 每天接一单。接待客人 30 分钟得 40 金币、3 亲密度。整理账本 15 分钟得 25 金币、10 经验。夜里巡逻 45 分钟得 60 金币，结算消耗 10 精力。后端保存截止时间，回来后手动领钱。 |
 | 相册 `/album` | 房间右下角可拍照，每天 5 张。照片卡可放大、删除、最多收藏 3 张置顶。回到拍摄时使用的浏览器，打开房间或相册自动同步旧图。可一键导出离线双语 HTML 纪念册。数据库保存日期、台词编号、场景、天气、服装和收藏状态。初见、亲密度首次到 50 和 80 的周年当天分别送台词和 50 金币。 |
@@ -604,7 +665,9 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 
 ### 后端接口
 
-[交互式接口文档](http://localhost:8000/docs) · [数据库健康检查](http://localhost:8000/api/health)
+[交互式接口文档](http://localhost:8000/docs) · [ReDoc 接口手册](http://localhost:8000/redoc) · [数据库健康检查](http://localhost:8000/api/health)
+
+两套接口文档均使用 [fastapi-offline](https://pypi.org/project/fastapi-offline/1.7.7/) 随包提供的本地资源，浏览器无需访问外网。好友模式下，文档和静态资源都要求登录。生产代理只向后端转发 `/api` 及其子路径。
 
 请求头 `Accept-Language: en` 或 `Accept-Language: zh` 可指定响应和报错的语言，默认英文。已保存的聊天记录保留原文。
 
@@ -648,17 +711,24 @@ $env:DATABASE_URL = 'postgresql+psycopg://hutao:hutao@127.0.0.1:5432/hutao'
 | POST | `/api/room/layout` | 传入 `code` 与 `placed` 摆放或收回家具。可选参数包括成对提交的整数百分比坐标 `x`、`y`，以及翻转开关 `flipped`。GET 返回每件家具可摆放的范围。 |
 | GET、POST | `/api/preferences` | 读取或保存存档语言，提交 `{"language":"zh"}` 或 `{"language":"en"}`。 |
 | POST | `/api/calendar/season` | 确认季节卡。原 `GET /api/character` 增加时段、天气、纪念日和图鉴进度。 |
-| GET、POST | `/api/outing/today`、`/api/outing/go` | 查看当天散步记录或出门。 |
+| POST | `/api/calendar/forecast`、`/api/calendar/fortune`、`/api/calendar/ornament`、`/api/calendar/gift` | 传入游戏当天的 `day`。摆件另传 `ornament` 季节名或空串收起。 |
+| GET | `/api/outing/today` | 查看当天散步记录、冷却和剩余次数。 |
+| POST | `/api/outing/go` | 出门散步。 |
 | GET | `/api/ghost/status` | 查看幽灵状态、喂食次数和捉迷藏进度。`has_custom_name` 标识是否使用玩家取的名字，默认名随语言切换。 |
 | POST | `/api/ghost/feed`、`/api/ghost/rename`、`/api/ghost/play` | 喂养必填 UUID 格式的 `request_id`，可选 `food`。另可改名、开始捉迷藏或提交找到的目标。 |
 | GET | `/api/garden/status` | 查看花圃、材料、配方、厨房计时和花艺台 `florist`。 |
 | POST | `/api/garden/plant`、`/api/garden/harvest`、`/api/kitchen/cook` | 在第 1–3 块花圃播种或收获，或开始制作指定点心。收获须同时传入 `plot` 与当前 `plant_id`。 |
 | POST | `/api/garden/bouquet` | 传花艺台的 `revision` 和 `action`。扎花 `tie` 带 `pair`（red_snow、red_ink、snow_ink），摆放 `place` 带 `table`（tea_table、wooden_table），收回用 `store`，赠送用 `gift`。 |
 | POST | `/api/room/wall` | 从相册列表或房间布局读取 `wall`。提交其 `revision`、`rail`（sides、beam）、`left` 与 `right`（自己的照片编号或 null）。版本过期返回 409，需重新读取。 |
-| GET、POST | `/api/work/today`、`/api/work/start`、`/api/work/claim` | 查看订单、接单或用订单 `id` 结算。 |
-| GET、POST | `/api/photos/list`、`/api/photos/save`、`/api/photos/favorite` | 查看照片卡、传唯一 UUID `token` 新建照片卡或切换星标。 |
+| GET | `/api/work/today` | 查看当天委托。 |
+| POST | `/api/work/start`、`/api/work/claim` | 接单，或用订单 `id` 结算。 |
+| GET | `/api/photos/list` | 查看照片卡列表。 |
+| POST | `/api/photos/save`、`/api/photos/favorite` | 传唯一 UUID `token` 新建照片卡，或传 `id` 和布尔值 `favorite` 设置星标。 |
+| PUT | `/api/photos/capture/{token}` | 保存照片卡和 WebP 原图。重试时复用同一 UUID。 |
+| GET / PUT | `/api/photos/{id}/image` | 读取原图或为缺图的照片卡补传 WebP。 |
 | DELETE | `/api/photos/{id}` | 删除指定照片。当天已拍次数和累计拍摄成就保留。 |
-| POST、GET | `/api/story/read`、`/api/story/endings` | 传入第 4 或 5 章和分支 `a` 或 `b`，或查看结局墙。 |
+| POST | `/api/story/read` | 传入第 4 或 5 章和分支 `a` 或 `b`。 |
+| GET | `/api/story/endings` | 查看结局墙。 |
 | GET | `/api/collection/status`、`/api/achievements/list` | 读取图鉴和全部 25 项成就。 |
 | GET | `/api/life/status` | 查看昵称、陪伴开关、相伴天数、经历类别、羁绊阶段和回忆。 |
 | GET | `/api/life/memories` | 获取本地化回忆、累计次数、首次和最近发生时间。 |
@@ -686,6 +756,12 @@ cd backend
 python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
+
+可选迁移测试在后端测试前将 `TEST_UPGRADE_URL` 指向独立 PostgreSQL 测试库。测试会在事务内创建临时模式，结束时回滚。
+
+**浏览器回归。** 在 `frontend` 运行 `npm ci` 和 `npm run build`。在隔离的 PostgreSQL 实例建空库 `petals_e2e`，把 `TEST_E2E_URL` 设为带本机回环 IP 的 `postgresql+psycopg` 连接串。必要时用 `E2E_CHROME` 指定已安装的 Chrome 或 Chromium。装好后端依赖后在 `backend` 运行 `python tests/browser_check.py`。测试启动两个本机服务，结束时清理临时数据库模式和相册。默认不写截图。需要目检时设置 `E2E_SCREENSHOTS=1`，检查后清理 `.venv/tmp/check-*.png`。默认流程还会在已登录的临时存档中打开两套本地接口文档、操作三种小屋邀约，并用键盘和模拟触屏各完成整首曲子。
+
+**玩家剧本。** 沿用上述隔离库，设置 `E2E_SCENARIOS=all` 后再次运行 `python tests/browser_check.py`。也可以单选 `arrival`、`collector` 或 `mobile`。取消设置后恢复 14 页全站回归。[测试存档](backend/tests/player_profiles.py)和[浏览器操作](frontend/tests/players.mjs)覆盖十份独立存档。新手从零开始，收集玩家已有 200 条聊天记录，距离集齐还差一套衣服和两枚成就。两次手机测试由 Chrome 模拟触控与 370 毫秒网络延迟，在服务端提交后丢弃指定回执，再验证断网重连。每位玩家都会退出、重新登录并核对存档。无需实体手机或外部服务。
 
 **覆盖率。** 使用 Node.js 24 和上面的开发依赖。回到项目根目录，将 Python 虚拟环境放在 `.venv`。并发和迁移测试的 `DATABASE_URL`、`TEST_UPGRADE_URL` 都应指向独立的本机测试库，切勿使用正式存档。Node 统计单测实际加载的 TypeScript 模块。测页面时，设置 `E2E_COVERAGE=1` 再运行[浏览器回归](backend/tests/browser_check.py)。临时预览包附带隐藏源码映射，单独报告 Chromium 触达的 TS 和 TSX 行。源代码一行中任一映射片段执行过，就计为触达一行。
 

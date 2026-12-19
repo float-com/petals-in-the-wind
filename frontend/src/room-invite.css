@@ -17,7 +17,8 @@
   font-weight: 750;
   line-height: 1.2;
   text-align: left;
-  min-height: 40px;
+  min-height: 44px;
+  width: max-content;
   max-width: 78%;
   overflow: visible;
 }
@@ -44,13 +45,14 @@
 }
 .room-invite-card::backdrop { background: #381c2a70; }
 .room-invite-card header { color: var(--berry); display: flex; align-items: center; gap: 8px; }
-.room-invite-card header button { margin-left: auto; display: grid; place-items: center; min-width: 42px; min-height: 42px; }
+.room-invite-card header button { margin-left: auto; display: grid; place-items: center; min-width: 44px; min-height: 44px; }
 .room-invite-card h2 { font-size: 19px; font-weight: 800; line-height: 1.25; }
 .room-invite-card p { font-size: 15px; margin: 10px auto 15px; line-height: 1.6; text-wrap: pretty; }
 .invite-options { display: grid; gap: 7px; grid-template-columns: repeat(3, 1fr); }
 .invite-options.invite-verse { grid-template-columns: 1fr; }
 .invite-options button { min-width: 0; padding: 7px 4px; min-height: 44px; flex-direction: column; font-size: 14px; }
 .invite-outcome { text-align: center; }
+.invite-outcome button { min-height: 44px; }
 .invite-outcome > svg { margin: auto; }
 .invite-outcome strong { color: var(--berry); }
 @media (prefers-reduced-motion: no-preference) {
@@ -62,4 +64,6 @@
 }
 @media (max-width: 570px) {
   .room-invite-card { margin: auto auto max(6svh, env(safe-area-inset-bottom)); }
+  .room-invite-card h2 { font-size: clamp(17px, 5vw, 19px); }
+  .room-invite-card p, .invite-options button { text-wrap: balance; }
 }

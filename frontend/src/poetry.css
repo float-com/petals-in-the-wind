@@ -27,7 +27,6 @@
   border-color: var(--strong-rim);
   color: var(--berry);
 }
-.chat-panel:has(.poetry-topics) .chat-scroll { height: clamp(240px, calc(52vh - 54px), 496px); }
 .poetry-dialog {
   width: min(32rem, calc(100% - 24px));
   color: var(--ink);

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { request, sendChat, type ChatEntry } from './api'
 import type { GameControls } from './App'
 import { emptyHistory, historyPage, historyQuery, withTurn, type Direction } from './chatHistory'
@@ -27,12 +27,30 @@ export function useConversation(game: GameControls, initialText: string) {
   const input = useRef<HTMLTextAreaElement>(null)
   const active = useRef<AbortController>()
   const restore = useRef<Mark | null>(null)
+  const atBottom = useRef(true)
   const cooldown = game.cooldown('chat')
 
-  function measure() {
+  const measure = useCallback(() => {
     const view = scroll.current
-    if (view) setAway(view.scrollHeight - view.scrollTop - view.clientHeight > view.clientHeight / 2)
-  }
+    if (!view) return
+    const gap = view.scrollHeight - view.scrollTop - view.clientHeight
+    atBottom.current = gap <= 1
+    setAway(gap > view.clientHeight / 2)
+  }, [])
+
+  // A wrapped topic, a taller draft or a shorter window changes the space
+  // for history. Follow the newest message only if it was already in view.
+  useLayoutEffect(() => {
+    const view = scroll.current
+    if (!view) return
+    const observer = new ResizeObserver(() => {
+      if (atBottom.current) view.scrollTop = view.scrollHeight
+      measure()
+    })
+    observer.observe(view)
+    return () => observer.disconnect()
+  }, [measure])
+
   useLayoutEffect(() => {
     const view = scroll.current
     const point = restore.current
@@ -44,7 +62,7 @@ export function useConversation(game: GameControls, initialText: string) {
       if (row) view.scrollTop += row.getBoundingClientRect().top - view.getBoundingClientRect().top - point.offset
     }
     measure()
-  }, [feed, outbox])
+  }, [feed, outbox, measure])
 
   async function read(direction: Direction) {
     if (active.current) return

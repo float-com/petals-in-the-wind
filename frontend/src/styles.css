@@ -331,7 +331,7 @@ html:has(dialog:modal) { overflow: hidden; }
 .chat-identity span { display: flex; align-items: center; gap: 5px; color: var(--sage-ink); font-size: 12px; }
 .chat-identity i { width: 7px; height: 7px; background: #7b9f5c; border-radius: 50%; }
 .chat-header>svg { color: var(--rose); }
-.chat-scroll { height: clamp(280px, 52vh, 550px); padding: 18px 24px; background: var(--tile); overflow: auto; }
+.chat-scroll { padding: 18px 24px; background: var(--tile); overflow: auto; }
 .chat-welcome { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; color: var(--soft-ink); text-align: center; font-size: 13px; }
 .chat-welcome>svg { color: var(--soft-ink); margin-bottom: 3px; }
 .chat-welcome strong { color: var(--ink); font-size: 18px; }
@@ -479,5 +479,13 @@ html:has(dialog:modal) { overflow: hidden; }
   .stat-label small { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  /* A nonzero global transition makes even instant note labels lag a frame
+     behind their background when the lantern keys light up or go dark. */
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

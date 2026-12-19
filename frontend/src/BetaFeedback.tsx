@@ -16,7 +16,7 @@ const messageLimit = 1000
 
 const wording = {
   zh: {
-    title: '内测反馈', version: '好友内测', changes: '这次顺着初次到访、收集和手机弱网游玩三条路线，打磨了小屋的操作与提示。',
+    title: '内测反馈', version: '好友内测', changes: '把喜欢的相片挂上墙，培育稀有梅花，读完三部外传，再翻开手账回顾这一周。',
     category: '反馈类型', options: { bug: '问题', idea: '建议', other: '其他' }, message: '反馈内容',
     placeholder: '例如发生了什么、在哪一步遇到问题，或希望增加什么。',
     privacy: '请勿填写访问码、联系方式或其他个人信息。',
@@ -25,7 +25,7 @@ const wording = {
     error: '未能提交反馈，内容已保留，可以重试。', success: '谢谢你的反馈！', receipt: '反馈编号',
   },
   en: {
-    title: 'Beta feedback', version: 'Friends beta', changes: 'This update refines first visits, collecting and touch controls on slow connections.',
+    title: 'Beta feedback', version: 'Friends beta', changes: 'Frame a favorite photo, grow rare plum blossoms, finish three side stories and revisit your week in the diary.',
     category: 'Feedback type', options: { bug: 'Bug', idea: 'Suggestion', other: 'Other' }, message: 'Your feedback',
     placeholder: 'Tell us what happened, how to reproduce it, or what you would like to see.',
     privacy: 'Please leave out access codes, contact details, and other personal information.',
